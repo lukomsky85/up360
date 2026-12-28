@@ -4399,23 +4399,12 @@ def admin_security():
     """Страница безопасности — заблокированные IP."""
     if not session.get('admin_logged_in'):
         return redirect(url_for('admin.admin_login'))
-    from security import _failed_attempts, _blocked_ips, _lock, BRUTE_MAX_ATTEMPTS, BRUTE_BLOCK_TIME, BRUTE_WINDOW
-    import subprocess, time
+    from security import (
+        get_suspicious_ips, BRUTE_MAX_ATTEMPTS, BRUTE_BLOCK_TIME, BRUTE_WINDOW,
+    )
+    import subprocess
     blocked = get_blocked_ips()
-
-    # Подозрительные IP (есть попытки но ещё не заблокированы)
-    now = time.time()
-    suspicious = []
-    with _lock:
-        for ip, attempts in _failed_attempts.items():
-            recent = [t for t in attempts if now - t < BRUTE_WINDOW]
-            if recent and ip not in _blocked_ips:
-                suspicious.append({
-                    'ip': ip,
-                    'attempts': len(recent),
-                    'last_seen': int(now - max(recent)),
-                })
-    suspicious.sort(key=lambda x: x['attempts'], reverse=True)
+    suspicious = get_suspicious_ips()
 
     # Fail2ban статистика
     fail2ban_status = []
@@ -4489,11 +4478,12 @@ def admin_unblock_ip(ip):
     """Разблокировать IP вручную."""
     if not session.get('admin_logged_in'):
         return redirect(url_for('admin.admin_login'))
-    from security import _blocked_ips, _failed_attempts, _lock
-    with _lock:
-        _blocked_ips.pop(ip, None)
-        _failed_attempts.pop(ip, None)
-    flash(f'IP {ip} разблокирован', 'success')
+    from security import unblock_ip
+    if unblock_ip(ip):
+        flash(f'IP {ip} разблокирован', 'success')
+    else:
+        flash('Не удалось разблокировать IP: Redis недоступен', 'danger')
+    return redirect(url_for('admin.admin_security'))
 
 
 @bp.route('/admin/security/rotate-key', methods=['POST'])

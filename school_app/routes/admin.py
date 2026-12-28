@@ -34,6 +34,7 @@ from sqlalchemy.orm import joinedload
 
 from decorators import admin_required, department_head_required, login_required
 from extensions import csrf, db
+from config import PASSWORD_MIN_LENGTH
 from models import (
     AcademicPlan, Auditorium, ClassType, Department, Faculty, Feedback, Grade,
     GradeSheet, LessonTime, Notification, Order, OrderStudent, Permission,
@@ -397,8 +398,8 @@ def admin_create_user():
     if not username or len(username) < 3:
         flash('Логин должен содержать минимум 3 символа!', 'danger')
         return redirect(url_for('admin.admin_users'))
-    if not password or len(password) < 6:
-        flash('Пароль должен содержать минимум 6 символов!', 'danger')
+    if not password or len(password) < PASSWORD_MIN_LENGTH:
+        flash(f'Пароль должен содержать минимум {PASSWORD_MIN_LENGTH} символов!', 'danger')
         return redirect(url_for('admin.admin_users'))
     if User.query.filter_by(username=username).first():
         flash('Пользователь с таким логином уже существует!', 'warning')
@@ -502,6 +503,10 @@ def admin_edit_user(id):
                 flash('Пользователь с таким email уже существует!', 'warning')
                 return redirect(url_for('admin.admin_edit_user', id=id))
         
+        if password and len(password) < PASSWORD_MIN_LENGTH:
+            flash(f'Новый пароль должен содержать минимум {PASSWORD_MIN_LENGTH} символов!', 'danger')
+            return redirect(url_for('admin.admin_edit_user', id=id))
+
         old_username = user.username
         old_role = user.role
         old_teacher_id = user.teacher_id
@@ -531,7 +536,7 @@ def admin_edit_user(id):
             _apply_head_bindings(user, role, request.form, old_role=old_role,
                                  full_name=full_name, email=email)
             
-            if password and len(password) >= 6:
+            if password:
                 user.set_password(password)
             
             db.session.flush()

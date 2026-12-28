@@ -3,6 +3,7 @@ import re
 import secrets
 from collections import Counter
 from datetime import datetime, timezone
+from config import PASSWORD_MIN_LENGTH
 
 ALPHABET = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789'
 
@@ -83,4 +84,4 @@ def build(users):
 
 
 def new_password():
-    return ''.join(secrets.choice(ALPHABET) for _ in range(10))
+    return ''.join(secrets.choice(ALPHABET) for _ in range(PASSWORD_MIN_LENGTH))

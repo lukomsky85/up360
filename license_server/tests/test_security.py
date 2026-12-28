@@ -4,14 +4,105 @@
 уведомления и операции с рабочими инстансами отключены или заменены mock-ами.
 """
 import atexit
+import fnmatch
 import io
+import json
 import os
 import tarfile
 import tempfile
+import time
 import unittest
 import uuid
 from datetime import datetime, timedelta, timezone
 from unittest import mock
+
+
+class _FakePipeline:
+    def __init__(self, client):
+        self.client = client
+        self.commands = []
+
+    def incr(self, key):
+        self.commands.append(('incr', key, {}))
+        return self
+
+    def expire(self, key, seconds):
+        self.commands.append(('expire', key, seconds))
+        return self
+
+    def set(self, key, value, ex=None):
+        self.commands.append(('set', key, value, ex))
+        return self
+
+    def execute(self):
+        results = []
+        for command in self.commands:
+            name = command[0]
+            if name == 'incr':
+                results.append(self.client.incr(command[1]))
+            elif name == 'expire':
+                results.append(self.client.expire(command[1], command[2]))
+            else:
+                results.append(self.client.set(command[1], command[2], ex=command[3]))
+        return results
+
+
+class _FakeRedis:
+    """Минимальное общее хранилище для проверки Redis-алгоритма без внешних сервисов."""
+    def __init__(self):
+        self.values = {}
+        self.expires = {}
+
+    def _purge(self, key):
+        if key in self.expires and self.expires[key] <= time.time():
+            self.values.pop(key, None)
+            self.expires.pop(key, None)
+
+    def pipeline(self, transaction=True):
+        return _FakePipeline(self)
+
+    def incr(self, key):
+        self._purge(key)
+        self.values[key] = str(int(self.values.get(key, 0)) + 1)
+        return int(self.values[key])
+
+    def expire(self, key, seconds):
+        self._purge(key)
+        if key not in self.values:
+            return False
+        self.expires[key] = time.time() + seconds
+        return True
+
+    def set(self, key, value, ex=None):
+        self.values[key] = str(value)
+        if ex is not None:
+            self.expires[key] = time.time() + ex
+        return True
+
+    def get(self, key):
+        self._purge(key)
+        return self.values.get(key)
+
+    def ttl(self, key):
+        self._purge(key)
+        if key not in self.values:
+            return -2
+        if key not in self.expires:
+            return -1
+        return max(1, int(self.expires[key] - time.time()))
+
+    def delete(self, *keys):
+        count = 0
+        for key in keys:
+            count += int(key in self.values)
+            self.values.pop(key, None)
+            self.expires.pop(key, None)
+        return count
+
+    def scan_iter(self, match, count=100):
+        for key in list(self.values):
+            self._purge(key)
+        return iter([key for key in self.values if fnmatch.fnmatch(key, match)])
 
 
 class LicenseServerSecurityTest(unittest.TestCase):
@@ -395,6 +486,102 @@ class LicenseServerSecurityTest(unittest.TestCase):
         put_request = urlopen.call_args_list[1].args[0]
         self.assertEqual(put_request.get_method(), 'PUT')
         self.assertEqual(put_request.get_header('Content-length'), '6')
+
+    def test_redis_brute_force_state_is_shared_and_unblockable(self):
+        from security import (
+            blocked_remaining, get_blocked_ips, get_suspicious_ips, is_ip_blocked,
+            record_failed_attempt, unblock_ip,
+        )
+        redis = _FakeRedis()
+        with mock.patch('security._get_redis', return_value=redis):
+            self.assertFalse(record_failed_attempt('203.0.113.10'))
+            self.assertFalse(record_failed_attempt('203.0.113.10'))
+            suspicious = get_suspicious_ips()
+            self.assertEqual(suspicious[0]['ip'], '203.0.113.10')
+            self.assertEqual(suspicious[0]['attempts'], 2)
+            self.assertTrue(record_failed_attempt('203.0.113.10'))
+            self.assertGreater(blocked_remaining('203.0.113.10'), 3500)
+            self.assertTrue(is_ip_blocked('203.0.113.10'))
+            blocked = get_blocked_ips()
+            self.assertEqual(blocked[0]['ip'], '203.0.113.10')
+            self.assertEqual(blocked[0]['attempts'], 3)
+            self.assertEqual(get_suspicious_ips(), [])
+            self.assertTrue(unblock_ip('203.0.113.10'))
+            self.assertFalse(is_ip_blocked('203.0.113.10'))
+
+    def test_redis_outage_fails_closed(self):
+        from security import blocked_remaining, record_failed_attempt
+        with mock.patch('security._get_redis', side_effect=ConnectionError('unavailable')):
+            self.assertGreater(blocked_remaining('203.0.113.11'), 0)
+            self.assertTrue(record_failed_attempt('203.0.113.11'))
+
+    def test_external_backup_without_age_recipient_is_not_sent(self):
+        import backup_destinations
+        path = os.path.join(self.tempdir.name, 'plain-backup.tar.gz')
+        with open(path, 'wb') as output:
+            output.write(b'backup')
+
+        def settings(key, env_key, default=''):
+            return 'true' if key == 'backup_yadisk_enabled' else ''
+
+        with mock.patch.object(backup_destinations, '_gs', side_effect=settings), \
+                mock.patch.object(backup_destinations, 'upload_to_sftp') as sftp, \
+                mock.patch.object(backup_destinations, 'upload_to_yadisk') as yadisk, \
+                mock.patch.object(backup_destinations, 'upload_to_mailcloud') as mailcloud:
+            self.assertEqual(backup_destinations.upload_backup(path), [])
+        sftp.assert_not_called()
+        yadisk.assert_not_called()
+        mailcloud.assert_not_called()
+
+    def test_encrypted_external_backup_is_sent(self):
+        import backup_destinations
+        plain = os.path.join(self.tempdir.name, 'to-encrypt.tar.gz')
+        encrypted = plain + '.age'
+        with open(plain, 'wb') as output:
+            output.write(b'plain')
+        with open(encrypted, 'wb') as output:
+            output.write(b'encrypted')
+
+        def settings(key, env_key, default=''):
+            return 'true' if key == 'backup_yadisk_enabled' else ''
+
+        with mock.patch.object(backup_destinations, '_gs', side_effect=settings), \
+                mock.patch.object(backup_destinations, '_encrypt_for_upload', return_value=encrypted), \
+                mock.patch.object(backup_destinations, 'upload_to_yadisk', return_value=True) as yadisk, \
+                mock.patch.object(backup_destinations, 'upload_to_sftp', return_value=False), \
+                mock.patch.object(backup_destinations, 'upload_to_mailcloud', return_value=False):
+            self.assertEqual(backup_destinations.upload_backup(plain), ['Яндекс.Диск'])
+        yadisk.assert_called_once_with(encrypted)
+        self.assertFalse(os.path.exists(encrypted))
+
+    def test_direct_external_destinations_reject_plaintext_backup(self):
+        import backup_destinations
+        path = os.path.join(self.tempdir.name, 'direct-backup.tar.gz')
+        with mock.patch.object(backup_destinations, '_gs', return_value='true'), \
+                mock.patch.object(backup_destinations, '_webdav_upload') as webdav:
+            self.assertFalse(backup_destinations.upload_to_sftp(path))
+            self.assertFalse(backup_destinations.upload_to_yadisk(path))
+            self.assertFalse(backup_destinations.upload_to_mailcloud(path))
+        webdav.assert_not_called()
+
+    def test_plaintext_password_migration_clears_values_and_preserves_hashes(self):
+        from migrations.clear_plaintext_passwords import run
+        from models import AdminUser, ClientAccount
+        client = ClientAccount(email='migration@example.test', name='Migration', plain_password='old')
+        client.set_password('new-password-123')
+        client.plain_password = 'legacy-client'
+        admin = AdminUser(username='migration-admin', email='migration-admin@example.test')
+        admin.set_password('new-password-123')
+        admin.plain_password = 'legacy-admin'
+        self.db.session.add_all([client, admin])
+        self.db.session.commit()
+        hashes = (client.password_hash, admin.password_hash)
+
+        self.assertEqual(run(self.db), 2)
+        self.assertIsNone(client.plain_password)
+        self.assertIsNone(admin.plain_password)
+        self.assertEqual((client.password_hash, admin.password_hash), hashes)
+        self.assertEqual(run(self.db), 0)
 
     def test_legacy_plaintext_password_is_never_displayed(self):
         from models import Registration

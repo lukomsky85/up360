@@ -9,13 +9,14 @@ from flask import Blueprint, flash, redirect, render_template, request, session,
 
 from decorators import login_required
 from extensions import db
+from config import PASSWORD_MIN_LENGTH
 
 account_bp = Blueprint('account', __name__, url_prefix='/profile')
 
 ROLE_LABEL = {'admin': 'Администратор', 'dean': 'Деканат', 'department_head': 'Заведующий кафедрой', 'dispatcher': 'Диспетчер',
               'methodist': 'Методист', 'teacher': 'Преподаватель', 'curator': 'Куратор', 'root': 'Владелец',
               'student': 'Студент'}
-MIN_PASSWORD = 6
+MIN_PASSWORD = PASSWORD_MIN_LENGTH
 PLACEHOLDER = 'Преподаватель не указан'
 
 

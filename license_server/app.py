@@ -188,6 +188,10 @@ def create_app(config: dict = None) -> Flask:
     with app.app_context():
         db.create_all()
         log.info('✅ DB tables created/verified')
+        from migrations.clear_plaintext_passwords import run as clear_plaintext_passwords
+        cleared_passwords = clear_plaintext_passwords(db)
+        if cleared_passwords:
+            log.info('Устаревшие plaintext-пароли удалены: %s записей', cleared_passwords)
 
         # Планировщики
         from utils import (

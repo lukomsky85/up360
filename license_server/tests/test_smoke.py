@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 
 class LicenseServerSmokeTest(unittest.TestCase):
@@ -37,7 +38,9 @@ class LicenseServerSmokeTest(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
 
     def test_admin_login_page(self):
-        response = self.client.get('/admin/login')
+        # Для smoke-теста страницы эмулируем доступное общее хранилище Redis.
+        with mock.patch('security.blocked_remaining', return_value=0):
+            response = self.client.get('/admin/login')
         self.assertEqual(response.status_code, 200)
 
     def test_metrics_local_access(self):

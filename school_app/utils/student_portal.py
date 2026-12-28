@@ -144,7 +144,8 @@ def create_parent_account(student):
 # ── Входы студентам ──────────────────────────────────────────────────────────
 
 def _password():
-    return ''.join(secrets.choice('abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789') for _ in range(10))
+    from utils.users_list import new_password
+    return new_password()
 
 
 def _branch_of(student):

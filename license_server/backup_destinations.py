@@ -40,11 +40,21 @@ def _gs(key, env_key, default=""):
     return os.environ.get(env_key, default)
 
 
+def _external_path_allowed(filepath):
+    """Внешним назначениям передаётся только результат шифрования age."""
+    if str(filepath).endswith('.age'):
+        return True
+    log.error('Внешняя отправка незашифрованного бэкапа запрещена')
+    return False
+
+
 # ── SFTP ─────────────────────────────────────────────────────────────────────
 
 def upload_to_sftp(filepath):
     """Загружает файл по SFTP/SSH."""
     if _gs("backup_sftp_enabled", "BACKUP_SFTP_ENABLED", "false").lower() != "true":
+        return False
+    if not _external_path_allowed(filepath):
         return False
     try:
         import paramiko
@@ -162,6 +172,8 @@ def upload_to_yadisk(filepath):
     """
     if _gs("backup_yadisk_enabled", "BACKUP_YADISK_ENABLED", "false").lower() != "true":
         return False
+    if not _external_path_allowed(filepath):
+        return False
     try:
         user     = _gs("backup_yadisk_user",     "BACKUP_YADISK_USER",     "")
         password = _gs("backup_yadisk_password",  "BACKUP_YADISK_PASSWORD",  "")
@@ -195,6 +207,8 @@ def upload_to_mailcloud(filepath):
     WebDAV адрес: https://webdav.cloud.mail.ru
     """
     if _gs("backup_mailcloud_enabled", "BACKUP_MAILCLOUD_ENABLED", "false").lower() != "true":
+        return False
+    if not _external_path_allowed(filepath):
         return False
     try:
         user     = _gs("backup_mailcloud_user",    "BACKUP_MAILCLOUD_USER",    "")
@@ -261,7 +275,7 @@ def _age_recipient():
 
 
 def _encrypt_for_upload(filepath):
-    """Шифрует архив открытым ключом age. Без ключа — None (шифрование не настроено)."""
+    """Шифрует архив age; None означает запрет внешней отправки без ключа."""
     import subprocess
     rcpt = _age_recipient()
     if not rcpt:
@@ -324,16 +338,26 @@ def upload_backup(filepath):
     results = {}
 
     plain_path = filepath
-    try:
-        enc_path = _encrypt_for_upload(filepath)
-    except Exception as e:
-        log.error(f"Шифрование бэкапа не удалось — в облака НЕ отправляется: {e}")
-        return []
-    if enc_path:
+    external_enabled = any(
+        _gs(key, env_key, 'false').lower() == 'true'
+        for key, env_key in (
+            ('backup_sftp_enabled', 'BACKUP_SFTP_ENABLED'),
+            ('backup_yadisk_enabled', 'BACKUP_YADISK_ENABLED'),
+            ('backup_mailcloud_enabled', 'BACKUP_MAILCLOUD_ENABLED'),
+        )
+    )
+    enc_path = None
+    if external_enabled:
+        try:
+            enc_path = _encrypt_for_upload(filepath)
+        except Exception as e:
+            log.error(f"Шифрование бэкапа не удалось — в облака НЕ отправляется: {e}")
+            return []
+        if not enc_path:
+            log.error("BACKUP_AGE_RECIPIENT не настроен — внешняя отправка бэкапа запрещена")
+            return []
         filepath = enc_path
         log.info(f"Бэкап зашифрован (age): {os.path.basename(enc_path)}")
-    else:
-        log.warning("Шифрование бэкапов не настроено (BACKUP_AGE_RECIPIENT) — отправка без шифрования")
 
     def _upload(name, func):
         try:
@@ -347,7 +371,6 @@ def upload_backup(filepath):
             results[name] = False
 
     # Отладка настроек
-    from backup_destinations import _gs
     log.info(f"yadisk_enabled={_gs('backup_yadisk_enabled','BACKUP_YADISK_ENABLED','?')}")
     log.info(f"mailcloud_enabled={_gs('backup_mailcloud_enabled','BACKUP_MAILCLOUD_ENABLED','?')}")
 

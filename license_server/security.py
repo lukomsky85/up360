@@ -4,10 +4,9 @@ License Server — защита от брутфорса и верификаци�
 import time
 import hashlib
 import hmac
+import json
 import os
 import logging
-from collections import defaultdict
-from threading import Lock
 from functools import wraps
 from flask import request, jsonify, session, redirect, url_for, flash
 
@@ -15,13 +14,30 @@ log = logging.getLogger(__name__)
 
 # ── Брутфорс защита ──────────────────────────────────────────────────────────
 
-_failed_attempts: dict = defaultdict(list)   # ip -> [timestamps]
-_blocked_ips: dict     = {}                   # ip -> unblock_time
-_lock = Lock()
-
 BRUTE_MAX_ATTEMPTS = 3    # попыток до блокировки
 BRUTE_WINDOW       = 600  # секунд — окно подсчёта попыток
 BRUTE_BLOCK_TIME   = 3600 # секунд блокировки (1 час)
+REDIS_PREFIX = 'up360:brute:v1'
+_redis_client = None
+_redis_url = None
+
+
+def _get_redis():
+    """Общее подключение для всех вызовов процесса; состояние хранится только в Redis."""
+    global _redis_client, _redis_url
+    url = os.environ.get('REDIS_URL', 'redis://127.0.0.1:6379/0')
+    if _redis_client is None or _redis_url != url:
+        import redis
+        _redis_client = redis.Redis.from_url(
+            url, decode_responses=True, socket_connect_timeout=2, socket_timeout=2
+        )
+        _redis_url = url
+    return _redis_client
+
+
+def _keys(ip):
+    digest = hashlib.sha256((ip or '0.0.0.0').encode()).hexdigest()
+    return tuple(f'{REDIS_PREFIX}:{kind}:{digest}' for kind in ('attempts', 'block', 'meta'))
 
 
 def get_client_ip() -> str:
@@ -31,74 +47,115 @@ def get_client_ip() -> str:
     return request.remote_addr or '0.0.0.0'
 
 
+def blocked_remaining(ip: str) -> int:
+    """Секунды блокировки. При сбое Redis вход отклоняется (fail-closed)."""
+    _, block_key, _ = _keys(ip)
+    try:
+        ttl = int(_get_redis().ttl(block_key))
+    except Exception as exc:
+        log.error('Brute-force Redis недоступен при проверке (%s); вход отклонён', type(exc).__name__)
+        return BRUTE_BLOCK_TIME
+    if ttl == -1:
+        log.error('Brute-force Redis: блокировка без TTL; вход отклонён')
+        return BRUTE_BLOCK_TIME
+    return ttl if ttl > 0 else 0
+
+
 def is_ip_blocked(ip: str) -> bool:
-    """Проверяет заблокирован ли IP."""
-    with _lock:
-        unblock_at = _blocked_ips.get(ip)
-        if unblock_at:
-            if time.time() < unblock_at:
-                return True
-            else:
-                del _blocked_ips[ip]
-                _failed_attempts.pop(ip, None)
-    return False
+    """Проверяет, заблокирован ли IP в общем Redis-хранилище."""
+    return blocked_remaining(ip) > 0
 
 
 def record_failed_attempt(ip: str) -> bool:
-    """
-    Записывает неудачную попытку входа.
-    Возвращает True если IP заблокирован.
-    """
-    now = time.time()
-    with _lock:
-        # Убираем старые попытки вне окна
-        _failed_attempts[ip] = [t for t in _failed_attempts[ip]
-                                 if now - t < BRUTE_WINDOW]
-        _failed_attempts[ip].append(now)
-
-        if len(_failed_attempts[ip]) >= BRUTE_MAX_ATTEMPTS:
-            _blocked_ips[ip] = now + BRUTE_BLOCK_TIME
-            log.warning(f'IP {ip} заблокирован за брутфорс '
-                        f'({len(_failed_attempts[ip])} попыток за {BRUTE_WINDOW}с)')
+    """Атомарно записывает попытку; True — IP заблокирован или хранилище недоступно."""
+    attempts_key, block_key, meta_key = _keys(ip)
+    now = int(time.time())
+    try:
+        pipe = _get_redis().pipeline(transaction=True)
+        pipe.incr(attempts_key)
+        pipe.expire(attempts_key, BRUTE_WINDOW)
+        pipe.set(meta_key, json.dumps({'ip': ip, 'last_seen': now}), ex=BRUTE_WINDOW)
+        count = int(pipe.execute()[0])
+        if count >= BRUTE_MAX_ATTEMPTS:
+            pipe = _get_redis().pipeline(transaction=True)
+            pipe.set(block_key, ip, ex=BRUTE_BLOCK_TIME)
+            pipe.expire(attempts_key, BRUTE_BLOCK_TIME)
+            pipe.expire(meta_key, BRUTE_BLOCK_TIME)
+            pipe.execute()
+            log.warning('IP %s заблокирован за брутфорс (%s попыток)', ip, count)
             return True
-    return False
+        return False
+    except Exception as exc:
+        log.error('Brute-force Redis недоступен при записи (%s); попытка отклонена', type(exc).__name__)
+        return True
 
 
-def record_success(ip: str):
-    """Сбрасывает счётчик неудачных попыток при успешном входе."""
-    with _lock:
-        _failed_attempts.pop(ip, None)
-        _blocked_ips.pop(ip, None)
+def record_success(ip: str) -> bool:
+    """Сбрасывает счётчики после успешного входа."""
+    try:
+        _get_redis().delete(*_keys(ip))
+        return True
+    except Exception as exc:
+        log.error('Brute-force Redis: не удалось сбросить счётчики (%s)', type(exc).__name__)
+        return False
+
+
+def unblock_ip(ip: str) -> bool:
+    """Ручная разблокировка из админки."""
+    return record_success(ip)
 
 
 def get_blocked_ips() -> list:
-    """Возвращает список заблокированных IP с временем разблокировки."""
-    now = time.time()
+    """Возвращает общий для workers список заблокированных IP."""
     result = []
-    with _lock:
-        for ip, unblock_at in list(_blocked_ips.items()):
-            if now < unblock_at:
-                result.append({
-                    'ip': ip,
-                    'unblock_in': int(unblock_at - now),
-                    'attempts': len(_failed_attempts.get(ip, [])),
-                })
-            else:
-                del _blocked_ips[ip]
-    return result
+    try:
+        client = _get_redis()
+        for block_key in client.scan_iter(match=f'{REDIS_PREFIX}:block:*', count=100):
+            ttl = int(client.ttl(block_key))
+            if ttl <= 0:
+                continue
+            digest = block_key.rsplit(':', 1)[-1]
+            attempts = int(client.get(f'{REDIS_PREFIX}:attempts:{digest}') or 0)
+            result.append({'ip': client.get(block_key) or 'unknown',
+                           'unblock_in': ttl, 'attempts': attempts})
+    except Exception as exc:
+        log.error('Brute-force Redis: не удалось прочитать блокировки (%s)', type(exc).__name__)
+    return sorted(result, key=lambda item: item['ip'])
+
+
+def get_suspicious_ips() -> list:
+    """IP с неудачными попытками, которые ещё не заблокированы."""
+    result = []
+    now = int(time.time())
+    try:
+        client = _get_redis()
+        for meta_key in client.scan_iter(match=f'{REDIS_PREFIX}:meta:*', count=100):
+            digest = meta_key.rsplit(':', 1)[-1]
+            if int(client.ttl(f'{REDIS_PREFIX}:block:{digest}')) > 0:
+                continue
+            raw = client.get(meta_key)
+            attempts = int(client.get(f'{REDIS_PREFIX}:attempts:{digest}') or 0)
+            if not raw or attempts <= 0:
+                continue
+            metadata = json.loads(raw)
+            result.append({
+                'ip': metadata.get('ip') or 'unknown',
+                'attempts': attempts,
+                'last_seen': max(0, now - int(metadata.get('last_seen') or now)),
+            })
+    except Exception as exc:
+        log.error('Brute-force Redis: не удалось прочитать попытки (%s)', type(exc).__name__)
+    return sorted(result, key=lambda item: item['attempts'], reverse=True)
 
 
 def brute_protect(f):
-    """
-    Декоратор: проверяет блокировку IP перед выполнением.
-    Применять к login-маршрутам.
-    """
+    """Проверяет общую Redis-блокировку перед обработкой login-маршрута."""
     @wraps(f)
     def decorated(*args, **kwargs):
         ip = get_client_ip()
-        if is_ip_blocked(ip):
-            remaining = int(_blocked_ips.get(ip, 0) - time.time())
-            log.warning(f'Заблокированный IP {ip} пытается войти')
+        remaining = blocked_remaining(ip)
+        if remaining:
+            log.warning('Заблокированный IP %s пытается войти', ip)
             if request.is_json:
                 return jsonify({'error': f'IP заблокирован. Попробуйте через {remaining//60+1} мин.'}), 429
             flash(f'Слишком много неудачных попыток. Подождите {remaining//60+1} мин.', 'danger')

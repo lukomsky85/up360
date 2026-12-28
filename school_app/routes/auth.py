@@ -22,6 +22,7 @@ from models import (
 
 from extensions import db, csrf
 from decorators import login_required
+from config import PASSWORD_MIN_LENGTH
 
 # Создание Blueprint
 auth_bp = Blueprint('auth', __name__)
@@ -59,12 +60,17 @@ def forgot_password():
     if not ident:
         return render_template('auth/password_reset.html', state='ask', error='Укажите логин или email',
                                self_hosted=self_hosted), 400
-    from utils.login_guard import blocked_for, record_failure
+    from utils.login_guard import LoginGuardError, blocked_for, record_failure
     key = 'pwreset:' + ident.lower()
-    if blocked_for(request.remote_addr, key):
+    try:
+        wait = blocked_for(request.remote_addr, key)
+        if wait:
+            return render_template('auth/password_reset.html', state='ask', identifier=ident, self_hosted=self_hosted,
+                                   error='Слишком много запросов. Попробуйте через 15 минут.'), 429
+        record_failure(request.remote_addr, key)       # считаем каждый запрос: не больше 5 за 15 минут
+    except LoginGuardError:
         return render_template('auth/password_reset.html', state='ask', identifier=ident, self_hosted=self_hosted,
-                               error='Слишком много запросов. Попробуйте через 15 минут.'), 429
-    record_failure(request.remote_addr, key)           # считаем каждый запрос: не больше 5 за 15 минут
+                               error='Защита входа временно недоступна. Попробуйте позже.'), 503
     from utils.password_reset import find_user, send_reset
     user = find_user(ident)
     try:
@@ -96,8 +102,11 @@ def reset_password(token):
     db.session.add(SystemLog(user_id=user.id, action='password_reset', resource_type='user', resource_id=user.id,
                              details='Пароль изменён по ссылке из письма', ip_address=request.remote_addr))
     db.session.commit()
-    from utils.login_guard import reset as reset_guard
-    reset_guard(user.username)
+    from utils.login_guard import LoginGuardError, reset as reset_guard
+    try:
+        reset_guard(user.username)
+    except LoginGuardError:
+        current_app.logger.error('Не удалось сбросить login guard после смены пароля')
     current_app.logger.info(f'Пароль изменён по ссылке: {user.username}')
     return render_template('auth/password_reset.html', state='done')
 
@@ -249,8 +258,8 @@ def register():
             errors.append('Логин должен содержать минимум 3 символа')
         if not email or '@' not in email:
             errors.append('Введите корректный email')
-        if not password or len(password) < 6:
-            errors.append('Пароль должен содержать минимум 6 символов')
+        if not password or len(password) < PASSWORD_MIN_LENGTH:
+            errors.append(f'Пароль должен содержать минимум {PASSWORD_MIN_LENGTH} символов')
         if password != confirm_password:
             errors.append('Пароли не совпадают')
         
@@ -355,8 +364,14 @@ def login():
             flash('Логин и пароль обязательны!', 'danger')
             return redirect(url_for('auth.login'))
         
-        from utils.login_guard import blocked_for, record_failure, reset as reset_guard
-        _wait = blocked_for(request.remote_addr, username)
+        from utils.login_guard import (
+            LoginGuardError, blocked_for, record_failure, reset as reset_guard,
+        )
+        try:
+            _wait = blocked_for(request.remote_addr, username)
+        except LoginGuardError:
+            flash('Защита входа временно недоступна. Попробуйте позже.', 'danger')
+            return render_template('auth/login.html'), 503
         if _wait:
             flash(f'Слишком много неудачных попыток входа. Повторите через {_wait // 60 + 1} мин.', 'danger')
             return redirect(url_for('auth.login'))
@@ -378,7 +393,11 @@ def login():
                 flash('Аккаунт деактивирован. Обратитесь к администратору.', 'danger')
                 return redirect(url_for('auth.login'))
             
-            reset_guard(username)
+            try:
+                reset_guard(username)
+            except LoginGuardError:
+                flash('Защита входа временно недоступна. Попробуйте позже.', 'danger')
+                return render_template('auth/login.html'), 503
             _weak = user.username == 'admin' and password == 'admin'
             _successful_login(user)
             if _weak:
@@ -388,7 +407,11 @@ def login():
                 return redirect(url_for('auth.change_password'))
             return _redirect_by_role(user)
         else:
-            record_failure(request.remote_addr, username)
+            try:
+                record_failure(request.remote_addr, username)
+            except LoginGuardError:
+                flash('Защита входа временно недоступна. Попробуйте позже.', 'danger')
+                return render_template('auth/login.html'), 503
             flash('Неверный логин или пароль!', 'danger')
             return redirect(url_for('auth.login'))
     
@@ -447,8 +470,8 @@ def change_password():
             return redirect(url_for('auth.change_password'))
         
         # Валидация нового пароля
-        if not new_password or len(new_password) < 6:
-            flash('Новый пароль должен содержать минимум 6 символов!', 'danger')
+        if not new_password or len(new_password) < PASSWORD_MIN_LENGTH:
+            flash(f'Новый пароль должен содержать минимум {PASSWORD_MIN_LENGTH} символов!', 'danger')
             return redirect(url_for('auth.change_password'))
         
         if new_password != confirm_password:

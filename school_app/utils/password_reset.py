@@ -9,10 +9,11 @@ import hashlib
 
 from flask import current_app, url_for
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
+from config import PASSWORD_MIN_LENGTH
 
 SALT = 'password-reset-v1'
 MAX_AGE = 3600
-MIN_LEN = 8
+MIN_LEN = PASSWORD_MIN_LENGTH
 
 
 def _ser():

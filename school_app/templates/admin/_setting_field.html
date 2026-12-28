@@ -57,7 +57,7 @@
            {% if setting.key in ['max_hours', 'study_weeks'] %}min="1" max="100"{% endif %}
            {% if setting.key in ['min_passing_grade'] %}min="2" max="5"{% endif %}
            {% if setting.key in ['session_timeout'] %}min="5" max="480"{% endif %}
-           {% if setting.key in ['password_min_length'] %}min="6" max="20"{% endif %}
+           {% if setting.key in ['password_min_length'] %}min="12" max="128"{% endif %}
            {% if setting.key in ['max_login_attempts'] %}min="3" max="10"{% endif %}
            {% if setting.key in ['mail_port'] %}min="1" max="65535"{% endif %}
            {% if setting.key in ['institution_name', 'support_email', 'mail_username'] %}required{% endif %}

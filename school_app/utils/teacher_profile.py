@@ -157,7 +157,8 @@ def create_account(teacher):
     while User.query.filter(db.func.lower(User.username) == login.lower()).first():
         n += 1
         login = f'{base}{n}'
-    pwd = ''.join(secrets.choice('abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789') for _ in range(10))
+    from utils.users_list import new_password
+    pwd = new_password()
     role = Role.query.filter_by(name='teacher').first()
     email = (teacher.email or '').strip().lower() or None
     if email and User.query.filter(db.func.lower(User.email) == email).first():

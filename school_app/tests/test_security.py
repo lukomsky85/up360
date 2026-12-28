@@ -6,6 +6,7 @@
 import io
 import os
 from pathlib import Path
+import sqlite3
 import tarfile
 import tempfile
 import unittest
@@ -145,6 +146,83 @@ class SchoolAppSecurityTest(unittest.TestCase):
             response.headers.get('Referrer-Policy'),
             'strict-origin-when-cross-origin'
         )
+
+    def test_production_is_default_and_csrf_stays_enabled(self):
+        import config
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop('FLASK_ENV', None)
+            self.assertIs(config.get_config(), config.ProductionConfig)
+        self.assertIs(config.config['default'], config.ProductionConfig)
+        self.assertTrue(config.ProductionConfig.WTF_CSRF_ENABLED)
+        self.assertFalse(config.ProductionConfig.DEBUG)
+
+    def test_login_guard_storage_errors_are_not_suppressed(self):
+        from utils import login_guard
+        with mock.patch.object(login_guard, '_db',
+                               side_effect=sqlite3.OperationalError('storage unavailable')):
+            with self.assertRaises(login_guard.LoginGuardError):
+                login_guard.blocked_for('127.0.0.1', 'user')
+            with self.assertRaises(login_guard.LoginGuardError):
+                login_guard.record_failure('127.0.0.1', 'user')
+            with self.assertRaises(login_guard.LoginGuardError):
+                login_guard.reset('user')
+
+    def test_login_fails_closed_when_guard_is_unavailable(self):
+        from utils.login_guard import LoginGuardError
+        with mock.patch('utils.login_guard.blocked_for', side_effect=LoginGuardError('unavailable')):
+            response = self.client.post('/login', data={
+                'username': 'user', 'password': 'test-password-123',
+            })
+        self.assertEqual(response.status_code, 503)
+        with self.client.session_transaction() as sess:
+            self.assertNotIn('user_id', sess)
+
+    def test_password_reset_request_fails_closed_when_guard_is_unavailable(self):
+        from utils.login_guard import LoginGuardError
+        with mock.patch('utils.login_guard.blocked_for', side_effect=LoginGuardError('unavailable')):
+            response = self.client.post('/forgot-password', data={'identifier': 'user'})
+        self.assertEqual(response.status_code, 503)
+
+    def test_password_policy_is_twelve_everywhere(self):
+        from config import PASSWORD_MIN_LENGTH
+        from utils import invites, password_reset, student_portal, users_list
+        from routes import account
+        self.assertEqual(PASSWORD_MIN_LENGTH, 12)
+        self.assertEqual(password_reset.MIN_LEN, PASSWORD_MIN_LENGTH)
+        self.assertEqual(invites.MIN_LEN, PASSWORD_MIN_LENGTH)
+        self.assertEqual(account.MIN_PASSWORD, PASSWORD_MIN_LENGTH)
+        self.assertEqual(len(users_list.new_password()), PASSWORD_MIN_LENGTH)
+        self.assertEqual(len(student_portal._password()), PASSWORD_MIN_LENGTH)
+
+    def test_short_new_password_is_rejected_without_replacing_old_hash(self):
+        user = self._user()
+        old_hash = user.password_hash
+        self._login_session(user)
+        response = self.client.post('/profile/password', data={
+            'current_password': 'test-password-123',
+            'new_password': 'short-pass',
+            'confirm_password': 'short-pass',
+        })
+        self.assertEqual(response.status_code, 302)
+        self.db.session.refresh(user)
+        self.assertEqual(user.password_hash, old_hash)
+
+    def test_existing_six_character_password_can_login_and_be_changed(self):
+        user = self._user()
+        user.set_password('six123')
+        self.db.session.commit()
+        response = self.client.post('/login', data={'username': user.username, 'password': 'six123'})
+        self.assertEqual(response.status_code, 302)
+        with self.client.session_transaction() as sess:
+            self.assertEqual(sess.get('user_id'), user.id)
+        response = self.client.post('/profile/password', data={
+            'current_password': 'six123',
+            'new_password': 'new-password-456',
+            'confirm_password': 'new-password-456',
+        })
+        self.assertEqual(response.status_code, 302)
+        self.db.session.refresh(user)
+        self.assertTrue(user.check_password('new-password-456'))
 
     def test_new_secret_key_file_is_private_on_posix(self):
         import config

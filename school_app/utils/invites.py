@@ -13,11 +13,12 @@ from datetime import datetime, timedelta, timezone
 
 from flask import current_app, url_for
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
+from config import PASSWORD_MIN_LENGTH
 
 SALT = 'invite-v1'
 MAX_DAYS = 14
 MAX_AGE = MAX_DAYS * 24 * 3600
-MIN_LEN = 8
+MIN_LEN = PASSWORD_MIN_LENGTH
 PAUSE = 2.5                      # секунд между письмами: ≤ 24 в минуту
 BAD_DOMAINS = ('local', 'localhost', 'invalid', 'test', 'example', 'lan', 'internal')
 

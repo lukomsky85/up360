@@ -93,6 +93,10 @@ def _get_or_create_secret_key():
     return new_key
 
 
+# Минимальная длина применяется только к новым и изменяемым паролям.
+PASSWORD_MIN_LENGTH = 12
+
+
 # ============================================================================
 # 📦 БАЗОВЫЙ КЛАСС КОНФИГУРАЦИИ
 # ============================================================================
@@ -194,7 +198,7 @@ class Config:
     GRADING_SCALE_DEFAULT = '5'  # '5', '100', 'zachet'
     
     # 🔐 Безопасность паролей
-    PASSWORD_MIN_LENGTH = 6
+    PASSWORD_MIN_LENGTH = PASSWORD_MIN_LENGTH
     PASSWORD_REQUIRE_SPECIAL = False
     PASSWORD_EXPIRY_DAYS = 0  # 0 = бессрочно
     MAX_LOGIN_ATTEMPTS = 5
@@ -345,7 +349,7 @@ config = {
     'development': DevelopmentConfig,
     'production': ProductionConfig,
     'testing': TestingConfig,
-    'default': DevelopmentConfig,
+    'default': ProductionConfig,
 }
 
 
@@ -363,7 +367,7 @@ def get_config(config_name=None):
         class: Класс конфигурации
     """
     if config_name is None:
-        config_name = os.environ.get('FLASK_ENV', 'development')
+        config_name = os.environ.get('FLASK_ENV', 'production')
     return config.get(config_name, config['default'])
 
 
@@ -401,8 +405,8 @@ if __name__ == '__main__':
     print(f"   PROJECT_ROOT: {PROJECT_ROOT}")
     print(f"   INSTANCE_DIR: {INSTANCE_DIR}")
     print(f"   DATABASE: {SQLALCHEMY_DATABASE_URI}")
-    print(f"   ENV: {os.environ.get('FLASK_ENV', 'development')}")
-    print(f"   DEBUG: {DevelopmentConfig.DEBUG}")
+    print(f"   ENV: {os.environ.get('FLASK_ENV', 'production')}")
+    print(f"   DEBUG: {get_config().DEBUG}")
     
     sk = _get_or_create_secret_key()
     print(f"   SECRET_KEY: {'✅ установлен' if sk and len(sk) >= 32 else '❌ пустой'}")
