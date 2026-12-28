@@ -565,8 +565,9 @@ def health_check():
     try:
         db.session.execute(db.text('SELECT 1'))
         checks['db'] = 'ok'
-    except Exception as e:
-        checks['db'] = str(e)
+    except Exception:
+        log.exception('Health check: database unavailable')
+        checks['db'] = 'error'
         status = 'degraded'
     # Диск
     try:

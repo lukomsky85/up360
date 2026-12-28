@@ -8,6 +8,7 @@
 
 from functools import wraps
 from flask import session, redirect, url_for, flash, request, current_app, jsonify
+from extensions import db
 from models import User
 
 
@@ -39,7 +40,13 @@ def login_required(f):
     """
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        if 'user_id' not in session:
+        user_id = session.get('user_id')
+        if user_id is None:
+            return _unauthorized_response()
+        user = db.session.get(User, user_id)
+        if not user or not user.is_active:
+            session.clear()
+            flash('Сессия завершена: учётная запись недоступна', 'warning')
             return _unauthorized_response()
         return f(*args, **kwargs)
     return decorated_function

@@ -563,6 +563,14 @@ def create_app(config_class=None):
         except Exception as e:
             app.logger.warning(f'License check skipped: {e}')
 
+    # ── Базовые заголовки безопасности браузера ──────────────────────────
+    @app.after_request
+    def security_headers(response):
+        response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+        response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+        response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+        return response
+
     # ── Проверка работоспособности (обновлятор, мониторинг) ──────────────
     @app.route('/healthz')
     def healthz():

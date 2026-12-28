@@ -182,6 +182,11 @@ def license_validate():
             license_id=lic.id, instance_id=instance_id
         ).first()
         if install:
+            if not install.is_active:
+                return jsonify({
+                    'valid': False,
+                    'error': 'Installation deactivated',
+                }), 403
             install.last_seen   = utcnow()
             install.app_version = app_version
             db.session.commit()
@@ -218,7 +223,9 @@ def license_activate():
         return jsonify({'error': 'Missing license key'}), 401
 
     key = auth[7:].strip()
-    lic = License.query.filter_by(key=key).first()
+    # Блокировка строки лицензии сериализует count + activate в MySQL/PostgreSQL.
+    # SQLite эту конструкцию игнорирует; уникальный индекс остаётся последним барьером.
+    lic = License.query.filter_by(key=key).with_for_update().first()
 
     if not lic or not lic.is_valid:
         return jsonify({'error': 'Invalid or inactive license'}), 403
@@ -236,9 +243,8 @@ def license_activate():
         license_id=lic.id, instance_id=instance_id
     ).first()
 
-    if existing:
+    if existing and existing.is_active:
         existing.last_seen   = utcnow()
-        existing.is_active   = True
         existing.app_version = app_version
         db.session.commit()
         log.info(f'License re-activated — {lic.customer} / {hostname}')
@@ -248,7 +254,7 @@ def license_activate():
             'license':   lic.to_dict(),
         })
 
-    # Проверяем лимит инсталляций
+    # Проверяем лимит и для новой, и для ранее деактивированной инсталляции.
     active_installs = LicenseInstall.query.filter_by(
         license_id=lic.id, is_active=True
     ).count()
@@ -263,6 +269,18 @@ def license_activate():
             'limit':    lic.max_installs,
             'current':  active_installs,
         }), 409
+
+    if existing:
+        existing.last_seen   = utcnow()
+        existing.is_active   = True
+        existing.app_version = app_version
+        db.session.commit()
+        log.info(f'License re-activated — {lic.customer} / {hostname}')
+        return jsonify({
+            'activated': True,
+            'message':   'Installation reactivated',
+            'license':   lic.to_dict(),
+        })
 
     install = LicenseInstall(
         license_id  = lic.id,
@@ -287,6 +305,8 @@ def license_activate():
 @require_api_key
 def license_status(key):
     """Статус конкретной лицензии (для авторизованных запросов)"""
+    if not secrets.compare_digest(key, request.license.key):
+        return jsonify({'error': 'License key mismatch'}), 403
     return jsonify({'license': request.license.to_dict()})
 
 
@@ -300,6 +320,7 @@ def license_status(key):
 def feedback_list():
     """Возвращает все обращения данной лицензии."""
     limit = request.args.get('limit', 100, type=int)
+    limit = max(1, min(100 if limit is None else limit, 100))
     items = FeedbackItem.query.filter_by(license_id=request.license.id)        .order_by(FeedbackItem.created_at.desc()).limit(limit).all()
     return jsonify({
         'items': [{
@@ -475,7 +496,7 @@ def feedback_responses():
     Query: ?limit=50&since=2026-01-01T00:00:00Z
     """
     limit = request.args.get('limit', 50, type=int)
-    limit = min(limit, 200)
+    limit = max(1, min(50 if limit is None else limit, 200))
 
     since_str = request.args.get('since')
     q = FeedbackItem.query.filter_by(license_id=request.license.id)
@@ -528,6 +549,9 @@ def feedback_upload_attachment_api(fid):
         return jsonify({'ok': False, 'error': 'Файл не выбран'}), 400
 
     message_id = request.form.get('message_id', type=int)
+    if message_id is not None and not FeedbackMessage.query.filter_by(
+            id=message_id, feedback_id=item.id).first():
+        return jsonify({'ok': False, 'error': 'Сообщение не относится к этому обращению'}), 400
 
     from routes.client import _save_feedback_attachment
     att = _save_feedback_attachment(item.id, message_id, f, uploaded_by='client')

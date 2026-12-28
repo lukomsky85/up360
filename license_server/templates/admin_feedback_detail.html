@@ -369,23 +369,52 @@ if (ml) ml.scrollTop = ml.scrollHeight;
     var isSystem = msg.sender_type === 'system';
     if (isSystem) {
       div.style.cssText = 'text-align:center;margin:6px 0';
-      div.innerHTML = '<span style="font-size:.72rem;color:#94a3b8;background:#f1f5f9;padding:3px 12px;border-radius:20px;display:inline-block">' + msg.body + '</span>';
+      var systemBody = document.createElement('span');
+      systemBody.style.cssText = 'font-size:.72rem;color:#94a3b8;background:#f1f5f9;padding:3px 12px;border-radius:20px;display:inline-block';
+      systemBody.textContent = msg.body || '';
+      div.appendChild(systemBody);
     } else {
-      var attsHtml = '';
-      if (msg.attachments && msg.attachments.length > 0) {
-        attsHtml = '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">';
-        msg.attachments.forEach(function(att) {
-          var ext = att.filename.split('.').pop().toLowerCase();
-          if (['png','jpg','jpeg','gif','webp'].indexOf(ext) !== -1) {
-            attsHtml += '<a href="/admin/attachments/' + att.id + '" target="_blank"><img src="/admin/attachments/' + att.id + '" style="max-width:200px;max-height:200px;border-radius:8px;border:1px solid #e8ecf0;display:block"></a>';
-          } else {
-            attsHtml += '<a href="/admin/attachments/' + att.id + '" style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;background:#fff;border:1px solid #e8ecf0;border-radius:8px;font-size:.72rem;color:#1a56db;text-decoration:none"><i class="bi bi-paperclip"></i>' + att.filename + '</a>';
-          }
-        });
-        attsHtml += '</div>';
-      }
       div.style.cssText = 'display:flex;justify-content:' + (isSupport?'flex-end':'flex-start') + ';margin:6px 0';
-      div.innerHTML = '<div style="max-width:78%"><div style="font-size:.72rem;color:#94a3b8;margin-bottom:3px;text-align:' + (isSupport?'right':'left') + '">' + msg.sender_name + ' · ' + msg.created_at + '</div><div style="background:' + (isSupport?'#1a56db;color:#fff':'#f1f5f9;color:#0d1117') + ';border-radius:' + (isSupport?'12px 4px 12px 12px':'4px 12px 12px 12px') + ';padding:10px 14px;font-size:.845rem;line-height:1.6;white-space:pre-wrap;word-break:break-word">' + msg.body + '</div>' + attsHtml + '</div>';
+      var bubble = document.createElement('div');
+      bubble.style.maxWidth = '78%';
+      var meta = document.createElement('div');
+      meta.style.cssText = 'font-size:.72rem;color:#94a3b8;margin-bottom:3px;text-align:' + (isSupport?'right':'left');
+      meta.textContent = (msg.sender_name || '') + ' · ' + (msg.created_at || '');
+      var body = document.createElement('div');
+      body.style.cssText = 'background:' + (isSupport?'#1a56db;color:#fff':'#f1f5f9;color:#0d1117') +
+        ';border-radius:' + (isSupport?'12px 4px 12px 12px':'4px 12px 12px 12px') +
+        ';padding:10px 14px;font-size:.845rem;line-height:1.6;white-space:pre-wrap;word-break:break-word';
+      body.textContent = msg.body || '';
+      bubble.appendChild(meta);
+      bubble.appendChild(body);
+      if (msg.attachments && msg.attachments.length > 0) {
+        var atts = document.createElement('div');
+        atts.style.cssText = 'margin-top:6px;display:flex;flex-wrap:wrap;gap:6px';
+        msg.attachments.forEach(function(att) {
+          var id = Number(att.id);
+          if (!Number.isSafeInteger(id) || id < 1) return;
+          var url = '/admin/attachments/' + id;
+          var link = document.createElement('a');
+          link.href = url;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          var filename = String(att.filename || 'attachment');
+          var ext = filename.split('.').pop().toLowerCase();
+          if (['png','jpg','jpeg','gif','webp'].indexOf(ext) !== -1) {
+            var image = document.createElement('img');
+            image.src = url;
+            image.alt = filename;
+            image.style.cssText = 'max-width:200px;max-height:200px;border-radius:8px;border:1px solid #e8ecf0;display:block';
+            link.appendChild(image);
+          } else {
+            link.textContent = filename;
+            link.style.cssText = 'display:inline-flex;align-items:center;padding:4px 10px;background:#fff;border:1px solid #e8ecf0;border-radius:8px;font-size:.72rem;color:#1a56db;text-decoration:none';
+          }
+          atts.appendChild(link);
+        });
+        bubble.appendChild(atts);
+      }
+      div.appendChild(bubble);
     }
     ml.appendChild(div);
     ml.scrollTop = ml.scrollHeight;

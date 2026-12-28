@@ -258,7 +258,8 @@ class ClientAccount(db.Model):
     email        = db.Column(db.String(200), unique=True, nullable=False)
     name         = db.Column(db.String(200), nullable=False)
     password_hash= db.Column(db.String(256), nullable=False)
-    plain_password= db.Column(db.String(200), nullable=True)  # для отображения в admin
+    # Deprecated: только для безопасной миграции старых БД; приложение не читает поле.
+    plain_password= db.Column(db.String(200), nullable=True)
     is_active    = db.Column(db.Boolean, default=True)
     created_at   = db.Column(db.DateTime(timezone=True), default=utcnow)
     last_login   = db.Column(db.DateTime(timezone=True), nullable=True)
@@ -270,6 +271,7 @@ class ClientAccount(db.Model):
 
     def set_password(self, pwd):
         self.password_hash = _hash_password(pwd)
+        self.plain_password = None
 
     def check_password(self, pwd):
         return _verify_password(self, pwd)
@@ -286,7 +288,8 @@ class AdminUser(db.Model):
     username     = db.Column(db.String(80), unique=True, nullable=False)
     email        = db.Column(db.String(200), unique=True, nullable=False)
     password_hash= db.Column(db.String(256), nullable=False)
-    plain_password= db.Column(db.String(200), nullable=True)  # для отображения в admin
+    # Deprecated: только для безопасной миграции старых БД; приложение не читает поле.
+    plain_password= db.Column(db.String(200), nullable=True)
     full_name    = db.Column(db.String(200), nullable=True)
     is_active    = db.Column(db.Boolean, default=True)
     is_superadmin= db.Column(db.Boolean, default=False)
@@ -295,6 +298,7 @@ class AdminUser(db.Model):
 
     def set_password(self, pwd):
         self.password_hash = _hash_password(pwd)
+        self.plain_password = None
 
     def check_password(self, pwd):
         return _verify_password(self, pwd)

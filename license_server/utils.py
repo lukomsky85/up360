@@ -40,6 +40,49 @@ _DEFAULT_RELEASE = {
 os.makedirs(BACKUP_DIR, exist_ok=True)
 os.makedirs(RELEASES_DIR, exist_ok=True)
 
+
+def _safe_tar_members(tar):
+    """Проверяет весь tar до извлечения и возвращает только файлы/каталоги."""
+    members = tar.getmembers()
+    for member in members:
+        normalized = member.name.replace('\\', '/')
+        parts = [p for p in normalized.split('/') if p not in ('', '.')]
+        if (normalized.startswith('/') or '..' in parts
+                or not (member.isfile() or member.isdir())):
+            raise ValueError(f'Небезопасный элемент tar-архива: {member.name}')
+    return members
+
+
+def _safe_extract_tar(archive_path, destination):
+    """Распаковывает архив без ссылок, устройств и выхода за destination."""
+    destination = os.path.realpath(destination)
+    os.makedirs(destination, exist_ok=True)
+    with tarfile.open(archive_path, 'r:gz') as tar:
+        members = _safe_tar_members(tar)
+        for member in members:
+            normalized = member.name.replace('\\', '/')
+            parts = [p for p in normalized.split('/') if p not in ('', '.')]
+            target = os.path.realpath(os.path.join(destination, *parts))
+            if os.path.commonpath((destination, target)) != destination:
+                raise ValueError(f'Элемент выходит за каталог распаковки: {member.name}')
+        try:
+            tar.extractall(destination, members=members, filter='data')
+        except TypeError:  # Python 3.10 без extraction filters
+            for member in members:
+                parts = [p for p in member.name.replace('\\', '/').split('/')
+                         if p not in ('', '.')]
+                target = os.path.join(destination, *parts)
+                if member.isdir():
+                    os.makedirs(target, exist_ok=True)
+                    continue
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                source = tar.extractfile(member)
+                if source is None:
+                    raise ValueError(f'Не удалось прочитать элемент: {member.name}')
+                with source, open(target, 'wb') as output:
+                    shutil.copyfileobj(source, output)
+
+
 # Глобальные состояния (не-модели)
 _instance_states: dict  = {}
 _email_lock = __import__('threading').Lock()
@@ -1244,7 +1287,7 @@ def _update_instance(subdomain: str, force: bool = False, flask_app=None):
             SKIP = {'.env', 'instance', 'venv', '__pycache__'}
             cnt = 0
             with tarfile.open(tmp, 'r:gz') as tar:
-                for member in tar.getmembers():
+                for member in _safe_tar_members(tar):
                     n = member.name
                     if prefix and n.startswith(prefix):
                         n = n[len(prefix):]
@@ -1253,7 +1296,10 @@ def _update_instance(subdomain: str, force: bool = False, flask_app=None):
                         continue
                     member.name = n
                     try:
-                        tar.extract(member, inst_dir)
+                        try:
+                            tar.extract(member, inst_dir, filter='data')
+                        except TypeError:  # элемент уже прошёл _safe_tar_members
+                            tar.extract(member, inst_dir)
                         cnt += 1
                     except Exception:
                         log.debug("suppressed exception", exc_info=True)

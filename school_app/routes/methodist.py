@@ -1796,7 +1796,7 @@ def set_department_head(id):
                           department=department,
                           teachers=teachers)
 
-@methodist_bp.route('/departments/<int:id>/remove-head')
+@methodist_bp.route('/departments/<int:id>/remove-head', methods=['POST'])
 @login_required
 @methodist_required
 def remove_department_head(id):

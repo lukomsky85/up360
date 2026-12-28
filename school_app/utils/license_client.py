@@ -172,7 +172,7 @@ def get_license_client() -> Optional[LicenseClient]:
     base = url.rstrip('/')
     if base.endswith('/api/v1'):
         base = base[:-7]
-    h = hashlib.md5(f'{base}:{key}'.encode()).hexdigest()
+    h = hashlib.sha256(f'{base}:{key}'.encode()).hexdigest()
     global _client, _client_hash
     if _client is None or _client_hash != h:
         _client      = LicenseClient(base, key)

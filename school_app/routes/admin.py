@@ -2132,7 +2132,7 @@ def delete_lesson_time(id):
     return redirect(url_for('admin.lesson_times'))
 
 
-@admin_bp.route('/lesson-times/reset-defaults')
+@admin_bp.route('/lesson-times/reset-defaults', methods=['POST'])
 @login_required
 @admin_required
 def reset_lesson_times():

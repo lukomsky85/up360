@@ -14,10 +14,14 @@ class LicenseServerSmokeTest(unittest.TestCase):
         os.environ['LOG_FILE'] = os.path.join(cls.tempdir.name, 'test.log')
         os.environ['LS_ENABLE_SCHEDULERS'] = '0'
         os.environ['CSRF_ENFORCE'] = '1'
+        os.environ['MESSAGE_ENCRYPTION_KEY'] = 'license-server-smoke-test-only-key'
 
         from app import app
         cls.app = app
         cls.app.config.update(TESTING=True)
+        from extensions import db
+        with cls.app.app_context():
+            db.create_all()
         cls.client = cls.app.test_client()
 
     @classmethod

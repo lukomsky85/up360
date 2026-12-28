@@ -1090,7 +1090,7 @@ def sign_order(id):
         return redirect(url_for('dean.order_detail', id=id))
 
 
-@dean_bp.route('/orders/<int:id>/archive')
+@dean_bp.route('/orders/<int:id>/archive', methods=['POST'])
 @login_required
 @dean_required
 def archive_order(id):

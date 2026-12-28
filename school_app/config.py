@@ -66,6 +66,8 @@ def _get_or_create_secret_key():
             with open(key_file, 'r', encoding='utf-8') as f:
                 key = f.read().strip()
                 if key and len(key) >= 32:
+                    if sys.platform != 'win32':
+                        os.chmod(key_file, 0o600)
                     return key
         except Exception as e:
             print(f"[CONFIG] Warning: Could not read secret key file: {e}", file=sys.stderr)
@@ -81,6 +83,8 @@ def _get_or_create_secret_key():
         # Ограничиваем права доступа (Windows)
         if sys.platform == 'win32':
             os.chmod(key_file, 0o444)  # Только чтение
+        else:
+            os.chmod(key_file, 0o600)  # Только владелец сервиса
         print(f"[CONFIG] Secret key saved to {key_file}", file=sys.stderr)
     except Exception as e:
         print(f"[CONFIG] ⚠️ Warning: Could not save secret key: {e}", file=sys.stderr)

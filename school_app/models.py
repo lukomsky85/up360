@@ -25,7 +25,8 @@ class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(50), unique=True, nullable=False)
     email = db.Column(db.String(100), unique=True, nullable=True)
-    password_hash = db.Column(db.String(128), nullable=False)
+    # Werkzeug scrypt-хеши длиннее 128 символов; VARCHAR(128) усекает их в MySQL.
+    password_hash = db.Column(db.String(256), nullable=False)
     role = db.Column(db.String(20), nullable=True)
     role_id = db.Column(db.Integer, db.ForeignKey('roles.id'), nullable=True)
     teacher_id = db.Column(db.Integer, db.ForeignKey('teachers.id'), nullable=True)

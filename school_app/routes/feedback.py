@@ -281,7 +281,7 @@ def get_remote_feedback_client() -> Optional[RemoteFeedbackClient]:
         return None
 
     # Инвалидируем кеш если URL или ключ изменились
-    config_hash = hashlib.md5(f"{api_url}:{api_key}".encode()).hexdigest()
+    config_hash = hashlib.sha256(f"{api_url}:{api_key}".encode()).hexdigest()
 
     if _remote_client is None or _remote_client_config_hash != config_hash:
         timeout = cfg.get('REMOTE_FEEDBACK_TIMEOUT', 30)

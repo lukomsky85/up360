@@ -47,7 +47,12 @@ def require_client(f):
     import functools
     @functools.wraps(f)
     def decorated(*args, **kwargs):
-        if not session.get('client_id'):
+        client_id = session.get('client_id')
+        if not client_id:
+            return redirect(url_for('client.client_login'))
+        acc = db.session.get(ClientAccount, client_id)
+        if not acc or not acc.is_active:
+            session.clear()
             return redirect(url_for('client.client_login'))
         return f(*args, **kwargs)
     return decorated
@@ -213,6 +218,7 @@ def client_login():
         pwd   = request.form.get('password', request.form.get('pwd', '')).strip()
         acc   = ClientAccount.query.filter_by(email=email, is_active=True).first()
         if acc and acc.check_password(pwd):
+            session.clear()
             session['client_id']   = acc.id
             session['client_email']= acc.email
             session['client_name'] = acc.name
@@ -554,9 +560,15 @@ def client_support():
         subject = request.form.get('subject', '').strip()
         body    = request.form.get('body', '').strip()[:MAX_DESCRIPTION_LEN]
         subject = subject[:200]
-        reg_id  = request.form.get('instance_id')
+        reg_id  = request.form.get('instance_id', type=int)
         if subject and body:
-            reg = Registration.query.get(reg_id) if reg_id else None
+            reg = None
+            if reg_id:
+                reg = Registration.query.filter_by(
+                    id=reg_id, admin_email=acc.email
+                ).first()
+                if not reg:
+                    abort(403, 'Инстанс не принадлежит текущему клиенту')
             item = FeedbackItem(
                 license_id   = reg.license_id if reg else None,
                 type         = request.form.get('type', 'question'),
@@ -873,6 +885,10 @@ def _save_feedback_attachment(feedback_id, message_id, file_obj, uploaded_by='cl
         if errors is not None:
             errors.append(reason)
         return None
+
+    if message_id is not None and not FeedbackMessage.query.filter_by(
+            id=message_id, feedback_id=feedback_id).first():
+        return _no('сообщение не относится к этому обращению')
 
     filename = _clean_upload_name(file_obj.filename) or secure_filename(file_obj.filename)
     if not filename:

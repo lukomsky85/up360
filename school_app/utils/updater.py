@@ -32,6 +32,9 @@ from typing import Optional, Dict, Tuple
 
 log = logging.getLogger(__name__)
 
+# Верхняя граница защищает диск и память даже при отсутствии Content-Length.
+MAX_UPDATE_SIZE = 200 * 1024 * 1024
+
 try:
     from version import VERSION
 except ImportError:
@@ -302,7 +305,9 @@ class Updater:
         self.log(f'   Ключ: {key_preview} (длина: {len(self.license_key)})')
         self.log(f'   URL: {self.download_url}')
 
-        tmp = Path(tempfile.mktemp(suffix='.tar.gz'))
+        fd, tmp_name = tempfile.mkstemp(suffix='.tar.gz')
+        os.close(fd)
+        tmp = Path(tmp_name)
 
         # Пробуем requests если доступен (надёжнее urllib)
         try:
@@ -326,12 +331,16 @@ class Updater:
                 raise RuntimeError(f'HTTP {resp.status_code}: {resp.reason}')
 
             total = int(resp.headers.get('Content-Length', 0))
+            if total > MAX_UPDATE_SIZE:
+                raise RuntimeError('Размер архива обновления превышает допустимый предел')
             downloaded = 0
             with open(tmp, 'wb') as f:
                 for chunk in resp.iter_content(65536):
                     if chunk:
-                        f.write(chunk)
                         downloaded += len(chunk)
+                        if downloaded > MAX_UPDATE_SIZE:
+                            raise RuntimeError('Размер архива обновления превышает допустимый предел')
+                        f.write(chunk)
                         if total:
                             pct = downloaded * 100 // total
                             self.log(f'   Загрузка: {pct}% ({downloaded // 1024} KB)')
@@ -345,14 +354,18 @@ class Updater:
             try:
                 with urllib.request.urlopen(req, timeout=120) as resp:
                     total = int(resp.headers.get('Content-Length', 0))
+                    if total > MAX_UPDATE_SIZE:
+                        raise RuntimeError('Размер архива обновления превышает допустимый предел')
                     downloaded = 0
                     with open(tmp, 'wb') as f:
                         while True:
                             chunk = resp.read(65536)
                             if not chunk:
                                 break
-                            f.write(chunk)
                             downloaded += len(chunk)
+                            if downloaded > MAX_UPDATE_SIZE:
+                                raise RuntimeError('Размер архива обновления превышает допустимый предел')
+                            f.write(chunk)
             except urllib.error.HTTPError as e:
                 if e.code == 401:
                     raise RuntimeError(
@@ -452,8 +465,19 @@ class Updater:
                 try:
                     try:
                         tar.extract(member, self.app_dir, filter='data')
-                    except TypeError:          # Python < 3.12 без filter
-                        tar.extract(member, self.app_dir)
+                    except TypeError:          # Python 3.10 без filter: ручная безопасная распаковка
+                        target = (self.app_dir / name).resolve()
+                        if self.app_dir.resolve() not in target.parents:
+                            raise RuntimeError('элемент архива выходит за каталог приложения')
+                        if member.isdir():
+                            target.mkdir(parents=True, exist_ok=True)
+                        else:
+                            target.parent.mkdir(parents=True, exist_ok=True)
+                            source = tar.extractfile(member)
+                            if source is None:
+                                raise RuntimeError('не удалось прочитать элемент архива')
+                            with source, open(target, 'wb') as output:
+                                shutil.copyfileobj(source, output)
                     extracted += 1
                 except Exception as e:
                     self.log(f'   ⚠️ {name}: {e}')

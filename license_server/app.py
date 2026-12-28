@@ -38,12 +38,12 @@ def create_app(config: dict = None) -> Flask:
     app = Flask(__name__, template_folder='templates', static_folder='static')
     # Доверять заголовкам прокси можно только за nginx. Для прямого локального
     # запуска установите TRUSTED_PROXY=0, иначе клиент сможет подменить IP.
-    if os.environ.get('TRUSTED_PROXY', '1').lower() in ('1', 'true', 'yes'):
+    if os.environ.get('TRUSTED_PROXY', '0').lower() in ('1', 'true', 'yes'):
         from werkzeug.middleware.proxy_fix import ProxyFix
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
     # ── Глобальная CSRF-проверка для админки и личного кабинета ─────────────
-    # CSRF_ENFORCE=1 в .env — отклонять запросы; иначе только писать в лог.
+    # CSRF включена по умолчанию; CSRF_ENFORCE=0 допустим только для локальной отладки.
     _CSRF_EXEMPT = {'admin.admin_login', 'admin.admin_login_alias',
                     'client.client_login', 'client.restore_access'}
 
@@ -60,7 +60,7 @@ def create_app(config: dict = None) -> Flask:
         expected = session.get('csrf_token') or ''
         if expected and sent and _hmac.compare_digest(sent, expected):
             return
-        enforce = os.environ.get('CSRF_ENFORCE') == '1'
+        enforce = os.environ.get('CSRF_ENFORCE', '1') == '1'
         log.warning(f"CSRF FAIL endpoint={request.endpoint} path={request.path} "
                     f"user={session.get('admin_username') or session.get('client_email') or '-'} "
                     f"enforce={enforce}")
@@ -79,6 +79,7 @@ def create_app(config: dict = None) -> Flask:
         SESSION_COOKIE_SECURE         = os.environ.get('SESSION_COOKIE_SECURE', 'true').lower() in ('1', 'true', 'yes'),
         SESSION_COOKIE_HTTPONLY       = True,
         SESSION_COOKIE_SAMESITE       = 'Lax',
+        MAX_CONTENT_LENGTH            = int(os.environ.get('MAX_CONTENT_LENGTH', 128 * 1024 * 1024)),
     )
     if config:
         app.config.update(config)
@@ -165,6 +166,13 @@ def create_app(config: dict = None) -> Flask:
     app.register_blueprint(admin_bp)
     app.register_blueprint(client_bp)
     app.register_blueprint(public_bp)
+
+    @app.after_request
+    def security_headers(response):
+        response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+        response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+        response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+        return response
 
     # ── Статические релизы ───────────────────────────────────────────────
     releases_dir = os.path.join(os.path.dirname(__file__), 'releases')

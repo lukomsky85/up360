@@ -65,7 +65,8 @@ def upload_to_sftp(filepath):
 
         ssh = paramiko.SSHClient()
         ssh.load_system_host_keys()
-        ssh.set_missing_host_key_policy(paramiko.WarningPolicy())  # nosec B507
+        # Неизвестный SSH host key отклоняем: иначе возможен MITM при первом подключении.
+        ssh.set_missing_host_key_policy(paramiko.RejectPolicy())
         if key_path and os.path.exists(key_path):
             ssh.connect(host, port=port, username=user,
                         key_filename=key_path, timeout=30)
@@ -128,24 +129,23 @@ def _webdav_upload(filepath, webdav_url, user, password, dest_dir):
     except Exception:
         pass
 
-    # Загружаем файл через curl (потоком, без загрузки в память)
+    # Потоковый PUT без curl: пароль не попадает в командную строку и список процессов.
     file_url = dir_url + fname
-    size_mb = os.path.getsize(filepath) / 1024 / 1024
+    file_size = os.path.getsize(filepath)
+    size_mb = file_size / 1024 / 1024
     try:
-        import subprocess
-        result = subprocess.run(
-            ["curl", "-s", "-u", f"{user}:{password}",
-             "-T", filepath, file_url,
-             "--max-time", "600", "-w", "%{http_code}"],
-            capture_output=True, text=True, timeout=620
-        )
-        code = result.stdout.strip()[-3:] if result.stdout else "000"
-        if code in ("201", "204", "200"):
+        with open(filepath, 'rb') as payload:
+            req = urllib.request.Request(
+                file_url, data=payload, method='PUT',
+                headers={**headers, 'Content-Length': str(file_size)}
+            )
+            with urllib.request.urlopen(req, timeout=600) as response:
+                code = response.status
+        if code in (200, 201, 204):
             log.info(f"WebDAV upload: {file_url} ({size_mb:.1f} MB)")
             return True
-        else:
-            log.error(f"WebDAV PUT failed: {code} {result.stderr[:100]}")
-            return False
+        log.error(f"WebDAV PUT failed: {code}")
+        return False
     except Exception as e:
         log.error(f"WebDAV PUT error: {e}")
         return False
@@ -284,7 +284,7 @@ def _select_old(names, encrypted_mode, keep):
 
 def _webdav_rotate(webdav_url, user, password, dest_dir):
     import urllib.request, urllib.parse, base64
-    import xml.etree.ElementTree as ET
+    from defusedxml import ElementTree as ET
     auth = {'Authorization': 'Basic ' + base64.b64encode(f'{user}:{password}'.encode()).decode()}
     dir_url = webdav_url.rstrip('/') + '/' + dest_dir.strip('/') + '/'
     req = urllib.request.Request(dir_url, method='PROPFIND',

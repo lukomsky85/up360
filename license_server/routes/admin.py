@@ -9,6 +9,7 @@ from log_config import auth_log, license_log, feedback_log, security_log, mailin
 from models import utcnow
 from models import (utcnow, SeoSettings, PageView, get_conversion_alert, BlogPost, FeedbackAttachment, Testimonial, License, LicenseInstall, FeedbackItem, FeedbackMessage,
                     Registration, ClientAccount, AdminUser, ServerSetting)
+from markupsafe import escape
 from security import (brute_protect, record_failed_attempt, record_success,
                       get_client_ip, get_blocked_ips,
                       verify_release, sign_release, compute_sha256,
@@ -19,7 +20,7 @@ from utils import (
     _send_welcome_email, _create_client_account, _backup_license_server,
     _backup_instance, _update_instance, _load_release, _save_release,
     _get_release, _get_release_file, _get_server_ip, _send_telegram,
-    _instance_states, _update_jobs
+    _instance_states, _update_jobs, _safe_extract_tar, _safe_tar_members
 )
 
 log = logging.getLogger(__name__)
@@ -35,6 +36,16 @@ _SUPERADMIN_PREFIXES = (
 
 @bp.before_request
 def _superadmin_guard():
+    if session.get('admin_logged_in'):
+        username = session.get('admin_username', '')
+        env_username = current_app.config.get('ADMIN_USERNAME', 'admin')
+        admin = None if username == env_username else AdminUser.query.filter_by(
+            username=username, is_active=True
+        ).first()
+        if username != env_username and not admin:
+            session.clear()
+            if request.endpoint not in ('admin.admin_login', 'admin.admin_login_alias'):
+                return redirect(url_for('admin.admin_login'))
     if (request.path.startswith(_SUPERADMIN_PREFIXES)
             and session.get('admin_logged_in')
             and not session.get('admin_is_super')):
@@ -52,6 +63,16 @@ RELEASE_FILE = os.path.join(_BASE_DIR, 'release.json')
 BACKUP_MAX_COUNT = 10
 os.makedirs(BACKUP_DIR, exist_ok=True)
 os.makedirs(RELEASES_DIR, exist_ok=True)
+
+
+def _safe_release_filename(filename):
+    """Возвращает простое имя релиза либо пустую строку для пути/traversal."""
+    from werkzeug.utils import secure_filename
+    candidate = (filename or '').replace(' ', '_')
+    safe = secure_filename(candidate)
+    if not safe or safe != candidate or safe in ('.', '..'):
+        return ''
+    return safe
 
 
 def require_api_key(f):
@@ -112,7 +133,7 @@ def admin_updates_release():
             if not f or not f.filename:
                 flash('Файл не выбран', 'warning')
                 return redirect(url_for('admin.admin_updates_release'))
-            fname = f.filename.replace(' ', '_')
+            fname = _safe_release_filename(f.filename)
             if not (fname.endswith('.tar.gz') or fname.endswith('.zip')):
                 flash('Поддерживаются только .tar.gz и .zip', 'danger')
                 return redirect(url_for('admin.admin_updates_release'))
@@ -140,21 +161,20 @@ def admin_updates_release():
                             import tarfile, shutil
                             app_src = ServerSetting.get('app_source_dir',
                                       os.environ.get('APP_SOURCE_DIR', '/opt/school_app_src'))
-                            tmp_dir = f'/tmp/app_src_update_{int(time.time())}'
-                            os.makedirs(tmp_dir, exist_ok=True)
-                            with tarfile.open(save_path, 'r:gz') as tar:
-                                safe = [m for m in tar.getmembers()
-                                        if not os.path.isabs(m.name) and '..' not in m.name]
-                                tar.extractall(tmp_dir, members=safe)
-                            # Находим корневую папку в архиве
-                            extracted = [d for d in os.listdir(tmp_dir) if os.path.isdir(os.path.join(tmp_dir, d))]
-                            if extracted:
-                                src = os.path.join(tmp_dir, extracted[0])
-                                subprocess.run(['rsync', '-a', '--delete',
-                                    '--exclude=instance', '--exclude=venv', '--exclude=__pycache__',
-                                    src + '/', app_src + '/'], check=True, capture_output=True)
+                            import tempfile
+                            tmp_dir = tempfile.mkdtemp(prefix='app_src_update_')
+                            try:
+                                _safe_extract_tar(save_path, tmp_dir)
+                                # Находим корневую папку в архиве
+                                extracted = [d for d in os.listdir(tmp_dir) if os.path.isdir(os.path.join(tmp_dir, d))]
+                                if extracted:
+                                    src = os.path.join(tmp_dir, extracted[0])
+                                    subprocess.run(['rsync', '-a', '--delete',
+                                        '--exclude=instance', '--exclude=venv', '--exclude=__pycache__',
+                                        src + '/', app_src + '/'], check=True, capture_output=True)
+                                    log.info(f'app_source_dir updated from {fname}')
+                            finally:
                                 shutil.rmtree(tmp_dir, ignore_errors=True)
-                                log.info(f'app_source_dir updated from {fname}')
                         except Exception as _ue:
                             log.warning(f'app_source_dir update failed: {_ue}')
                     else:
@@ -185,10 +205,14 @@ def admin_updates_release():
         form   = request.form
         cur    = _load_release()
         ver = form.get('version', cur.get('version', '')).strip()
+        rel_file = _safe_release_filename(form.get('file', cur.get(
+            'file', f'school_app_v{ver}.tar.gz')))
+        if not rel_file:
+            flash('Недопустимое имя файла релиза', 'danger')
+            return redirect(url_for('admin.admin_updates_release'))
         new_data = {
             'version':       ver,
-            'file':          form.get('file', cur.get('file',
-                             f'school_app_v{ver}.tar.gz')).strip(),
+            'file':          rel_file,
             'release_date':  form.get('release_date', cur.get('release_date', '')).strip(),
             'required':      form.get('required') == 'on',
             'release_notes': form.get('release_notes', '').strip(),
@@ -1854,14 +1878,7 @@ def admin_profile():
 
 
 def _get_cabinet_password(reg):
-    """Возвращает пароль личного кабинета клиента."""
-    try:
-        from models import ClientAccount
-        acc = ClientAccount.query.filter_by(email=reg.admin_email).first()
-        if acc and acc.plain_password:
-            return acc.plain_password
-    except Exception:
-        pass
+    """Пароль не восстановим из хеша; legacy plaintext никогда не показываем."""
     return '—'
 
 
@@ -1946,7 +1963,7 @@ def admin_instance_log(rid):
         html_lines.append(
             f'<div style="display:flex;align-items:flex-start;gap:8px;padding:2px 0;font-size:.75rem;font-family:monospace;line-height:1.6">'
             f'<i class="bi bi-{icon}" style="color:{ic};flex-shrink:0;margin-top:2px"></i>'
-            f'<span style="color:{tc}">{clean}</span></div>'
+            f'<span style="color:{tc}">{escape(clean)}</span></div>'
         )
     
     return jsonify({
@@ -2640,7 +2657,7 @@ def _update_instance(subdomain: str, force: bool = False, flask_app=None):
             SKIP = {'.env', 'instance', 'venv', '__pycache__'}
             cnt = 0
             with tarfile.open(tmp, 'r:gz') as tar:
-                for member in tar.getmembers():
+                for member in _safe_tar_members(tar):
                     n = member.name
                     if prefix and n.startswith(prefix):
                         n = n[len(prefix):]
@@ -2649,7 +2666,10 @@ def _update_instance(subdomain: str, force: bool = False, flask_app=None):
                         continue
                     member.name = n
                     try:
-                        tar.extract(member, inst_dir)
+                        try:
+                            tar.extract(member, inst_dir, filter='data')
+                        except TypeError:  # элемент уже прошёл _safe_tar_members
+                            tar.extract(member, inst_dir)
                         cnt += 1
                     except Exception:
                         log.debug("suppressed exception", exc_info=True)
@@ -4833,14 +4853,14 @@ def admin_blog_edit(id):
 
 
 def _link_token_ok():
-    """Токен сессии в ссылке: действие по чужой ссылке (с другого сайта) не выполнится."""
+    """Дополнительная проверка CSRF-токена POST-формы."""
     import hmac as _h
     exp = session.get('csrf_token') or ''
-    got = request.args.get('_csrf_token', '')
+    got = request.form.get('_csrf_token', '') or request.form.get('csrf_token', '')
     return bool(exp) and _h.compare_digest(got, exp)
 
 
-@bp.route('/admin/blog/<int:id>/delete')
+@bp.route('/admin/blog/<int:id>/delete', methods=['POST'])
 @require_admin
 def admin_blog_delete(id):
     if not _link_token_ok():
@@ -4854,7 +4874,7 @@ def admin_blog_delete(id):
     return redirect(url_for('admin.admin_blog'))
 
 
-@bp.route('/admin/blog/<int:id>/toggle')
+@bp.route('/admin/blog/<int:id>/toggle', methods=['POST'])
 @require_admin
 def admin_blog_toggle(id):
     if not _link_token_ok():
@@ -4958,7 +4978,7 @@ def admin_testimonial_edit(id):
     return render_template('admin_testimonial_form.html', item=t)
 
 
-@bp.route('/admin/testimonials/<int:id>/delete')
+@bp.route('/admin/testimonials/<int:id>/delete', methods=['POST'])
 @require_admin
 def admin_testimonial_delete(id):
     if not _link_token_ok():
@@ -4972,7 +4992,7 @@ def admin_testimonial_delete(id):
     return redirect(url_for('admin.admin_testimonials'))
 
 
-@bp.route('/admin/testimonials/<int:id>/toggle')
+@bp.route('/admin/testimonials/<int:id>/toggle', methods=['POST'])
 @require_admin
 def admin_testimonial_toggle(id):
     if not _link_token_ok():

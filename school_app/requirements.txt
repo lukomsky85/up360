@@ -31,7 +31,7 @@ requests>=2.31,<3.0
 
 # Экспорт Excel и обработка изображений
 openpyxl>=3.1,<4.0
-Pillow>=10.0,<13.0
+Pillow>=13.0,<14.0
 
 # Production WSGI-сервер
 gunicorn>=23.0,<27.0
@@ -42,7 +42,7 @@ python-dotenv>=1.0,<2.0
 # ── Опциональные драйверы БД ──
 # MySQL / MariaDB (раскомментировать):
 # PyMySQL>=1.1
-cryptography>=42.0
+cryptography>=50.0,<51.0
 
 # PostgreSQL (раскомментировать):
 # psycopg2-binary>=2.9
