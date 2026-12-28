@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{{ seo.title }}</title>
+<meta name="description" content="{{ seo.description }}">
+<meta name="keywords" content="{{ seo.keywords }}">
+<meta name="robots" content="index, follow">
+<meta name="author" content="Учебный План 360°">
+<meta name="theme-color" content="#1a56db">
+<link rel="canonical" href="{{ seo.canonical }}">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Учебный План 360°">
+<meta property="og:title" content="{{ seo.og_title }}">
+<meta property="og:description" content="{{ seo.og_description }}">
+<meta property="og:url" content="{{ seo.canonical }}">
+<meta property="og:image" content="https://up-360.ru/static/og-image.png">
+<meta property="og:locale" content="ru_RU">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ seo.og_title }}">
+<meta name="twitter:description" content="{{ seo.og_description }}">
+<meta name="twitter:image" content="https://up-360.ru/static/og-image.png">
+
+{% if logo_url %}
+<link rel="icon" type="image/png" href="{{ logo_url }}">
+{% else %}
+<link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+{% endif %}
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Учебный План 360°",
+  "applicationCategory": "EducationalApplication",
+  "operatingSystem": "Web",
+  "url": "https://up-360.ru/",
+  "description": "Облачная система учебного процесса для колледжей, техникумов и вузов: электронный журнал, КТП, расписание, ведомости, нагрузка, аналитика успеваемости.",
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "RUB"}
+}
+</script>
+<link href="/static/fonts/golos/golos.css?v=1" rel="stylesheet">
+<link href="/static/vendor/bootstrap-icons.min.css" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --ink:#15233f;        /* чернила: основной текст */
+  --ink-2:#3a4a66;
+  --muted:#5b6b85;
+  --paper:#fbfcfe;      /* лист журнала */
+  --rule:#dde5f2;       /* линовка */
+  --rule-2:#eef2f9;
+  --blue:#1a56db;       /* фирменный */
+  --blue-dk:#1442ad;
+  --blue-lt:#ebf1fe;
+  --pen:#d33a2c;        /* красная ручка преподавателя */
+  --green:#15803d;
+  --white:#fff;
+  --r:14px;
+  --wrap:1160px;
+  --gut:clamp(16px,4vw,40px);
+}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{font-family:'Golos Text',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);background:var(--paper);
+     font-size:16px;line-height:1.6;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:6px}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--gut)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ── кнопки ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;
+     border-radius:11px;font:700 .95rem/1 inherit;font-family:inherit;cursor:pointer;border:2px solid transparent;
+     transition:background .15s,border-color .15s,color .15s;white-space:nowrap}
+.btn-main{background:var(--blue);color:#fff}
+.btn-main:hover{background:var(--blue-dk)}
+.btn-line{border-color:var(--rule);color:var(--ink);background:var(--white)}
+.btn-line:hover{border-color:var(--blue);color:var(--blue)}
+.btn-sm{min-height:38px;padding:0 16px;font-size:.86rem;border-radius:9px}
+
+/* ── шапка ── */
+.top{position:sticky;top:0;z-index:50;background:rgba(251,252,254,.92);backdrop-filter:saturate(1.4) blur(14px);
+     border-bottom:1px solid var(--rule)}
+.top .wrap{height:64px;display:flex;align-items:center;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.brand-ico{width:36px;height:36px;border-radius:10px;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:1.05rem;flex-shrink:0}
+.brand-ico img{width:36px;height:36px;border-radius:10px;object-fit:contain}
+.menu{display:flex;gap:4px;margin-left:12px}
+.menu a{padding:8px 12px;border-radius:8px;font-size:.9rem;color:var(--ink-2)}
+.menu a:hover{background:var(--rule-2);color:var(--ink)}
+.top-cta{margin-left:auto;display:flex;gap:8px}
+.burger{display:none;margin-left:auto;width:44px;height:44px;border-radius:10px;border:1px solid var(--rule);background:var(--white);
+        font-size:1.35rem;color:var(--ink);cursor:pointer}
+.sheet{display:none}
+
+/* ── первый экран ── */
+.hero{padding:clamp(40px,7vw,88px) 0 clamp(48px,7vw,96px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,4.5vw,56px);align-items:center}
+.hero h1{font-size:clamp(2.05rem,4.4vw,3.3rem);line-height:1.06;font-weight:800;letter-spacing:-.03em;margin-bottom:22px;text-wrap:balance}
+.hero-sub{font-size:clamp(1.02rem,1.5vw,1.16rem);color:var(--ink-2);max-width:34em;margin-bottom:30px}
+.hero-btns{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:26px}
+.hero-facts{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:.88rem;color:var(--muted)}
+.hero-facts span{display:inline-flex;align-items:center;gap:7px}
+.hero-facts i{color:var(--green)}
+
+/* журнал на первом экране */
+.sheet-paper{position:relative;background:var(--white);border:1px solid var(--rule);border-radius:var(--r);
+             box-shadow:0 1px 0 var(--rule),0 24px 48px -28px rgba(21,35,63,.28);overflow:hidden}
+.jp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--rule)}
+.jp-title{font-weight:700;font-size:.95rem}
+.jp-meta{font-size:.78rem;color:var(--muted)}
+.jp-ktp{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--rule-2);font-size:.8rem;color:var(--ink-2);border-bottom:1px solid var(--rule)}
+.jp-bar{flex:0 0 96px;height:6px;border-radius:3px;background:var(--rule);overflow:hidden}
+.jp-bar span{display:block;height:100%;width:62%;background:var(--blue)}
+.jp-next{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.jt{width:100%;border-collapse:collapse;font-size:.86rem;font-variant-numeric:tabular-nums}
+.jt th,.jt td{border-bottom:1px solid var(--rule);height:40px;text-align:center}
+.jt th{font-weight:600;font-size:.72rem;color:var(--muted);line-height:1.2}
+.jt th small{display:block;font-weight:400}
+.jt td+td,.jt th+th{border-left:1px solid var(--rule-2)}
+.jt .nm{text-align:left;padding-left:18px;font-weight:500;white-space:nowrap}
+.jt .avg{font-weight:700;color:var(--ink)}
+.jt .k{color:var(--blue)}
+.mk{font-weight:700;font-size:1rem}
+.mk-5{color:var(--green)}.mk-4{color:var(--blue)}.mk-3{color:#b45309}.mk-2,.ab{color:var(--pen)}
+.ab{font-weight:700;font-size:.82rem}
+.jt tr.risk .nm{box-shadow:inset 3px 0 0 var(--pen)}
+.jp-foot{display:flex;flex-wrap:wrap;gap:6px 16px;padding:12px 18px;font-size:.76rem;color:var(--muted)}
+.jp-foot b{color:var(--ink)}
+.ink{opacity:0;transform:scale(.6)}
+.inked .ink{opacity:1;transform:none;transition:opacity .25s ease,transform .25s ease}
+
+/* ── секции ── */
+.sec{padding:clamp(56px,8vw,104px) 0;border-top:1px solid var(--rule)}
+.sec-alt{background:var(--white)}
+.sec h2{font-size:clamp(1.6rem,3.2vw,2.35rem);line-height:1.15;font-weight:800;letter-spacing:-.025em;margin-bottom:14px;max-width:22em;text-wrap:balance}
+.lead{font-size:1.04rem;color:var(--ink-2);max-width:40em}
+
+/* роли — линованный список */
+.roles{margin-top:40px;border-top:2px solid var(--ink)}
+.role{display:grid;grid-template-columns:220px minmax(0,1fr);gap:8px 32px;padding:22px 0;border-bottom:1px solid var(--rule)}
+.role-name{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.05rem}
+.role-name i{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:var(--blue-lt);color:var(--blue);font-size:1rem;flex-shrink:0}
+.role ul{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 28px;color:var(--ink-2);font-size:.95rem}
+.role li{position:relative;padding-left:16px}
+.role li::before{content:'';position:absolute;left:0;top:.72em;width:7px;height:2px;background:var(--blue)}
+
+/* модули — плотная сетка без карточек */
+.mods{margin-top:40px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 32px}
+.mod{display:flex;gap:14px;padding:18px 0;border-bottom:1px solid var(--rule)}
+.mod i{font-size:1.25rem;color:var(--blue);line-height:1.4}
+.mod b{display:block;font-size:1rem;margin-bottom:2px}
+.mod span{font-size:.9rem;color:var(--muted);line-height:1.5}
+.mod.new b::after{content:'новое';margin-left:8px;padding:2px 7px;border-radius:6px;background:var(--blue-lt);color:var(--blue);font-size:.7rem;font-weight:700;vertical-align:2px}
+
+/* шаги запуска */
+.steps{margin-top:44px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;counter-reset:st}
+.step{position:relative;padding-top:56px}
+.step::before{counter-increment:st;content:counter(st);position:absolute;top:0;left:0;width:40px;height:40px;border-radius:50%;
+              background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800}
+.step::after{content:'';position:absolute;top:20px;left:52px;right:-20px;height:2px;background:var(--rule)}
+.step:last-child::after{display:none}
+.step b{display:block;font-size:1.08rem;margin-bottom:6px}
+.step p{color:var(--ink-2);font-size:.95rem}
+
+/* данные и безопасность */
+.trust{margin-top:36px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}
+.trust div{border-top:2px solid var(--blue);padding-top:16px}
+.trust b{display:block;margin-bottom:4px}
+.trust p{font-size:.92rem;color:var(--ink-2)}
+
+/* тарифы */
+.beta{display:inline-flex;align-items:center;gap:8px;margin-top:18px;padding:8px 14px;border-radius:10px;background:#ecfdf3;color:var(--green);font-weight:600;font-size:.9rem}
+.plans{margin-top:32px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;max-width:920px}
+.plan{position:relative;display:flex;flex-direction:column;padding:28px;border-radius:18px;border:1px solid var(--rule);background:var(--white)}
+.plan.main{border:2px solid var(--blue);box-shadow:0 24px 48px -32px rgba(26,86,219,.45)}
+.plan-flag{position:absolute;top:-13px;left:24px;background:var(--blue);color:#fff;padding:4px 12px;border-radius:8px;font-size:.76rem;font-weight:700}
+.plan h3{font-size:1.25rem;font-weight:800;letter-spacing:-.01em;margin-bottom:6px}
+.plan-desc{color:var(--ink-2);font-size:.94rem;margin-bottom:18px}
+.plan-price{font-size:2rem;font-weight:800;letter-spacing:-.02em;line-height:1}
+.plan-period{font-size:.85rem;color:var(--muted);margin:4px 0 20px}
+.plan ul{list-style:none;display:grid;gap:9px;margin-bottom:26px;font-size:.94rem}
+.plan li{display:flex;gap:10px}
+.plan li i{color:var(--green);flex-shrink:0}
+.plan li.no i{color:var(--muted)}
+.plan .btn{margin-top:auto;width:100%}
+
+/* отзывы и клиенты */
+.logos{display:flex;flex-wrap:wrap;gap:16px 36px;align-items:center;margin-top:24px}
+.logo-item{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--ink-2)}
+.logo-item img{height:30px;max-width:110px;object-fit:contain}
+.logo-item .em{font-size:1.4rem}
+.reviews{margin-top:32px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px}
+.review{padding:24px;border:1px solid var(--rule);border-radius:var(--r);background:var(--white);display:flex;flex-direction:column}
+.review .stars{color:#e0a106;letter-spacing:2px;margin-bottom:10px}
+.review p{flex:1;margin-bottom:16px}
+.review .who{display:flex;align-items:center;gap:12px;padding-top:14px;border-top:1px solid var(--rule)}
+.review .ava{width:44px;height:44px;border-radius:50%;background:var(--rule-2);display:grid;place-items:center;font-size:1.4rem;overflow:hidden;flex-shrink:0}
+.review .ava img{width:100%;height:100%;object-fit:cover}
+.review .org{font-weight:700;font-size:.95rem}
+.review .person{font-size:.85rem;color:var(--muted)}
+
+/* FAQ */
+.faq{margin-top:36px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 36px}
+.faq h3{font-size:1rem;font-weight:800;margin:6px 0 6px;display:flex;align-items:center;gap:8px;color:var(--blue)}
+.faq details{border-bottom:1px solid var(--rule)}
+.faq summary{list-style:none;cursor:pointer;padding:14px 28px 14px 0;font-weight:600;position:relative}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'+';position:absolute;right:2px;top:10px;font-size:1.3rem;font-weight:400;color:var(--muted)}
+.faq details[open] summary::after{content:'−'}
+.faq details p{padding:0 0 16px;color:var(--ink-2);font-size:.94rem}
+
+/* финальный призыв */
+.final{padding:clamp(56px,8vw,96px) 0;background:var(--ink);color:#fff}
+.final .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.final h2{font-size:clamp(1.6rem,3.2vw,2.4rem);font-weight:800;letter-spacing:-.025em;line-height:1.15;max-width:18em}
+.final p{color:rgba(255,255,255,.72);margin-top:10px;max-width:34em}
+.final .btn-main{background:#fff;color:var(--ink)}
+.final .btn-main:hover{background:var(--blue-lt)}
+
+/* подвал */
+footer{padding:36px 0 calc(36px + env(safe-area-inset-bottom));background:#0f1a30;color:rgba(255,255,255,.62);font-size:.88rem}
+footer .wrap{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:24px;align-items:center}
+footer .brand{color:#fff}
+.f-links{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:center}
+.f-links a:hover{color:#fff}
+.f-social{display:flex;gap:10px;justify-content:center;grid-column:1/-1}
+.f-social a{display:inline-flex;align-items:center;gap:7px;border-radius:9px;padding:8px 14px;color:#fff;font-weight:600}
+.f-social img,.f-social svg{width:18px;height:18px;flex:none}.f-social a{transition:filter .15s}.f-social a:hover{filter:brightness(1.08)}
+.f-copy{text-align:right}
+
+/* мобильная панель действий */
+.mob-cta{display:none}
+
+/* cookie */
+#cookieBanner{position:fixed;left:16px;right:16px;bottom:16px;max-width:560px;margin:0 auto;background:var(--ink);color:rgba(255,255,255,.92);
+  border-radius:14px;padding:16px 20px;box-shadow:0 8px 32px rgba(0,0,0,.25);z-index:90;font-size:.86rem;line-height:1.55;display:none}
+#cookieBanner a{color:#9cc0ff;text-decoration:underline}
+#cookieBanner button{background:var(--blue);color:#fff;border:none;min-height:40px;padding:0 20px;border-radius:9px;font:700 .86rem inherit;font-family:inherit;cursor:pointer;flex-shrink:0}
+#cookieBanner.on{display:flex;gap:16px;align-items:center}
+body.ck .mob-cta{display:none}
+
+/* ── адаптив ── */
+@media (max-width:1040px){
+  .menu{display:none}
+  .mods{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .trust{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .faq{grid-template-columns:1fr 1fr}
+}
+@media (max-width:860px){
+  .hero .wrap{grid-template-columns:1fr}
+  .role{grid-template-columns:1fr}
+  .role ul{grid-template-columns:1fr}
+  .faq{grid-template-columns:1fr}
+}
+@media (max-width:720px){
+  body{font-size:15.5px}
+  .top-cta{display:none}
+  .burger{display:grid;place-items:center}
+  .sheet{position:fixed;inset:64px 0 auto 0;background:var(--paper);border-bottom:1px solid var(--rule);padding:8px var(--gut) 20px;
+         box-shadow:0 20px 40px -20px rgba(21,35,63,.35);z-index:49}
+  .sheet.open{display:block}
+  .sheet a{display:block;padding:14px 4px;border-bottom:1px solid var(--rule);font-weight:600}
+  .sheet a.btn{display:flex;margin-top:14px;width:100%;padding:0 22px;border-bottom:0;color:#fff}
+  .hero-btns .btn{flex:1 1 100%}
+  .jt .opt{display:none}
+  .mods{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr;gap:24px}
+  .step{padding:0 0 0 56px;min-height:40px}
+  .step::after{top:48px;bottom:-20px;left:19px;right:auto;width:2px;height:auto}
+  .trust{grid-template-columns:1fr}
+  .plans{grid-template-columns:1fr}
+  .final .btn{width:100%}
+  footer .wrap{grid-template-columns:1fr;text-align:center}
+  .f-copy{text-align:center}
+  .mob-cta{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;gap:10px;padding:10px var(--gut) calc(10px + env(safe-area-inset-bottom));
+           background:rgba(251,252,254,.96);backdrop-filter:blur(10px);border-top:1px solid var(--rule);
+           transform:translateY(110%);transition:transform .2s ease}
+  .mob-cta.show{transform:none}
+  .mob-cta .btn{flex:1}
+  body{padding-bottom:72px}
+  #cookieBanner{left:10px;right:10px;bottom:10px;padding:12px 14px;font-size:.8rem;line-height:1.45;gap:12px;align-items:center}
+  #cookieBanner.on{display:flex}
+  #cookieBanner button{margin-top:0;min-height:38px;padding:0 14px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .ink{opacity:1;transform:none}
+  .inked .ink,.mob-cta{transition:none}
+}
+
+/* Демо-версия */
+.demo{background:var(--blue-lt);border-top:1px solid var(--rule)}
+.demo .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,64px);align-items:start}
+.demo-note{margin-top:14px;font-size:.9rem;color:var(--muted);max-width:34em}
+.demo .btn{margin-top:26px}
+.demo-sheet{background:var(--white);border:1px solid var(--rule);border-radius:var(--r);padding:6px 22px}
+.demo-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 18px;padding:16px 0;border-bottom:1px solid var(--rule-2)}
+.demo-row:last-child{border-bottom:none}
+.demo-row b{font-size:1rem}
+.demo-row span{grid-column:1;color:var(--ink-2);font-size:.9rem}
+.demo-row code{grid-column:2;grid-row:1 / span 2;align-self:center;font-family:inherit;font-size:.88rem;white-space:nowrap;
+  background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:5px 10px;color:var(--ink)}
+@media (max-width:860px){.demo .wrap{grid-template-columns:1fr}}
+@media (max-width:480px){.demo-row{grid-template-columns:1fr}.demo-row code{grid-column:1;grid-row:auto;justify-self:start}}
+
+/* 3.4.x: переход с ММИС */
+.mig{background:var(--blue-lt);border-top:1px solid var(--rule)}
+.mig .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,64px);align-items:start}
+.mig-note{margin-top:14px;font-size:.9rem;color:var(--muted);max-width:34em}
+.mig .btn{margin-top:26px}
+.mig-list{background:var(--white);border:1px solid var(--rule);border-radius:var(--r);padding:6px 22px;margin:0;list-style:none}
+.mig-list li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 12px;padding:15px 0;border-bottom:1px solid var(--rule-2)}
+.mig-list li:last-child{border-bottom:none}
+.mig-list i{color:var(--blue);font-size:1.1rem;line-height:1.4}
+.mig-list b{display:block;font-size:1rem}
+.mig-list span{color:var(--ink-2);font-size:.9rem;line-height:1.5}
+@media (max-width:860px){.mig .wrap{grid-template-columns:1fr}}
+
+/* 3.7: расписание */
+.tt{background:var(--white)}
+.tt .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,64px);align-items:start}
+.tt-steps{list-style:none;margin:28px 0 0;padding:0;counter-reset:tt}
+.tt-steps li{position:relative;padding:0 0 18px 46px;color:var(--ink-2);font-size:.96rem}
+.tt-steps li::before{counter-increment:tt;content:counter(tt);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;
+  background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800;font-size:.85rem}
+.tt-steps li::after{content:'';position:absolute;left:14px;top:34px;bottom:4px;width:2px;background:var(--rule)}
+.tt-steps li:last-child::after{display:none}
+.tt-steps b{display:block;color:var(--ink);font-size:1rem}
+.tt-sheet{background:var(--paper);border:1px solid var(--rule);border-radius:var(--r);padding:18px 18px 14px;box-shadow:0 18px 40px -24px rgba(21,35,63,.35)}
+.tt-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px;font-size:.86rem;color:var(--muted)}
+.tt-head b{color:var(--ink);font-size:1rem}
+.tt-grid{display:grid;grid-template-columns:44px repeat(5,minmax(0,1fr));gap:4px;font-size:.74rem}
+.tt-grid .h{color:var(--muted);text-align:center;font-weight:600;padding-bottom:2px}
+.tt-grid .n{color:var(--muted);display:grid;place-items:center;font-weight:700}
+.tt-c{min-height:46px;border-radius:7px;padding:5px 6px;line-height:1.25;background:var(--white);border:1px dashed var(--rule)}
+.tt-c b{display:block;font-size:.74rem;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tt-c.l{background:#eef4ff;border:1px solid #c9daff}.tt-c.p{background:#ecfdf3;border:1px solid #bfe8cf}.tt-c.b{background:#fff7e6;border:1px solid #f5d79a}
+.tt-c.x{background:#fdeeed;border:1px solid #f3b8b2}
+.tt-c.x b{color:var(--pen)}
+.tt-c span{color:var(--muted)}
+.tt-foot{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:.8rem;color:var(--ink-2)}
+.tt-foot i{color:var(--green)}
+.tt-foot .w i{color:var(--pen)}
+.tt .btn{margin-top:8px}
+@media (max-width:860px){.tt .wrap{grid-template-columns:1fr}}
+@media (max-width:480px){.tt-grid{grid-template-columns:28px repeat(5,minmax(0,1fr));font-size:.66rem}.tt-c{padding:4px}.tt-c span{display:none}}
+
+/* контакты v2 (ls_contacts2) */
+.ct{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(28px,5vw,72px);align-items:start}
+.ct-lead{max-width:44ch}
+.ct-when{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:18px;font-size:.92rem;color:var(--ink-2)}
+.ct-when .dot{width:8px;height:8px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 4px #dcfce7;flex:none}
+.ct-when .muted{color:var(--muted)}
+.ct-cta{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:24px}
+.ct-cta .btn i,.ct-cta .btn svg,.ct-cta .btn img{width:18px;height:18px;font-size:1.05rem;flex:none}
+.ct-cta .ct-alt{font-size:.92rem;color:var(--muted)}
+.ct-cta .ct-alt a{color:var(--ink);font-weight:600;border-bottom:1px solid var(--rule)}
+.ct-req{margin-top:28px;padding-top:18px;border-top:1px solid var(--rule);font-size:.86rem;color:var(--muted);line-height:1.7}
+.ct-req b{color:var(--ink-2);font-weight:600}
+.ct-list{list-style:none;margin:0;padding:0;background:var(--white);border:1px solid var(--rule);border-radius:var(--r);overflow:hidden}
+.ct-list li+li{border-top:1px solid var(--rule-2)}
+.ct-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 18px;color:var(--ink);transition:background .15s}
+a.ct-row:hover{background:var(--blue-lt,#eef3ff)}
+a.ct-row:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.ct-ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:1.2rem;color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff)}
+.ct-ico svg,.ct-ico img{width:20px;height:20px}
+.ct-k{font-size:.8rem;color:var(--muted);line-height:1.3}
+.ct-v{font-weight:600;font-size:1rem;overflow-wrap:anywhere;line-height:1.4}
+.ct-v.big{font-size:1.25rem;letter-spacing:-.01em}
+.ct-go{color:var(--muted);font-size:.95rem}
+a.ct-row:hover .ct-go{color:var(--blue)}
+.ct-main-tag{font-size:.7rem;font-weight:700;color:#15803d;background:#dcfce7;border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:1px}
+@media (max-width:860px){.ct{grid-template-columns:1fr}}
+/* menu-fit (ls_contacts_fix) */
+.menu{flex-wrap:nowrap;min-width:0}
+.menu a{white-space:nowrap}
+.top .wrap{gap:16px}.menu{margin-left:0;gap:0}.menu a{padding:8px 9px;font-size:.88rem}
+@media (max-width:1200px){.menu a[href="#start"],.menu a[href="#demo"]{display:none}}
+
+/* 3.7.16: филиалы */
+.brs .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:center}
+.brs-list{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:12px}
+.brs-list li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;color:var(--ink-2);font-size:.96rem}
+.brs-list i{color:var(--green);font-size:1.05rem;line-height:1.5}
+.brs-list b{color:var(--ink);font-weight:600}
+.brs .btn{margin-top:26px}
+.brs-card{background:var(--white);border:1px solid var(--rule);border-radius:var(--r);padding:18px;box-shadow:0 18px 40px -24px rgba(21,35,63,.35)}
+.brs-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.brs-top b{font-size:.95rem}
+.brs-pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--rule);border-radius:999px;padding:4px 12px;font-size:.82rem;color:var(--ink-2);background:var(--paper)}
+.brs-t{width:100%;border-collapse:collapse;font-size:.88rem}
+.brs-t th{font-size:.74rem;font-weight:600;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule)}
+.brs-t td{padding:9px 8px;border-bottom:1px solid var(--rule-2)}
+.brs-t tr:last-child td{border-bottom:0}
+.brs-t .n{text-align:right;font-variant-numeric:tabular-nums}
+.brs-t small{display:block;color:var(--muted);font-size:.76rem}
+.brs-who{display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--blue-lt);font-size:.86rem;color:var(--ink-2)}
+.brs-who .av{width:36px;height:36px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.brs-who b{color:var(--ink)}
+@media (max-width:860px){.brs .wrap{grid-template-columns:minmax(0,1fr)}}
+.brs .btn{white-space:normal;text-align:left;height:auto;min-height:46px;padding-top:8px;padding-bottom:8px}
+</style>
+{% if seo.ym_id %}
+<script type="text/javascript">
+   (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+   m[i].l=1*new Date();
+   for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+   k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+   (window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
+   ym({{ seo.ym_id }}, "init", {clickmap:true, trackLinks:true, accurateTrackBounce:true, webvisor:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/{{ seo.ym_id }}" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+{% endif %}
+{% if seo.ga_id %}
+<script async src="https://www.googletagmanager.com/gtag/js?id={{ seo.ga_id }}"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', '{{ seo.ga_id }}');
+</script>
+{% endif %}
+<style>/* ls-logo-vk */
+.brand-ico,.brand-icon{width:30px!important;height:30px!important;border-radius:50%!important;overflow:hidden;font-size:.9rem}
+.brand-ico img,.brand-icon img{width:30px!important;height:30px!important;border-radius:50%!important;object-fit:cover!important}
+.f-social a svg{width:18px;height:18px;flex:none}
+</style>
+<style>/* ls-menu-fit */
+.top .wrap{gap:16px}
+.brand{flex-shrink:0}
+.menu{margin-left:4px;gap:2px;min-width:0;flex-wrap:nowrap}
+.menu a{padding:8px 10px;font-size:.88rem;white-space:nowrap}
+.top-cta{flex-shrink:0}
+.menu a[href="#start"],.menu a[href="#roles"]{display:none}
+@media (max-width:1200px){.menu a[href="#contacts"]{display:none}}
+</style>
+{% include '_newyear_head.html' %}
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a href="/" class="brand" aria-label="Учебный План 360°, на главную">
+      <span class="brand-ico">{% if logo_url %}<img src="{{ logo_url }}" alt="" width="36" height="36">{% else %}<i class="bi bi-mortarboard-fill"></i>{% endif %}</span>
+      Учебный План 360°
+    </a>
+    <nav class="menu" aria-label="Разделы">
+      <a href="#roles">Для кого</a>
+      <a href="#modules">Возможности</a>
+      <a href="#start">Как начать</a>
+      <a href="#demo">Демо</a>
+      <a href="#pricing">Тарифы</a>
+      <a href="#faq">Вопросы</a>
+      <a href="/guide">Инструкция</a>{% if site_contacts and site_contacts.visible %}<a href="#contacts">Контакты</a>{% endif %}
+    </nav>
+    <div class="top-cta">
+      <a href="/login" class="btn btn-line btn-sm">Войти</a>
+      <a href="/register" class="btn btn-main btn-sm">Создать систему</a>
+    </div>
+    <button class="burger" id="burger" aria-label="Открыть меню" aria-expanded="false" aria-controls="sheet"><i class="bi bi-list"></i></button>
+  </div>
+  <nav class="sheet" id="sheet" aria-label="Меню">
+    <a href="#roles">Для кого</a>
+    <a href="#modules">Возможности</a>
+    <a href="#start">Как начать</a>
+    <a href="#demo">Демо</a>
+    <a href="#pricing">Тарифы</a>
+    <a href="#faq">Вопросы</a>
+      <a href="/guide">Инструкция</a>{% if site_contacts and site_contacts.visible %}<a href="#contacts">Контакты</a>{% endif %}
+    <a href="/login">Войти</a>
+    <a href="/register" class="btn btn-main">Создать систему бесплатно</a>
+  </nav>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Журнал, расписание и ведомости для колледжа и&nbsp;вуза</h1>
+      <p class="hero-sub">Расписание составляется без конфликтов, преподаватель ведёт журнал и сам заполняет ведомости, методист утверждает КТП и РПД, деканат подписывает ведомости и видит должников. Всё работает в браузере, установка не нужна.</p>
+      <div class="hero-btns">
+        <a href="/register" class="btn btn-main"><i class="bi bi-rocket-takeoff"></i>Создать систему бесплатно</a>
+        <a href="https://demo.up-360.ru/login" class="btn btn-line"><i class="bi bi-play-circle"></i>Попробовать демо</a>
+      </div>
+      <div class="hero-facts">
+        <span><i class="bi bi-check-circle-fill"></i>СПО и высшее образование</span>
+        <span><i class="bi bi-check-circle-fill"></i>Готово за 5 минут</span>
+        <span><i class="bi bi-check-circle-fill"></i>Перенос из Excel и ММИС</span>
+        <span><i class="bi bi-check-circle-fill"></i>Серверы в России</span>
+      </div>
+    </div>
+
+    <figure class="sheet-paper" id="journal" aria-label="Пример электронного журнала группы">
+      <div class="jp-head">
+        <div><div class="jp-title">Информатика</div><div class="jp-meta">Группа ИС-21, осенний семестр</div></div>
+        <span class="jp-meta"><i class="bi bi-journal-text"></i> журнал</span>
+      </div>
+      <div class="jp-ktp">
+        <b>КТП</b><span class="jp-bar"><span></span></span><span>44 из 72 ч</span>
+        <span class="jp-next">Следующая тема: системы счисления</span>
+      </div>
+      <table class="jt">
+        <thead><tr>
+          <th class="nm" scope="col">Студент</th>
+          <th scope="col">02.10<small>2 пара</small></th>
+          <th scope="col">09.10<small>2 пара</small></th>
+          <th scope="col" class="opt">16.10<small>3 пара</small></th>
+          <th scope="col" class="k">23.10<small>контр.</small></th>
+          <th scope="col">Ср.</th>
+        </tr></thead>
+        <tbody>
+          <tr><td class="nm">Алексеев А.</td><td><span class="ink mk mk-5">5</span></td><td><span class="ink mk mk-4">4</span></td><td class="opt"></td><td><span class="ink mk mk-5">5</span></td><td class="avg">4,75</td></tr>
+          <tr><td class="nm">Борисова В.</td><td><span class="ink mk mk-4">4</span></td><td></td><td class="opt"><span class="ink mk mk-4">4</span></td><td><span class="ink mk mk-4">4</span></td><td class="avg">4,00</td></tr>
+          <tr class="risk"><td class="nm">Васильев Г.</td><td><span class="ink ab">н</span></td><td><span class="ink mk mk-2">2</span></td><td class="opt"><span class="ink ab">н</span></td><td><span class="ink mk mk-3">3</span></td><td class="avg">2,67</td></tr>
+          <tr><td class="nm">Григорьева Д.</td><td><span class="ink mk mk-5">5</span></td><td><span class="ink mk mk-5">5</span></td><td class="opt"><span class="ink mk mk-4">4</span></td><td><span class="ink mk mk-5">5</span></td><td class="avg">4,83</td></tr>
+        </tbody>
+      </table>
+      <figcaption class="jp-foot"><span>Контрольная считается с весом <b>×2</b></span><span>Красная метка — группа риска</span></figcaption>
+    </figure>
+  </div>
+</section>
+
+{% if testimonials %}
+<section class="sec sec-alt" aria-label="Нами пользуются">
+  <div class="wrap">
+    <h2>Работают в системе</h2>
+    <div class="logos">
+      {% for t in testimonials %}
+      <div class="logo-item">
+        {% if t.logo_filename %}<img src="/static/testimonials/{{ t.logo_filename }}" alt="" loading="lazy">{% else %}<span class="em">{{ t.avatar_emoji }}</span>{% endif %}
+        <span>{{ t.org_name }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="sec sec-alt" id="roles">
+  <div class="wrap">
+    <h2>Каждый видит свою работу</h2>
+    <p class="lead">Права настроены по ролям: преподаватель видит свои журналы и ведомости, методист — все КТП и РПД, деканат — ведомости на подписи и должников, диспетчер — расписание и аудитории.</p>
+    <div class="roles">
+      <div class="role">
+        <div class="role-name"><i class="bi bi-person-video3"></i>Преподаватель</div>
+        <ul><li>Кабинет: пары на сегодня, «Журнал пары» — сразу к нужной колонке</li><li>Оценки, пропуски, тема и ДЗ из КТП — в одном журнале</li>
+            <li>Список журналов: что не заполнено и когда следующая пара</li><li>Ведомость: черновик и «Отправить на подпись», шкала как в ММИС</li>
+            <li>КТП заполняется из РПД одной кнопкой</li><li>Работы студентов: скачать, оценить — оценка сразу в журнал</li><li>Один профиль: данные, пароль, уведомления</li><li>Только свои группы и дисциплины, «Что нового» — только про свою работу</li></ul>
+      </div>
+      <div class="role">
+        <div class="role-name"><i class="bi bi-journal-check"></i>Методист</div>
+        <ul><li>КТП: проверка, утверждение, возврат с комментарием</li><li>РПД: проверка, утверждение, публикация, выгрузка в Word</li>
+            <li>Учебные планы: блоки, индексы, ЗЕТ, часы по семестрам</li><li>Нагрузка кафедр и сверка часов КТП</li>
+            <li>«Люди»: карточки преподавателей и их входы в систему</li><li>Дубли преподавателей и дисциплин объединяются</li><li>Нагрузка для СПО и вуза: норма ставки, печатные формы на подпись</li></ul>
+      </div>
+      <div class="role">
+        <div class="role-name"><i class="bi bi-building"></i>Учебная часть, деканат</div>
+        <ul><li>Ведомости на подписи: подписать или вернуть с причиной</li><li>Сводная ведомость группы с долгами и средним баллом</li>
+            <li>Студенты: поиск по ФИО и зачётке, долги, движение</li><li>Приказы, контингент, архив групп</li>
+            <li>Отчёты по пропускам: кто много пропускает</li><li>Группа риска: двойки и пропуски без причины</li></ul>
+      </div>
+      <div class="role">
+        <div class="role-name"><i class="bi bi-calendar-week"></i>Диспетчер</div>
+        <ul><li>Главная: что идёт сейчас, свободные аудитории, что требует внимания</li><li>Шаблон недели из нагрузки и автосоставление</li>
+            <li>Конфликты видны сразу: преподаватель, аудитория, группа</li><li>Раскладка на даты: праздники, числитель и знаменатель</li>
+            <li>Замены и отмены — сразу в кабинете преподавателя</li><li>Публичное расписание для студентов</li></ul>
+      </div>
+    <div class="role">
+        <div class="role-name"><i class="bi bi-mortarboard"></i>Студент</div>
+        <ul><li>Расписание группы на день и неделю, какая пара идёт сейчас</li><li>Оценки и пропуски по дисциплинам, средний балл</li>
+            <li>Домашние задания и сдача работ файлом — с оценкой и комментарием преподавателя</li><li>Зачётка и задолженности</li></ul>
+      </div>
+      <div class="role">
+        <div class="role-name"><i class="bi bi-people"></i>Родитель</div>
+        <ul><li>Оценки и пропуски ребёнка, средний балл</li><li>Расписание, задания и сданные работы</li>
+            <li>Вечерняя сводка: новое за день — в кабинете и на почту</li><li>Только просмотр; двое детей — один вход</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="modules">
+  <div class="wrap">
+    <h2>Учебный процесс от плана до ведомости</h2>
+    <p class="lead">Все модули входят без доплат и связаны между собой: нагрузка — расписание — журнал — ведомости и аналитика, а РПД — КТП.</p>
+    <div class="mods">
+      <div class="mod"><i class="bi bi-journal-text"></i><div><b>Электронный журнал</b><span>Пары из расписания, оценки, пропуски, темы и ДЗ, «не заполнено» по прошедшим парам</span></div></div>
+      <div class="mod"><i class="bi bi-grid-3x3-gap"></i><div><b>Составление расписания</b><span>Шаблон недели, автосоставление, конфликты сразу, раскладка на даты</span></div></div>
+      <div class="mod"><i class="bi bi-phone"></i><div><b>Публичное расписание</b><span>Поиск группы, преподавателя, аудитории; «сейчас» и «далее», замены</span></div></div>
+      <div class="mod"><i class="bi bi-file-earmark-check"></i><div><b>Ведомости</b><span>Черновик у преподавателя, подпись деканатом, пересдачи, темы курсовых</span></div></div>
+      <div class="mod"><i class="bi bi-journal-richtext"></i><div><b>РПД</b><span>Рабочие программы: структура, компетенции, литература, согласование, Word</span></div></div>
+      <div class="mod"><i class="bi bi-calendar2-week"></i><div><b>КТП</b><span>Редактор, вставка из Excel и Word, заполнение из РПД, утверждение</span></div></div>
+      <div class="mod"><i class="bi bi-arrow-left-right"></i><div><b>Замены</b><span>Замена и отмена пар, учёт часов того, кто провёл занятие</span></div></div>
+      <div class="mod"><i class="bi bi-diagram-3"></i><div><b>Учебные планы</b><span>Блоки и циклы, индексы, ЗЕТ, часы и формы контроля по семестрам</span></div></div>
+      <div class="mod new"><i class="bi bi-person-workspace"></i><div><b>Нагрузка</b><span>Для СПО и вуза: часы по группам и дисциплинам, норма ставки, печатные формы — карточка, сводная, поручения</span></div></div>
+      <div class="mod"><i class="bi bi-bar-chart-line"></i><div><b>Аналитика</b><span>Успеваемость, качество знаний, группа риска, выгрузка в Excel</span></div></div>
+      <div class="mod new"><i class="bi bi-people"></i><div><b>Контингент и приказы</b><span>Группы по учебным годам, студенты, приказы с поиском по ФИО, черновики на подпись, архив</span></div></div>
+      <div class="mod"><i class="bi bi-person-badge"></i><div><b>Люди и доступ</b><span>Сотрудники и их входы в одном списке, роли, выдача паролей</span></div></div>
+      <div class="mod"><i class="bi bi-clipboard-pulse"></i><div><b>Кураторам</b><span>Сводка группы за неделю: пропуски, двойки, долги</span></div></div>
+      <div class="mod"><i class="bi bi-database-down"></i><div><b>Перенос из ММИС</b><span>Контингент, ведомости, нагрузка, планы, РПД и расписание</span></div></div>
+      <div class="mod"><i class="bi bi-shield-check"></i><div><b>Резервные копии</b><span>Каждые сутки в облаке, обновления без простоя</span></div></div>
+      <div class="mod"><i class="bi bi-clock"></i><div><b>Звонки и учебный год</b><span>Лента дня: какая пара идёт и сколько до звонка. Семестры и переход на новый год — сами</span></div></div>
+      <div class="mod new"><i class="bi bi-buildings"></i><div><b>Филиалы</b><span>В общей системе или на своих серверах с синхронизацией; филиал можно отделить или удалить</span></div></div>
+      <div class="mod"><i class="bi bi-mortarboard"></i><div><b>Кабинет студента и родителя</b><span>Расписание, оценки, задания и зачётка. Входы выдаёт деканат — для всей группы сразу, родителям — только просмотр</span></div></div>
+      <div class="mod"><i class="bi bi-inbox"></i><div><b>Сдача работ</b><span>Студент сдаёт работу файлом, преподаватель проверяет и ставит оценку сразу в журнал</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec tt" id="schedule" aria-labelledby="tt-h">
+  <div class="wrap">
+    <div>
+      <h2 id="tt-h">Расписание, которое не спорит само с собой</h2>
+      <p class="lead">Диспетчер собирает неделю из нагрузки, система ставит остальное и сразу показывает, где преподаватель, аудитория или группа заняты дважды.</p>
+      <ol class="tt-steps">
+        <li><b>Шаблон недели из нагрузки</b>Слева — что осталось поставить по каждой группе, справа — сетка. Свободные клетки подсвечиваются.</li>
+        <li><b>Автосоставление</b>Ставит недостающие пары без конфликтов, с потоками и подбором аудиторий. Одно нажатие — и можно отменить.</li>
+        <li><b>Раскладка на даты</b>Праздники пропускаются, числитель и знаменатель — по своим неделям. Правки на дату не трогают шаблон.</li>
+        <li><b>Публичная страница</b>Студенты находят свою группу за секунды и видят замены и отмены сразу.</li>
+      </ol>
+      <a href="https://demo.up-360.ru/schedule/" class="btn btn-line"><i class="bi bi-phone"></i>Открыть публичное расписание демо</a>
+    </div>
+    <figure class="tt-sheet" aria-label="Пример недели группы в режиме составления">
+      <div class="tt-head"><b>ЭЭ-241 · неделя</b><span>знаменатель</span></div>
+      <div class="tt-grid">
+        <span></span><span class="h">Пн</span><span class="h">Вт</span><span class="h">Ср</span><span class="h">Чт</span><span class="h">Пт</span>
+        <span class="n">1</span><div class="tt-c l"><b>Физика</b><span>лек · 301</span></div><div class="tt-c p"><b>Химия</b><span>пр · 405</span></div><div class="tt-c l"><b>Математика</b><span>лек · 301</span></div><div class="tt-c"></div><div class="tt-c b"><b>Информатика</b><span>лаб · 210</span></div>
+        <span class="n">2</span><div class="tt-c p"><b>Математика</b><span>пр · 302</span></div><div class="tt-c x"><b>История</b><span>ауд. 301 занята</span></div><div class="tt-c p"><b>Физика</b><span>пр · 405</span></div><div class="tt-c l"><b>Химия</b><span>лек · 301</span></div><div class="tt-c"></div>
+        <span class="n">3</span><div class="tt-c"></div><div class="tt-c b"><b>Физика</b><span>лаб · 108</span></div><div class="tt-c"></div><div class="tt-c p"><b>Английский</b><span>пр · 214</span></div><div class="tt-c p"><b>Математика</b><span>пр · 302</span></div>
+      </div>
+      <figcaption class="tt-foot"><span><i class="bi bi-check-circle-fill"></i> Автосоставление: поставлено 9 пар</span><span class="w"><i class="bi bi-exclamation-triangle-fill"></i> 1 конфликт — видно сразу</span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="sec mig" id="mmis" aria-labelledby="mmis-h">
+  <div class="wrap">
+    <div>
+      <h2 id="mmis-h">Переход с ММИС «Деканат» без ручного ввода</h2>
+      <p class="lead">Если учебная часть работает в «Лаборатории ММИС», данные берутся прямо из её базы. Утилита выгружает таблицы на компьютере, где стоит ММИС, файл загружается в систему — сначала пробный перенос с отчётом, затем перенос.</p>
+      <p class="mig-note">Вуз на 2,5 тысячи студентов — около 170 тысяч оценок, 13 тысяч ведомостей и 470 учебных планов — переносится за пару минут. Повторный перенос обновляет данные и не создаёт дублей, а то, что уже сделано в системе — правки расписания и заполненные ведомости, — не затирает. Поэтому можно работать в двух системах, пока идёт переход.</p>
+      <a href="/register" class="btn btn-main"><i class="bi bi-arrow-left-right"></i>Создать систему и перенести данные</a>
+    </div>
+    <ul class="mig-list">
+      <li><i class="bi bi-people"></i><div><b>Контингент</b><span>Факультеты, кафедры, группы по учебным годам, студенты с номерами зачёток, движение и приказы</span></div></li>
+      <li><i class="bi bi-file-earmark-check"></i><div><b>Ведомости и оценки за все годы</b><span>Сдача и пересдачи с датами, неявки, темы курсовых, кто принимал — в том же виде, что в ММИС</span></div></li>
+      <li><i class="bi bi-person-workspace"></i><div><b>Нагрузка кафедр</b><span>По видам работ, потокам и семестрам, с вакансиями — распределение остаётся как было</span></div></li>
+      <li><i class="bi bi-diagram-3"></i><div><b>Учебные планы и РПД</b><span>Блоки и циклы, индексы, ЗЕТ, часы по семестрам; рабочие программы с файлами и статусами</span></div></li>
+      <li><i class="bi bi-calendar3"></i><div><b>Расписание и преподаватели</b><span>Пары текущего года с видами занятий, должности, степени и звания</span></div></li>
+      <li><i class="bi bi-key"></i><div><b>Учётные записи</b><span>Логины сотрудников как в ММИС, роли по их правам, стартовые пароли со сменой при первом входе</span></div></li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec demo" id="demo" aria-labelledby="demo-h">
+  <div class="wrap">
+    <div>
+      <h2 id="demo-h">Попробуйте до регистрации</h2>
+      <p class="lead">В демо-версии — вымышленный колледж: пять групп, расписание, журнал с оценками с сентября, КТП на проверке и ведомости на подписании. Войдите под любой ролью и поработайте как сотрудник.</p>
+      <a href="https://demo.up-360.ru/login" class="btn btn-main"><i class="bi bi-play-circle"></i>Открыть демо-версию</a>
+      <p class="demo-note">Данные общие для всех посетителей и каждый час возвращаются к исходным, так что можно смело всё менять. Письма из демо не отправляются.</p>
+    </div>
+    <div class="demo-sheet" aria-label="Учебные входы">
+      <div class="demo-row"><b>Преподаватель</b><span>Поставьте оценки в журнале, откройте КТП и заполните ведомость</span><code>prepod / demo360</code></div>
+      <div class="demo-row"><b>Методист</b><span>Утвердите или верните КТП, посмотрите нагрузку и учебные планы</span><code>metodist / demo360</code></div>
+      <div class="demo-row"><b>Зав. отделением</b><span>Подпишите ведомости, найдите группу риска, оформите приказ</span><code>zavotd / demo360</code></div>
+      <div class="demo-row"><b>Администратор</b><span>Отделения, группы, пользователи и роли</span><code>admin / demo360</code></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec-alt" id="start">
+  <div class="wrap">
+    <h2>Запуск за один день</h2>
+    <p class="lead">Ни сервера, ни программиста не нужно. Данные переносятся из таблиц Excel или из ММИС, которые у вас уже есть.</p>
+    <div class="steps">
+      <div class="step"><b>Регистрация</b><p>Название учебного заведения, email и адрес на up-360.ru. Через 5 минут на почту придут данные для входа.</p></div>
+      <div class="step"><b>Перенос данных</b><p>Группы, студенты, преподаватели, нагрузка и расписание — из таблиц Excel. С ММИС «Деканат» переносятся ещё ведомости, оценки и учебные планы за все годы.</p></div>
+      <div class="step"><b>Работа</b><p>Преподаватели ведут журнал и КТП, учебная часть смотрит аналитику с первой недели.</p></div>
+    </div>
+    <div class="trust">
+      <div><b>Своя база данных</b><p>У каждого учебного заведения отдельная база и свой адрес. Чужие данные недоступны.</p></div>
+      <div><b>Серверы в России</b><p>Хранение персональных данных по 152-ФЗ.</p></div>
+      <div><b>Резервные копии</b><p>Облачная версия копируется автоматически каждые сутки.</p></div>
+      <div><b>Обновления</b><p>Новые возможности приходят сами, без простоя и переустановки.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec-alt brs" id="branches" aria-labelledby="brs-h">
+  <div class="wrap">
+    <div>
+      <h2 id="brs-h">Филиалы — на одном сервере или на своих</h2>
+      <p class="lead">У каждого филиала свои отделения, группы, аудитории, звонки и реквизиты в документах. Учебные планы и РПД общие — их не нужно вести дважды. Филиал может работать в общей системе или на своём сервере — в нашем облаке или у себя, — а данные с головной синхронизируются сами.</p>
+      <ul class="brs-list">
+        <li><i class="bi bi-check2-circle" aria-hidden="true"></i><span><b>Сотрудник филиала видит только свой филиал</b> — студентов, расписание, ведомости и приказы.</span></li>
+        <li><i class="bi bi-check2-circle" aria-hidden="true"></i><span><b>Головная организация</b> переключается между филиалами в шапке или смотрит всё вместе.</span></li>
+        <li><i class="bi bi-check2-circle" aria-hidden="true"></i><span><b>Свой сервер у филиала</b> подключается к головной по ключу. Данные филиала правятся у него, общие — в головной, и всё сходится само.</span></li>
+        <li><i class="bi bi-check2-circle" aria-hidden="true"></i><span><b>Нет интернета — работа не встаёт:</b> изменения копятся на сервере филиала и уходят, когда связь появится.</span></li>
+        <li><i class="bi bi-check2-circle" aria-hidden="true"></i><span><b>Преподаватель ведёт занятия в нескольких филиалах</b> под одной учётной записью.</span></li>
+        <li><i class="bi bi-check2-circle" aria-hidden="true"></i><span><b>В шапке ведомостей</b> — полное название и директор филиала.</span></li>
+        <li><i class="bi bi-check2-circle" aria-hidden="true"></i><span><b>Перенос из ММИС</b> сам раскладывает факультеты и группы по филиалам — из общей базы или из отдельной базы филиала.</span></li>
+        <li><i class="bi bi-check2-circle" aria-hidden="true"></i><span><b>Филиал больше не нужен</b> — его можно отключить, отделить в самостоятельную организацию со всеми данными или удалить. Перед удалением сохраняется резервная копия.</span></li>
+      </ul>
+      <a href="https://demo.up-360.ru/login" class="btn btn-line"><i class="bi bi-box-arrow-up-right"></i>Посмотреть в демо</a>
+    </div>
+    <figure class="brs-card" aria-label="Пример: головная организация и филиалы">
+      <div class="brs-top"><b>Филиалы</b><span class="brs-pill"><i class="bi bi-buildings" aria-hidden="true"></i>Все филиалы</span></div>
+      <table class="brs-t">
+        <thead><tr><th>Подразделение</th><th class="n">Групп</th><th class="n">Студентов</th></tr></thead>
+        <tbody>
+          <tr><td><b>Головная организация</b><small>г. Омск</small></td><td class="n">86</td><td class="n">1&nbsp;912</td></tr>
+          <tr><td><b>Северный филиал</b><small>свои аудитории и звонки</small></td><td class="n">14</td><td class="n">311</td></tr>
+          <tr><td><b>Южный филиал</b><small><i class="bi bi-hdd-network" aria-hidden="true"></i> свой сервер · связь 2 мин назад</small></td><td class="n">9</td><td class="n">198</td></tr>
+        </tbody>
+      </table>
+      <div class="brs-who"><span class="av" aria-hidden="true">ВИ</span><span><b>Волкова И. А.</b>, зав. отделением филиала — видит только «Северный филиал»</span></div>
+    </figure>
+  </div>
+</section>
+
+<section class="sec" id="pricing">
+  <div class="wrap">
+    <h2>Тарифы</h2>
+    <p class="lead">Без скрытых платежей. Выберите, где будет работать система.</p>
+    <span class="beta"><i class="bi bi-gift-fill"></i>Все тарифы бесплатны в период бета-тестирования</span>
+    <div class="plans">
+      <div class="plan main">
+        <span class="plan-flag">Рекомендуем</span>
+        <h3>Облачная версия</h3>
+        <p class="plan-desc">Разворачиваем на нашем сервере. Никакой настройки, просто работайте.</p>
+        <div class="plan-price">Бесплатно</div>
+        <div class="plan-period">в период бета-тестирования</div>
+        <ul>
+          <li><i class="bi bi-check-circle-fill"></i>Готово через 5 минут</li>
+          <li><i class="bi bi-check-circle-fill"></i>Свой адрес на up-360.ru</li>
+          <li><i class="bi bi-check-circle-fill"></i>Отдельная база данных</li>
+          <li><i class="bi bi-check-circle-fill"></i>Автообновления и резервные копии</li>
+          <li><i class="bi bi-check-circle-fill"></i>Техподдержка</li>
+        </ul>
+        <a href="/register?plan=cloud" class="btn btn-main"><i class="bi bi-rocket-takeoff"></i>Создать систему</a>
+      </div>
+      <div class="plan">
+        <h3>Самостоятельная установка</h3>
+        <p class="plan-desc">Разворачиваете на своём сервере. Полный контроль над данными и инфраструктурой.</p>
+        <div class="plan-price">Бесплатно</div>
+        <div class="plan-period">навсегда в текущей версии</div>
+        <ul>
+          <li><i class="bi bi-check-circle-fill"></i>Архив приложения и инструкция</li>
+          <li><i class="bi bi-check-circle-fill"></i>Все модули системы</li>
+          <li><i class="bi bi-check-circle-fill"></i>Обновления через личный кабинет</li>
+          <li><i class="bi bi-check-circle-fill"></i>Без ограничения числа пользователей</li>
+          <li class="no"><i class="bi bi-dash-circle"></i>Нужен Linux-сервер</li>
+        </ul>
+        <a href="/register?plan=self_hosted" class="btn btn-line"><i class="bi bi-download"></i>Скачать и установить</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if testimonials %}
+<section class="sec sec-alt" aria-labelledby="rev-h">
+  <div class="wrap">
+    <h2 id="rev-h">Отзывы</h2>
+    <div class="reviews">
+      {% for t in testimonials %}
+      <article class="review">
+        <div class="stars" aria-label="Оценка {{ t.rating }} из 5">{{ '★' * t.rating }}{{ '☆' * (5 - t.rating) }}</div>
+        <p>{{ t.text }}</p>
+        <div class="who">
+          <div class="ava">{% if t.logo_filename %}<img src="/static/testimonials/{{ t.logo_filename }}" alt="" loading="lazy">{% else %}{{ t.avatar_emoji }}{% endif %}</div>
+          <div><div class="org">{{ t.org_name }}</div>{% if t.person_name %}<div class="person">{{ t.person_name }}</div>{% endif %}</div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="sec" id="faq">
+  <div class="wrap">
+    <h2>Вопросы и ответы</h2>
+    <p class="lead">Не нашли ответ? Напишите через форму обратной связи в личном кабинете.</p>
+    <div class="faq">
+      <div>
+        <h3><i class="bi bi-mortarboard"></i>О продукте</h3>
+        <details><summary>Есть ли поддержка филиалов?</summary><p>Да. Филиалы работают в общей системе или на своих серверах с синхронизацией — режим выбирается при установке. Головная организация и филиалы в одной системе: у филиала свои отделения, группы, аудитории, звонки и реквизиты, сотрудник филиала видит только его данные. Учебные планы и РПД общие, преподаватель может работать в нескольких филиалах. Перенос из ММИС раскладывает данные по филиалам автоматически. Если филиал отделяется, его сервер переводится в самостоятельную работу со всеми данными; ненужный филиал удаляется вместе с данными после резервной копии.</p></details>
+        <details><summary>Для каких учебных заведений подходит?</summary><p>Для профессионального и высшего образования — колледжей, техникумов, вузов, академий и институтов. Система гибко настраивается под структуру конкретного заведения.</p></details>
+        <details><summary>Что входит в систему?</summary><p>Электронный журнал и КТП, составление и публичное расписание, замены, ведомости с подписью деканата, рабочие программы дисциплин (РПД), учебные планы, нагрузка кафедр, аналитика успеваемости, приказы и контингент, сводки для кураторов. Все модули входят в базовую версию без доплат.</p></details>
+        <details><summary>Есть ли личный кабинет для студентов?</summary><p>Да. Студент видит только своё: расписание группы, оценки и пропуски со средним баллом, домашние задания и зачётку с задолженностями. Входы выдают администратор, деканат или методист — для всей группы сразу, логины и пароли скачиваются файлом. При первом входе студент меняет пароль на свой. Работы по домашним заданиям студент сдаёт прямо в кабинете — файлом, а преподаватель проверяет их и ставит оценку сразу в журнал. В демо-версии можно войти как студент.</p></details>
+        <details><summary>Где найти инструкцию?</summary><p>Подробная инструкция по шагам для каждой роли — администратора, методиста, диспетчера, преподавателя, деканата и студента — на странице <a href="/guide">«Инструкция»</a>.</p></details>
+        <details><summary>Могут ли родители видеть оценки?</summary><p>Да. Деканат выдаёт родителю отдельный вход — он видит кабинет своего ребёнка: оценки и пропуски, расписание, задания и сданные работы, зачётку. Изменить ничего нельзя. Если учатся двое детей, оба привязываются к одному входу. Каждый вечер, если у ребёнка появилось новое, приходит сводка — в кабинет и на почту. В демо-версии можно войти как родитель.</p></details>
+        <details><summary>Нужно ли устанавливать программу?</summary><p>Нет. Система работает в браузере — Chrome, Firefox, Safari, Edge. Подходит любое устройство с интернетом.</p></details>
+        <details><summary>Сколько пользователей может работать?</summary><p>Ограничения нет. Входы получают все, кому нужно: администрация, методисты, деканат, преподаватели и студенты — в одном учреждении это сотни человек. Каждый видит только свои данные.</p></details>
+        <details><summary>Можно ли импортировать данные из Excel?</summary><p>Да, поддерживается импорт студентов, расписания и учебных планов из таблиц Excel.</p></details>
+        <details><summary>Можно ли перейти с ММИС «Деканат»?</summary><p>Да. Переносятся контингент, ведомости и оценки за все годы, нагрузка кафедр, учебные планы, РПД, расписание и учётные записи сотрудников. Администратор скачивает утилиту в разделе «Перенос из ММИС», запускает её на компьютере с ММИС и загружает получившийся файл — система покажет пробный перенос с отчётом и затем перенесёт данные.</p></details>
+        <details><summary>Как работает поддержка?</summary><p>Через встроенную форму в личном кабинете. Ответ приходит на email в течение 1 рабочего дня.</p></details>
+      </div>
+      <div>
+        <h3><i class="bi bi-gear"></i>Технические вопросы</h3>
+        <details><summary>Где хранятся данные?</summary><p>В облачной версии — на серверах в России (ФЗ-152). В self-hosted — на вашем сервере, мы не имеем к ним доступа.</p></details>
+        <details><summary>Какие требования к серверу для self-hosted?</summary><p>Linux (Ubuntu 20.04+), 2 ГБ RAM, 20 ГБ диск, Python 3.10+. Подробная инструкция приходит на email после регистрации.</p></details>
+        <details><summary>Как обновляется система?</summary><p>Облачная версия — автоматически. Self-hosted — через личный кабинет одной кнопкой, без потери данных.</p></details>
+        <details><summary>Делается ли резервное копирование?</summary><p>Да, и в облаке, и на своём сервере. Система сама делает копию базы по расписанию — каждый день, неделю или месяц, сколько хранить настраивается. Перед восстановлением и переносом данных текущая база сохраняется отдельно. Любую копию можно скачать или вернуть в два клика.</p></details>
+        <details><summary>Работает ли без интернета?</summary><p>Self-hosted может работать во внутренней сети учреждения без выхода в интернет. Облачная версия требует подключения. Филиал на своём сервере работает и без связи с головной: изменения копятся и уходят, когда связь появится.</p></details>
+        <details><summary>Есть ли мобильное приложение?</summary><p>Пока нет, но сайт адаптирован для мобильных устройств. Мобильное приложение в планах разработки.</p></details>
+      </div>
+      <div>
+        <h3><i class="bi bi-tag"></i>Тарифы и оплата</h3>
+        <details><summary>Действительно бесплатно?</summary><p>Да, в период бета-тестирования все тарифы полностью бесплатны. Карта не нужна, скрытых платежей нет.</p></details>
+        <details><summary>Как долго продлится бета-период?</summary><p>Минимум до конца 2026 года. О завершении уведомим за 30 дней.</p></details>
+        <details><summary>Что будет после бета-периода?</summary><p>Введём платные тарифы, но участники бета-тестирования получат специальные условия. Self-hosted версия останется бесплатной.</p></details>
+        <details><summary>Можно ли сменить тариф?</summary><p>Да, через личный кабинет. Переход с self-hosted на облако и обратно возможен с сохранением данных.</p></details>
+        <details><summary>Что если закроете сервис?</summary><p>Уведомим за 90 дней и предоставим экспорт всех данных. Self-hosted пользователи могут продолжить работу независимо.</p></details>
+        <details><summary>Есть ли договор?</summary><p>Публичная оферта размещена на сайте. При необходимости подпишем двусторонний договор — обращайтесь через поддержку.</p></details>
+      <details><summary>Как я узнаю, что изменилось после обновления?</summary><p>После обновления каждый видит короткую плашку «Что нового» — только про свои разделы: преподаватель про журнал и работы, деканат про приказы и ведомости, методист про планы и нагрузку. В облаке обновление ставим мы, на своём сервере администратор ставит его сам — в один клик.</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if site_contacts and site_contacts.visible %}{% set C = site_contacts %}
+{% macro ct_icon(k) %}{% if k == 'telegram' %}<i class="bi bi-telegram"></i>{% elif k == 'whatsapp' %}<i class="bi bi-whatsapp"></i>{% elif k == 'email' %}<i class="bi bi-envelope"></i>{% elif k == 'phone' %}<i class="bi bi-telephone"></i>{% elif k == 'max' %}<img src="/static/icons/max.svg" alt="" width="20" height="20">{% elif k == 'vk' %}<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M15.684 0H8.316C1.592 0 0 1.592 0 8.316v7.368C0 22.408 1.592 24 8.316 24h7.368C22.408 24 24 22.408 24 15.684V8.316C24 1.592 22.391 0 15.684 0zm3.692 17.123h-1.744c-.66 0-.864-.525-2.05-1.727-1.033-1-1.49-1.135-1.744-1.135-.356 0-.458.102-.458.593v1.575c0 .424-.135.678-1.253.678-1.846 0-3.896-1.118-5.335-3.202C4.624 10.857 4.03 8.57 4.03 8.096c0-.254.102-.491.593-.491h1.744c.44 0 .61.203.78.677.863 2.49 2.303 4.675 2.896 4.675.22 0 .322-.102.322-.66V9.721c-.068-1.186-.695-1.287-.695-1.71 0-.204.17-.407.44-.407h2.744c.373 0 .508.203.508.643v3.473c0 .372.17.508.271.508.22 0 .407-.136.813-.542 1.254-1.406 2.151-3.574 2.151-3.574.119-.254.322-.491.763-.491h1.744c.525 0 .644.27.525.643-.22 1.017-2.354 4.031-2.354 4.031-.186.305-.254.44 0 .78.186.254.796.779 1.203 1.253.745.847 1.32 1.558 1.473 2.05.17.49-.085.744-.576.744z"/></svg>{% endif %}{% endmacro %}
+<section class="sec sec-alt" id="contacts">
+  <div class="wrap ct">
+    <div>
+      <h2>{{ C.title }}</h2>
+      {% if C.text %}<p class="lead ct-lead">{{ C.text }}</p>{% endif %}
+      {% if C.hours or C.reply %}
+      <p class="ct-when"><span class="dot" aria-hidden="true"></span>{% if C.hours %}<span>{{ C.hours }}</span>{% endif %}{% if C.reply %}<span class="muted">{{ C.reply }}</span>{% endif %}</p>
+      {% endif %}
+      {% if C.main_channel %}{% set M = C.main_channel %}
+      <div class="ct-cta">
+        <a class="btn btn-main" href="{{ M.href }}"{% if M.external %} target="_blank" rel="noopener"{% endif %}>{{ ct_icon(M.key) }}{{ M.cta }}</a>
+        {% if C.phone and M.key != 'phone' and C.links.phone %}<span class="ct-alt">или позвоните: <a href="{{ C.links.phone }}">{{ C.phone }}</a></span>{% endif %}
+      </div>
+      {% endif %}
+      {% if C.org or C.inn or C.ogrn %}
+      <p class="ct-req">{% if C.org %}<b>{{ C.org }}</b><br>{% endif %}{% if C.inn %}ИНН {{ C.inn }}{% endif %}{% if C.inn and C.ogrn %}, {% endif %}{% if C.ogrn %}{{ 'ОГРНИП' if C.ogrn|length == 15 else 'ОГРН' }} {{ C.ogrn }}{% endif %}</p>
+      {% endif %}
+    </div>
+    <ul class="ct-list">
+      {% for ch in C.channels %}
+      <li>{% if ch.href %}<a class="ct-row" href="{{ ch.href }}"{% if ch.external %} target="_blank" rel="noopener"{% endif %}>{% else %}<div class="ct-row">{% endif %}
+        <span class="ct-ico" style="--c:{{ ch.color }}">{{ ct_icon(ch.key) }}</span>
+        <span><span class="ct-k">{{ ch.label }}{% if loop.first and C.channels|length > 1 %}<span class="ct-main-tag">быстрее всего</span>{% endif %}</span>
+          <span class="ct-v{{ ' big' if ch.key == 'phone' }}" style="display:block">{{ ch.value }}</span></span>
+        {% if ch.href %}<i class="bi {{ 'bi-arrow-up-right' if ch.external else 'bi-chevron-right' }} ct-go" aria-hidden="true"></i></a>{% else %}<span></span></div>{% endif %}
+      </li>
+      {% endfor %}
+      {% if C.address %}<li><div class="ct-row"><span class="ct-ico" style="--c:#64748b"><i class="bi bi-geo-alt"></i></span><span><span class="ct-k">Адрес</span><span class="ct-v" style="display:block">{{ C.address }}</span></span><span></span></div></li>{% endif %}
+    </ul>
+  </div>
+</section>
+{% endif %}
+
+<section class="final">
+  <div class="wrap">
+    <div>
+      <h2>Переведите колледж или вуз на электронный журнал</h2>
+      <p>Создание системы занимает 5 минут. Карта не нужна.</p>
+    </div>
+    <a href="/register" class="btn btn-main"><i class="bi bi-rocket-takeoff"></i>Создать систему бесплатно</a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="brand">
+      <span class="brand-ico">{% if logo_url %}<img src="{{ logo_url }}" alt="" width="36" height="36">{% else %}<i class="bi bi-mortarboard-fill"></i>{% endif %}</span>
+      Учебный План 360°
+    </div>
+    <nav class="f-links" aria-label="Ссылки">
+      <a href="/register">Регистрация</a>
+      <a href="/login">Личный кабинет</a>
+      <a href="https://demo.up-360.ru/login">Демо-версия</a>
+      <a href="#pricing">Тарифы</a>
+      {% if site_contacts and site_contacts.visible %}<a href="#contacts">Контакты</a>{% endif %}
+      <a href="/guide">Инструкция</a>
+      <a href="/legal/offer">Публичная оферта</a>
+      <a href="/legal/privacy">Обработка персональных данных</a>
+    </nav>
+    <div class="f-copy">© 2026 Учебный План 360°</div>
+    {% if site_contacts and site_contacts.footer_social %}
+    <div class="f-social">
+      {% for ch in site_contacts.social %}<a href="{{ ch.href }}" target="_blank" rel="noopener" style="background:{{ ch.color }}" aria-label="{{ ch.label }}">{% if ch.key == 'max' %}<img src="/static/icons/max.svg" alt="">{% elif ch.key == 'vk' %}<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M15.684 0H8.316C1.592 0 0 1.592 0 8.316v7.368C0 22.408 1.592 24 8.316 24h7.368C22.408 24 24 22.408 24 15.684V8.316C24 1.592 22.391 0 15.684 0zm3.692 17.123h-1.744c-.66 0-.864-.525-2.05-1.727-1.033-1-1.49-1.135-1.744-1.135-.356 0-.458.102-.458.593v1.575c0 .424-.135.678-1.253.678-1.846 0-3.896-1.118-5.335-3.202C4.624 10.857 4.03 8.57 4.03 8.096c0-.254.102-.491.593-.491h1.744c.44 0 .61.203.78.677.863 2.49 2.303 4.675 2.896 4.675.22 0 .322-.102.322-.66V9.721c-.068-1.186-.695-1.287-.695-1.71 0-.204.17-.407.44-.407h2.744c.373 0 .508.203.508.643v3.473c0 .372.17.508.271.508.22 0 .407-.136.813-.542 1.254-1.406 2.151-3.574 2.151-3.574.119-.254.322-.491.763-.491h1.744c.525 0 .644.27.525.643-.22 1.017-2.354 4.031-2.354 4.031-.186.305-.254.44 0 .78.186.254.796.779 1.203 1.253.745.847 1.32 1.558 1.473 2.05.17.49-.085.744-.576.744z"/></svg>{% else %}<i class="bi bi-{{ ch.key }}"></i>{% endif %}{{ ch.label }}</a>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</footer>
+
+<div class="mob-cta" id="mobCta">
+  <a href="/login" class="btn btn-line">Войти</a>
+  <a href="/register" class="btn btn-main">Создать систему</a>
+</div>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "Есть ли поддержка филиалов?", "acceptedAnswer": {"@type": "Answer", "text": "Да. Филиалы работают в общей системе или на своих серверах с синхронизацией — режим выбирается при установке. Головная организация и филиалы в одной системе: у филиала свои отделения, группы, аудитории, звонки и реквизиты, сотрудник филиала видит только его данные. Учебные планы и РПД общие, преподаватель может работать в нескольких филиалах. Перенос из ММИС раскладывает данные по филиалам автоматически. Если филиал отделяется, его сервер переводится в самостоятельную работу со всеми данными; ненужный филиал удаляется вместе с данными после резервной копии."}},
+    {"@type": "Question", "name": "Для каких учебных заведений подходит?", "acceptedAnswer": {"@type": "Answer", "text": "Для профессионального и высшего образования — колледжей, техникумов, вузов, академий и институтов. Система гибко настраивается под структуру конкретного заведения."}},
+    {"@type": "Question", "name": "Что входит в систему?", "acceptedAnswer": {"@type": "Answer", "text": "Электронный журнал и КТП, составление и публичное расписание, замены, ведомости с подписью деканата, рабочие программы дисциплин (РПД), учебные планы, нагрузка кафедр, аналитика успеваемости, приказы и контингент, сводки для кураторов. Все модули входят в базовую версию без доплат."}},
+    {"@type": "Question", "name": "Есть ли личный кабинет для студентов?", "acceptedAnswer": {"@type": "Answer", "text": "Да. Студент видит только своё: расписание группы, оценки и пропуски со средним баллом, домашние задания и зачётку с задолженностями. Входы выдают администратор, деканат или методист — для всей группы сразу, логины и пароли скачиваются файлом. При первом входе студент меняет пароль на свой. Работы по домашним заданиям студент сдаёт прямо в кабинете — файлом, а преподаватель проверяет их и ставит оценку сразу в журнал. В демо-версии можно войти как студент."}},
+    {"@type": "Question", "name": "Где найти инструкцию?", "acceptedAnswer": {"@type": "Answer", "text": "Подробная инструкция по шагам для каждой роли — администратора, методиста, диспетчера, преподавателя, деканата и студента — на странице «Инструкция»."}},
+    {"@type": "Question", "name": "Могут ли родители видеть оценки?", "acceptedAnswer": {"@type": "Answer", "text": "Да. Деканат выдаёт родителю отдельный вход — он видит кабинет своего ребёнка: оценки и пропуски, расписание, задания и сданные работы, зачётку. Изменить ничего нельзя. Если учатся двое детей, оба привязываются к одному входу. Каждый вечер, если у ребёнка появилось новое, приходит сводка — в кабинет и на почту. В демо-версии можно войти как родитель."}},
+    {"@type": "Question", "name": "Нужно ли устанавливать программу?", "acceptedAnswer": {"@type": "Answer", "text": "Нет. Система работает в браузере — Chrome, Firefox, Safari, Edge. Подходит любое устройство с интернетом."}},
+    {"@type": "Question", "name": "Сколько пользователей может работать?", "acceptedAnswer": {"@type": "Answer", "text": "Ограничения нет. Входы получают все, кому нужно: администрация, методисты, деканат, преподаватели и студенты — в одном учреждении это сотни человек. Каждый видит только свои данные."}},
+    {"@type": "Question", "name": "Можно ли импортировать данные из Excel?", "acceptedAnswer": {"@type": "Answer", "text": "Да, поддерживается импорт студентов, расписания и учебных планов из таблиц Excel."}},
+    {"@type": "Question", "name": "Можно ли перейти с ММИС «Деканат»?", "acceptedAnswer": {"@type": "Answer", "text": "Да. Переносятся контингент, ведомости и оценки за все годы, нагрузка кафедр, учебные планы, РПД, расписание и учётные записи сотрудников. Администратор скачивает утилиту в разделе «Перенос из ММИС», запускает её на компьютере с ММИС и загружает получившийся файл — система покажет пробный перенос с отчётом и затем перенесёт данные."}},
+    {"@type": "Question", "name": "Как работает поддержка?", "acceptedAnswer": {"@type": "Answer", "text": "Через встроенную форму в личном кабинете. Ответ приходит на email в течение 1 рабочего дня."}},
+    {"@type": "Question", "name": "Где хранятся данные?", "acceptedAnswer": {"@type": "Answer", "text": "В облачной версии — на серверах в России (ФЗ-152). В self-hosted — на вашем сервере, мы не имеем к ним доступа."}},
+    {"@type": "Question", "name": "Какие требования к серверу для self-hosted?", "acceptedAnswer": {"@type": "Answer", "text": "Linux (Ubuntu 20.04+), 2 ГБ RAM, 20 ГБ диск, Python 3.10+. Подробная инструкция приходит на email после регистрации."}},
+    {"@type": "Question", "name": "Как обновляется система?", "acceptedAnswer": {"@type": "Answer", "text": "Облачная версия — автоматически. Self-hosted — через личный кабинет одной кнопкой, без потери данных."}},
+    {"@type": "Question", "name": "Делается ли резервное копирование?", "acceptedAnswer": {"@type": "Answer", "text": "Да, и в облаке, и на своём сервере. Система сама делает копию базы по расписанию — каждый день, неделю или месяц, сколько хранить настраивается. Перед восстановлением и переносом данных текущая база сохраняется отдельно. Любую копию можно скачать или вернуть в два клика."}},
+    {"@type": "Question", "name": "Работает ли без интернета?", "acceptedAnswer": {"@type": "Answer", "text": "Self-hosted может работать во внутренней сети учреждения без выхода в интернет. Облачная версия требует подключения. Филиал на своём сервере работает и без связи с головной: изменения копятся и уходят, когда связь появится."}},
+    {"@type": "Question", "name": "Есть ли мобильное приложение?", "acceptedAnswer": {"@type": "Answer", "text": "Пока нет, но сайт адаптирован для мобильных устройств. Мобильное приложение в планах разработки."}},
+    {"@type": "Question", "name": "Действительно бесплатно?", "acceptedAnswer": {"@type": "Answer", "text": "Да, в период бета-тестирования все тарифы полностью бесплатны. Карта не нужна, скрытых платежей нет."}},
+    {"@type": "Question", "name": "Как долго продлится бета-период?", "acceptedAnswer": {"@type": "Answer", "text": "Минимум до конца 2026 года. О завершении уведомим за 30 дней."}},
+    {"@type": "Question", "name": "Что будет после бета-периода?", "acceptedAnswer": {"@type": "Answer", "text": "Введём платные тарифы, но участники бета-тестирования получат специальные условия. Self-hosted версия останется бесплатной."}},
+    {"@type": "Question", "name": "Можно ли сменить тариф?", "acceptedAnswer": {"@type": "Answer", "text": "Да, через личный кабинет. Переход с self-hosted на облако и обратно возможен с сохранением данных."}},
+    {"@type": "Question", "name": "Что если закроете сервис?", "acceptedAnswer": {"@type": "Answer", "text": "Уведомим за 90 дней и предоставим экспорт всех данных. Self-hosted пользователи могут продолжить работу независимо."}},
+    {"@type": "Question", "name": "Есть ли договор?", "acceptedAnswer": {"@type": "Answer", "text": "Публичная оферта размещена на сайте. При необходимости подпишем двусторонний договор — обращайтесь через поддержку."}},
+    {"@type": "Question", "name": "Как я узнаю, что изменилось после обновления?", "acceptedAnswer": {"@type": "Answer", "text": "После обновления каждый видит короткую плашку «Что нового» — только про свои разделы: преподаватель про журнал и работы, деканат про приказы и ведомости, методист про планы и нагрузку. В облаке обновление ставим мы, на своём сервере администратор ставит его сам — в один клик."}}
+  ]
+}
+</script>
+
+<div id="cookieBanner" role="dialog" aria-label="Использование cookie">
+  <span>Мы используем файлы cookie для работы личного кабинета и обезличенной статистики посещений. Продолжая использовать сайт, вы соглашаетесь с
+  <a href="/legal/privacy">Политикой обработки персональных данных</a>.</span>
+  <button type="button" onclick="acceptCookies()">Понятно</button>
+</div>
+
+<script>
+(function () {
+  // Меню на телефоне
+  var burger = document.getElementById('burger'), sheet = document.getElementById('sheet');
+  function setMenu(open) {
+    sheet.classList.toggle('open', open);
+    burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    burger.innerHTML = open ? '<i class="bi bi-x-lg"></i>' : '<i class="bi bi-list"></i>';
+  }
+  burger.addEventListener('click', function () { setMenu(!sheet.classList.contains('open')); });
+  sheet.addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
+
+  // Оценки «вписываются» в журнал по очереди — единственная анимация на странице
+  var j = document.getElementById('journal');
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (j && !reduce) {
+    var marks = j.querySelectorAll('.ink');
+    marks.forEach(function (m, i) { m.style.transitionDelay = (300 + i * 70) + 'ms'; });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { j.classList.add('inked'); }); });
+  } else if (j) { j.classList.add('inked'); }
+
+  // Панель «Создать систему» внизу экрана на телефоне — после первого экрана
+  var bar = document.getElementById('mobCta'), hero = document.querySelector('.hero');
+  if (bar && hero && 'IntersectionObserver' in window) {
+    new IntersectionObserver(function (es) { bar.classList.toggle('show', !es[0].isIntersecting); }).observe(hero);
+  }
+
+  // Cookie
+  function getCookie(name) { var m = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)'); return m ? m.pop() : null; }
+  var cb = document.getElementById('cookieBanner');
+  if (!getCookie('cookie_consent')) { cb.classList.add('on'); document.body.classList.add('ck'); }
+  window.acceptCookies = function () {
+    var d = new Date(); d.setFullYear(d.getFullYear() + 1);
+    document.cookie = 'cookie_consent=1; expires=' + d.toUTCString() + '; path=/; SameSite=Lax';
+    cb.classList.remove('on'); document.body.classList.remove('ck');
+  };
+})();
+</script>
+<!-- ls-landing-news -->
+<!-- ls-landing-students -->
+{% if seo.ym_id %}
+<script>/* ls-metrika-goals: клик на демо, регистрацию, инструкцию, контакты — не отказ, плюс цель */
+(function () {
+  var ID = {{ seo.ym_id|int }};
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || typeof window.ym !== 'function') return;
+    var h = a.getAttribute('href') || '', g = null;
+    if (h.indexOf('demo.up-360.ru') >= 0) g = 'demo_open';
+    else if (h.indexOf('/register') === 0) g = 'register_open';
+    else if (h.indexOf('/guide') === 0) g = 'guide_open';
+    else if (/(^|\/\/)(t\.me|vk\.(ru|com)|max\.ru)|^mailto:|^tel:/.test(h)) g = 'contact_open';
+    if (!g) return;
+    try { ym(ID, 'notBounce'); ym(ID, 'reachGoal', g); } catch (err) {}
+  }, true);
+})();
+</script>
+{% endif %}
+<!-- ls-landing-parents-works -->
+<!-- ls-landing-3741 -->
+{% if g.pv_token %}<script>/* ls-pv-honest: заход человека — когда страница ожила */
+(function () {
+  var t = '{{ g.pv_token }}', done = false;
+  function ok() {
+    if (done) return; done = true;
+    try { var f = new FormData(); f.append('t', t);
+      if (!(navigator.sendBeacon && navigator.sendBeacon('/pv/ok', f))) fetch('/pv/ok', {method: 'POST', body: f, keepalive: true});
+    } catch (e) {}
+  }
+  ['scroll', 'mousemove', 'touchstart', 'keydown', 'click'].forEach(function (e) { window.addEventListener(e, ok, {once: true, passive: true}); });
+  setTimeout(function () { if (document.visibilityState === 'visible') ok(); }, 8000);
+})();
+</script>{% endif %}
+{% include '_newyear.html' %}
+</body>
+</html>

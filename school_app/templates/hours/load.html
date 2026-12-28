@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Выполнение нагрузки · {{ label }}{% endblock %}
+{% block content %}
+{% set tab = 'load' %}{% include 'hours/_head.html' %}
+<form method="get" class="d-flex flex-wrap gap-2 align-items-center mb-3">
+  <div class="btn-group btn-group-sm" role="group" aria-label="Период">
+    {% for code, name in [('autumn','Осень'),('spring','Весна'),('year','Год')] %}
+    <a class="btn {{ 'btn-primary' if period == code else 'btn-outline-secondary' }}" href="{{ url_for('hours.load', period=code, teacher_id=picked) }}">{{ name }}</a>
+    {% endfor %}
+  </div>
+  <input type="hidden" name="period" value="{{ period }}">
+  {% if teachers %}
+  <select name="teacher_id" class="form-select form-select-sm" style="max-width:280px" onchange="this.form.submit()" aria-label="{{ term.teacher }}">
+    <option value="">Все {{ term.teachers|lower }}</option>
+    {% for t in teachers %}<option value="{{ t.id }}" {{ 'selected' if picked == t.id }}>{{ t.name }}</option>{% endfor %}
+  </select>
+  {% endif %}
+  <span class="small text-muted">{{ label }} · вычитано на {{ today.strftime('%d.%m.%Y') }}</span>
+  <a class="btn btn-sm btn-outline-success ms-auto" href="{{ url_for('hours.load', period=period, teacher_id=picked, export='xlsx') }}"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+</form>
+{% if rows %}
+<div class="hr-wrap"><div class="hr-scroll">
+<table class="hr">
+  <thead><tr><th>Группа · дисциплина</th><th class="num">План, ч</th><th class="num">Вычитано, ч</th><th>Выполнение</th><th class="num">Осталось, ч</th></tr></thead>
+  <tbody>
+  {% for t in rows %}
+    <tr class="t"><th>{{ t.name }}</th><th class="num">{{ t.plan }}</th><th class="num">{{ t.fact }}</th>
+      <th>{% if t.percent is not none %}<span class="bar {{ 'over' if t.percent > 100 }}"><span style="width:{{ [t.percent, 100]|min }}%"></span></span>{{ t.percent }}%{% endif %}</th>
+      <th class="num">{{ t.left }}{% if t.over %} <span class="st-over">+{{ t.over }}</span>{% endif %}</th></tr>
+    {% for r in t.rows %}
+    <tr>
+      <td>{{ r.group }} <span class="sub">· {{ r.subject }}</span></td>
+      <td class="num">{{ r.plan or '—' }}</td>
+      <td class="num">{{ r.fact }}</td>
+      <td>{% if r.no_plan %}<span class="st-none">нет в нагрузке</span>
+          {% else %}<span class="bar {{ 'over' if r.percent > 100 }}"><span style="width:{{ [r.percent, 100]|min }}%"></span></span>{{ r.percent }}%{% endif %}</td>
+      <td class="num">{% if r.over %}<span class="st-over">сверх плана +{{ r.over }}</span>{% elif r.left %}<span class="st-left">{{ r.left }}</span>{% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+  {% endfor %}
+  </tbody>
+</table>
+</div></div>
+<p class="small text-muted mt-2">План — аудиторные часы по нагрузке на семестр. «Нет в нагрузке» — занятия есть в журнале, а дисциплины у {{ term.teacher|lower }} в нагрузке нет.</p>
+{% else %}
+<div class="hr-wrap p-4 text-center text-muted">Нет нагрузки и проведённых занятий за {{ label|lower }}.</div>
+{% endif %}
+{% endblock %}

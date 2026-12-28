@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% block title %}Нагрузка {{ f.year }}{% endblock %}
+{% block content %}
+{% include 'load/_head.html' %}
+<form method="get" class="d-flex flex-wrap gap-2 align-items-center mb-3">
+  <select name="year" class="form-select form-select-sm" style="max-width:130px" onchange="this.form.submit()" aria-label="Учебный год">
+    {% for y in years %}<option value="{{ y }}" {{ 'selected' if y == f.year }}>{{ y }}</option>{% endfor %}
+  </select>
+  {% if departments|length > 1 %}
+  <select name="department_id" class="form-select form-select-sm" style="max-width:260px" onchange="this.form.submit()" aria-label="{{ term.department }}">
+    <option value="">Все кафедры</option>
+    {% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if f.department_id == d.id }}>{{ d.name }}</option>{% endfor %}
+  </select>
+  {% endif %}
+  <select name="term" class="form-select form-select-sm" style="max-width:130px" onchange="this.form.submit()" aria-label="Семестр">
+    <option value="">Весь год</option><option value="autumn" {{ 'selected' if f.term == 'autumn' }}>Осень</option><option value="spring" {{ 'selected' if f.term == 'spring' }}>Весна</option>
+  </select>
+  <select name="kind" class="form-select form-select-sm" style="max-width:130px" onchange="this.form.submit()" aria-label="Вид занятий">
+    <option value="">Все виды</option>
+    {% for k in kinds %}<option value="{{ k }}" {{ 'selected' if f.kind == k }}>{{ k }}</option>{% endfor %}
+  </select>
+  <select name="teacher_id" class="form-select form-select-sm" style="max-width:240px" onchange="this.form.submit()" aria-label="{{ term.teacher }}">
+    <option value="">Все преподаватели</option>
+    {% for t in all_teachers %}<option value="{{ t.id }}" {{ 'selected' if f.teacher_id == t.id }}>{{ t.name }}</option>{% endfor %}
+  </select>
+  <label class="form-check-label small d-flex align-items-center gap-1"><input type="checkbox" class="form-check-input mt-0" name="vacant" value="1" {{ 'checked' if f.vacant }} onchange="this.form.submit()">только вакансии</label>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{{ url_for('load.print_rows', year=f.year, department_id=f.department_id, term=f.term or None, kind=f.kind or None, teacher_id=f.teacher_id, vacant='1' if f.vacant else None) }}" target="_blank" rel="noopener"><i class="bi bi-printer me-1"></i>Печать</a>
+  <a class="btn btn-sm btn-outline-success" href="{{ url_for('load.index', year=f.year, department_id=f.department_id, term=f.term or None, kind=f.kind or None, teacher_id=f.teacher_id, vacant='1' if f.vacant else None, export='xlsx') }}"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+</form>
+
+<div class="ld-chips">
+  <span>Строк: <b>{{ tot.rows }}</b></span>
+  <span>Всего: <b>{{ tot.total|round(1) }}</b> ч</span>
+  <span>Аудиторных: <b>{{ tot.auditory|round(1) }}</b> ч</span>
+  {% for k, v in tot.by_kind.items() %}<span>{{ k }}: <b>{{ v|round(1) }}</b></span>{% endfor %}
+</div>
+
+{% if rows %}
+<div class="ld-wrap"><div class="ld-scroll">
+<table class="ldt">
+  <thead><tr><th>Дисциплина</th><th>Группа</th><th class="c">Курс</th><th class="c">Сем.</th><th class="n">Студ.</th><th class="c">Вид</th><th class="n">Часов</th><th>Преподаватель</th><th class="c">Поток</th><th>Контроль</th></tr></thead>
+  <tbody>
+  {% set ns = namespace(prev='') %}
+  {% for r in rows %}
+  <tr class="{{ 'cont' if r.title == ns.prev }}">
+    <td class="subj">{{ r.title }}</td>
+    <td>{{ r.gname }}</td>
+    <td class="c">{{ r.course or '' }}</td>
+    <td class="c">{{ r.semester or '' }}</td>
+    <td class="n">{{ r.students or '' }}</td>
+    <td class="c"><span class="kind {{ 'aud' if r.kind in ('Лек','Пр','Лаб','Сем') }}">{{ r.kind or '—' }}</span></td>
+    <td class="n">{{ '%g'|format(r.hours or 0) }}</td>
+    <td>{% if r.teacher %}<a href="{{ url_for('load.teacher', tid=r.teacher_id, year=f.year) }}">{{ r.teacher.name }}</a>{% else %}<span class="vac">вакансия</span>{% if r.teacher_name and r.teacher_name|lower != 'вакансия' %} <span class="text-muted">({{ r.teacher_name }})</span>{% endif %}{% endif %}
+      {% if can_edit %}<button type="button" class="ld-edit" data-row="{{ r.id }}" data-cur="{{ r.teacher_id or '' }}" aria-label="Назначить преподавателя"><i class="bi bi-pencil"></i></button>{% endif %}</td>
+    <td class="c">{{ r.stream or '' }}</td>
+    <td>{{ r.control or '' }}</td>
+  </tr>
+  {% set ns.prev = r.title %}
+  {% endfor %}
+  </tbody>
+  <tfoot><tr class="tot"><td colspan="6">Итого</td><td class="n">{{ '%g'|format(tot.total) }}</td><td colspan="3"></td></tr></tfoot>
+</table>
+</div></div>
+{% if cut %}<p class="small text-muted mt-2">Показаны первые 3000 строк — уточните фильтр или выгрузите в Excel.</p>{% endif %}
+{% else %}
+<div class="ld-wrap p-4 text-center text-muted">За {{ f.year }} строк нагрузки по выбранным условиям нет.</div>
+{% endif %}
+
+{% if can_edit %}
+<div class="ld-pop d-none" id="ldPop" role="dialog" aria-label="Назначить преподавателя">
+  <form method="post" id="ldForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="form-label small fw-semibold mb-1" for="ldSel">Преподаватель</label>
+    <select name="teacher_id" id="ldSel" class="form-select form-select-sm mb-2">
+      <option value="">— вакансия —</option>
+      {% for t in teachers %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}
+    </select>
+    <div class="d-flex gap-2"><button class="btn btn-sm btn-primary">Сохранить</button><button type="button" class="btn btn-sm btn-light" id="ldCancel">Отмена</button></div>
+  </form>
+</div>
+<script>
+(function () {
+  var pop = document.getElementById('ldPop'), form = document.getElementById('ldForm'), sel = document.getElementById('ldSel');
+  document.querySelectorAll('.ld-edit').forEach(function (b) {
+    b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      form.action = '{{ url_for("load.index") }}' + b.dataset.row + '/teacher';
+      sel.value = b.dataset.cur;
+      if (sel.value !== b.dataset.cur) { var o = document.createElement('option'); o.value = b.dataset.cur; o.text = b.parentElement.querySelector('a') ? b.parentElement.querySelector('a').textContent : b.dataset.cur; sel.add(o); sel.value = b.dataset.cur; }
+      var r = b.getBoundingClientRect();
+      pop.style.top = (window.scrollY + r.bottom + 6) + 'px';
+      pop.style.left = Math.max(8, Math.min(window.scrollX + r.left - 150, document.documentElement.clientWidth - 316)) + 'px';
+      pop.classList.remove('d-none'); sel.focus();
+    });
+  });
+  document.getElementById('ldCancel').addEventListener('click', function () { pop.classList.add('d-none'); });
+  document.addEventListener('click', function (e) { if (!pop.contains(e.target)) pop.classList.add('d-none'); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') pop.classList.add('d-none'); });
+})();
+</script>
+{% endif %}
+{% endblock %}

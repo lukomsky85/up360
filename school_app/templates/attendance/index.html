@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Пропуски{% endblock %}
+{% block content %}
+<div class="container-fluid py-4">
+
+  <div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Пропуски</h1>
+      <p class="text-muted small mb-0">Преподаватели отмечают пропуски в журнале — здесь они сведены по всем предметам. Выберите {{ 'группу' if term.group == 'Группа' else term.group|lower }} для отчёта.</p>
+    </div>
+    <a href="{{ url_for('attendance.alerts') }}" class="btn btn-outline-danger btn-sm">
+      <i class="bi bi-exclamation-triangle me-1"></i>Много пропусков
+    </a>
+  </div>
+
+  <div class="row g-3">
+  {% for gs in group_stats %}
+  {% set g = gs.group %}
+  <div class="col-md-4 col-lg-3">
+    <a href="{{ url_for('attendance.group_report', group_id=g.id) }}"
+       class="text-decoration-none">
+      <div class="card border-0 shadow-sm h-100 hover-card" style="border-radius:16px;
+           transition:transform .15s,box-shadow .15s"
+           onmouseover="this.style.transform='translateY(-3px)';this.style.boxShadow='0 8px 24px rgba(0,0,0,.1)'"
+           onmouseout="this.style.transform='';this.style.boxShadow=''">
+        <div class="card-body p-4">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div style="width:44px;height:44px;border-radius:12px;
+                        background:#eff6ff;color:#1a56db;
+                        display:flex;align-items:center;justify-content:center;
+                        font-weight:800;font-size:1rem;flex-shrink:0">
+              {{ g.name[:3] }}
+            </div>
+            <div>
+              <div class="fw-bold">{{ g.name }}</div>
+              <div class="text-muted small">{{ g.specialty or '' }}</div>
+            </div>
+          </div>
+
+          <!-- Процент посещаемости -->
+          <div class="d-flex justify-content-between align-items-baseline mb-1">
+            <span class="small text-muted">Посещаемость</span>
+            <span class="fw-bold
+              {{ 'text-success' if gs.pct >= 75 else ('text-warning' if gs.pct >= 50 else 'text-danger') }}">
+              {{ gs.pct }}%
+            </span>
+          </div>
+          <div class="progress mb-3" style="height:6px;border-radius:3px">
+            <div class="progress-bar
+              {{ 'bg-success' if gs.pct >= 75 else ('bg-warning' if gs.pct >= 50 else 'bg-danger') }}"
+              style="width:{{ gs.pct }}%"></div>
+          </div>
+
+          <div class="d-flex justify-content-between text-muted"
+               style="font-size:.78rem">
+            <span><i class="bi bi-people me-1"></i>{{ gs.students }} {{ term.students_of }}</span>
+            <span><i class="bi bi-journal me-1"></i>{{ gs.records }} записей</span>
+          </div>
+        </div>
+      </div>
+    </a>
+  </div>
+  {% else %}
+  <div class="col-12">
+    <div class="card border-0 shadow-sm p-5 text-center" style="border-radius:16px">
+      <i class="bi bi-clipboard-x text-muted d-block mb-3" style="font-size:3rem;opacity:.3"></i>
+      <p class="text-muted mb-0">{{ term.groups }} пока нет. Создайте {{ term.groups|lower }} в разделе деканата.</p>
+    </div>
+  </div>
+  {% endfor %}
+  </div>
+
+</div>
+{% endblock %}

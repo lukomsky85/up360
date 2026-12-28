@@ -1,0 +1,58 @@
+groups:
+  - name: license_server
+    rules:
+      - alert: LicenseServerDown
+        expr: up{job="license_server"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "License Server недоступен"
+          description: "License Server не отвечает более 1 минуты"
+
+      - alert: HighErrorRate
+        expr: rate(flask_http_request_exceptions_total[5m]) > 0.1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Высокий уровень ошибок"
+          description: "Более 10% запросов завершаются ошибкой"
+
+      - alert: HighMemoryUsage
+        expr: process_resident_memory_bytes{job="license_server"} > 500 * 1024 * 1024
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Высокое потребление памяти"
+          description: "License Server использует более 500MB RAM"
+
+  - name: node
+    rules:
+      - alert: NodeDown
+        expr: up{job="node"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Сервер недоступен"
+          description: "Node Exporter не отвечает"
+
+      - alert: DiskSpaceLow
+        expr: node_filesystem_avail_bytes{mountpoint="/"} < 2 * 1024 * 1024 * 1024
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Мало места на диске"
+          description: "Свободно менее 2GB на корневом разделе"
+
+      - alert: HighCPU
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Высокая загрузка CPU"
+          description: "CPU загружен более 80% в течение 10 минут"

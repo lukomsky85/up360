@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+{% block title %}Праздники и события {{ year }}{% endblock %}
+{% block extra_css %}
+<style>
+.hd{--ln:var(--line,#e2e8f0);--mut:var(--ink-muted,#64748b);--ink_:var(--ink,#0f172a)}
+.hd-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.hd-head h1{font-size:1.6rem;font-weight:700;margin:0}
+.hd-head p{color:var(--mut);margin:4px 0 0;font-size:.9rem;max-width:70ch}
+.hd-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hd-year{display:inline-flex;border:1px solid var(--ln);border-radius:10px;overflow:hidden;background:#fff}
+.hd-year a,.hd-year span{padding:6px 12px;font-size:.88rem;text-decoration:none;color:#334155;display:flex;align-items:center}
+.hd-year a:hover{background:#f1f5f9}
+.hd-year span{font-weight:700;color:var(--ink_);border-left:1px solid var(--ln);border-right:1px solid var(--ln)}
+.hd-sum{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.hd-chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--ln);background:#fff;border-radius:999px;padding:5px 12px;
+  font-size:.84rem;color:#334155;cursor:pointer;user-select:none}
+.hd-chip .sw{width:10px;height:10px;border-radius:3px;flex:none}
+.hd-chip b{font-variant-numeric:tabular-nums}
+.hd-chip[aria-pressed="false"]{opacity:.45}
+.hd-chip.stat{cursor:default;background:#f8fafc}
+.hd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:12px;margin-bottom:22px}
+.hd-m{background:#fff;border:1px solid var(--ln);border-radius:12px;padding:10px 10px 8px}
+.hd-m.cur{border-color:#93c5fd;box-shadow:0 0 0 2px #dbeafe}
+.hd-m h3{font-size:.86rem;font-weight:700;margin:0 0 6px 2px;color:var(--ink_)}
+.hd-cal{width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed}
+.hd-cal th{font-size:.66rem;font-weight:600;color:#94a3b8;text-align:center;padding:0 0 2px}
+.hd-cal th:nth-child(n+6){color:#cbd5e1}
+.hd-cal td{height:26px;text-align:center;font-size:.76rem;border-radius:6px;position:relative;color:#334155;font-variant-numeric:tabular-nums}
+.hd-cal td.we{color:#94a3b8}
+.hd-cal td.off{font-weight:700}
+.hd-cal td.off.federal{background:#fee2e2;color:#b91c1c}
+.hd-cal td.off.vacation{background:#fef3c7;color:#92400e}
+.hd-cal td.off.school,.hd-cal td.off.other{background:#e0e7ff;color:#3730a3}
+.hd-cal td.dot::after{content:'';position:absolute;left:50%;bottom:2px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#2563eb}
+.hd-cal td.dot.other::after{background:#6b7280}
+.hd-cal td.dot.vacation::after{background:#d97706}
+.hd-cal td.dot.federal::after{background:#dc2626}
+.hd-cal td.today{box-shadow:inset 0 0 0 2px #0f172a}
+.hd-cal td a{display:block;color:inherit;text-decoration:none;line-height:26px;border-radius:6px}
+.hd-cal td a:hover{background:rgba(15,23,42,.06)}
+.hd-cal td a:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
+.hd-list{background:#fff;border:1px solid var(--ln);border-radius:14px;overflow:hidden}
+.hd-list h2{font-size:1rem;font-weight:700;margin:0;padding:14px 18px;border-bottom:1px solid var(--ln);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.hd-mon{font-size:.74rem;font-weight:700;color:var(--mut);padding:10px 18px 4px;background:#f8fafc;border-bottom:1px solid #f1f5f9}
+.hd-row{display:grid;grid-template-columns:190px minmax(0,1fr) auto;gap:14px;align-items:center;padding:11px 18px;border-bottom:1px solid #f1f5f9}
+.hd-row:last-child{border-bottom:0}
+.hd-row:target{background:#fffbeb}
+.hd-row.past{color:#94a3b8}
+.hd-row.past .hd-t{color:#64748b}
+.hd-row.now .hd-date{color:#15803d}
+.hd-date{font-size:.88rem;font-weight:600;font-variant-numeric:tabular-nums}
+.hd-date small{display:block;font-weight:400;color:var(--mut);font-size:.76rem}
+.hd-t{font-weight:600;color:var(--ink_)}
+.hd-t small{display:block;font-weight:400;color:var(--mut);font-size:.8rem;margin-top:1px}
+.hd-tags{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.hd-tag{font-size:.72rem;font-weight:600;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.hd-tag.federal{background:#fee2e2;color:#b91c1c}.hd-tag.vacation{background:#fef3c7;color:#92400e}
+.hd-tag.school{background:#dbeafe;color:#1d4ed8}.hd-tag.other{background:#f1f5f9;color:#475569}
+.hd-tag.off{background:#0f172a;color:#fff}
+.hd-act{display:flex;gap:4px}
+.hd-act .btn{padding:3px 8px}
+.hd-empty{padding:40px 20px;text-align:center;color:var(--mut)}
+.hd-empty b{display:block;color:var(--ink_);font-size:1.05rem;margin-bottom:6px}
+.hd-note{font-size:.82rem;color:var(--mut);padding:12px 18px;border-top:1px solid var(--ln);background:#fbfcfe}
+.hd-row.hidden{display:none}
+@media (max-width:720px){.hd-row{grid-template-columns:minmax(0,1fr);gap:6px}.hd-tags{justify-content:flex-start}
+  .hd-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}.hd-cal td{height:22px;font-size:.7rem}.hd-cal td a{line-height:22px}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="hd">
+  <div class="hd-head">
+    <div>
+      <h1>Праздники и события</h1>
+      <p>Нерабочие дни (праздники, каникулы) не попадают в расписание по датам и в КТП. Мероприятия — только для информации.</p>
+    </div>
+    <div class="hd-tools">
+      <nav class="hd-year" aria-label="Год">
+        <a href="?year={{ year-1 }}" aria-label="{{ year-1 }} год"><i class="bi bi-chevron-left"></i></a>
+        <span>{{ year }}</span>
+        <a href="?year={{ year+1 }}" aria-label="{{ year+1 }} год"><i class="bi bi-chevron-right"></i></a>
+      </nav>
+      {% if year != today.year %}<a href="?year={{ today.year }}" class="btn btn-sm btn-light">Текущий год</a>{% endif %}
+      {% if can_edit %}
+      <form method="POST" action="{{ url_for('holidays.admin_seed') }}" class="d-inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="year" value="{{ year }}">
+        <button class="btn btn-sm btn-outline-secondary" title="Праздничные дни по ТК РФ; уже внесённые не дублируются"
+                onclick="return confirm('Добавить государственные праздники {{ year }} года? Уже внесённые не повторятся.')">
+          <i class="bi bi-flag me-1"></i>Праздники РФ {{ year }}</button>
+      </form>
+      <a href="{{ url_for('holidays.admin_create') }}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Добавить событие</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="hd-sum" role="group" aria-label="Показать в списке">
+    {% for key, t in types.items() %}
+    <button type="button" class="hd-chip" data-type="{{ key }}" aria-pressed="true">
+      <span class="sw" style="background:{{ t[1] }}"></span>{{ t[0] }} <b>{{ counts.get(key, 0) }}</b></button>
+    {% endfor %}
+    <span class="hd-chip stat" title="Будние дни, которые попали на праздники и каникулы"><i class="bi bi-calendar-x"></i>Нерабочих будних дней: <b>{{ off_workdays }}</b></span>
+  </div>
+
+  <div class="hd-grid">
+    {% for m in months %}
+    <section class="hd-m{{ ' cur' if m.current }}" aria-label="{{ m.name }} {{ year }}">
+      <h3>{{ m.name }}</h3>
+      <table class="hd-cal">
+        <thead><tr>{% for w in weekdays %}<th scope="col">{{ w }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for wk in m.weeks %}<tr>{% for c in wk %}
+            {% if c %}<td class="{{ 'we' if c.we }}{{ ' off' if c.off }}{{ ' dot' if c.dot }}{{ ' ' ~ c.main if c.main }}{{ ' today' if c.today }}"{% if c.title %} title="{{ c.title }}"{% endif %}>{% if c.hid %}<a href="#h{{ c.hid }}">{{ c.day }}</a>{% else %}{{ c.day }}{% endif %}</td>{% else %}<td></td>{% endif %}
+          {% endfor %}</tr>{% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endfor %}
+  </div>
+
+  <div class="hd-list">
+    <h2><span>События {{ year }} года</span><small class="text-muted fw-normal">{{ holidays|length }}</small></h2>
+    {% if groups %}
+      {% for g in groups %}
+      <div class="hd-mon">{{ g.name }}</div>
+        {% for it in g['items'] %}{% set h = it.h %}
+        <div class="hd-row{{ ' past' if it.past }}{{ ' now' if it.now }}" id="h{{ h.id }}" data-type="{{ h.event_type if h.event_type in types else 'other' }}">
+          <div class="hd-date">{{ it.label }}{% if h.duration_days > 1 %}<small>{{ h.duration_days }} дн.{% if it.now %} · идёт сейчас{% endif %}</small>{% elif it.now %}<small>сегодня</small>{% endif %}</div>
+          <div class="hd-t">{{ h.title }}{% if h.description %}<small>{{ h.description }}</small>{% endif %}</div>
+          <div class="hd-tags">
+            <span class="hd-tag {{ h.event_type if h.event_type in types else 'other' }}">{{ h.type_label }}</span>
+            {% if h.is_day_off %}<span class="hd-tag off" title="Не попадает в расписание по датам и в КТП">нерабочий</span>{% endif %}
+            {% if can_edit %}
+            <span class="hd-act">
+              <a href="{{ url_for('holidays.admin_edit', hid=h.id) }}" class="btn btn-sm btn-outline-secondary" aria-label="Изменить «{{ h.title }}»"><i class="bi bi-pencil"></i></a>
+              <form method="POST" action="{{ url_for('holidays.admin_delete', hid=h.id) }}" class="d-inline" onsubmit="return confirm('Удалить «{{ h.title|e }}»?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-sm btn-outline-danger" aria-label="Удалить «{{ h.title }}»"><i class="bi bi-trash"></i></button>
+              </form>
+            </span>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      {% endfor %}
+      {% if can_edit %}<div class="hd-note">Переносы выходных по постановлению Правительства, каникулы и сессии добавьте через «Добавить событие» — у каждого учебного заведения они свои.</div>{% endif %}
+    {% else %}
+    <div class="hd-empty">
+      <b>За {{ year }} год событий нет</b>
+      {% if can_edit %}Добавьте государственные праздники кнопкой «Праздники РФ {{ year }}», а каникулы и сессии — через «Добавить событие».{% else %}Праздники и каникулы вносит администратор или методист.{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+<script>
+(function () {
+  var chips = document.querySelectorAll('.hd-chip[data-type]');
+  function apply() {
+    var on = {};
+    chips.forEach(function (c) { on[c.dataset.type] = c.getAttribute('aria-pressed') === 'true'; });
+    document.querySelectorAll('.hd-row').forEach(function (r) { r.classList.toggle('hidden', !on[r.dataset.type]); });
+    document.querySelectorAll('.hd-mon').forEach(function (m) {
+      var n = m.nextElementSibling, any = false;
+      while (n && n.classList.contains('hd-row')) { if (!n.classList.contains('hidden')) any = true; n = n.nextElementSibling; }
+      m.style.display = any ? '' : 'none';
+    });
+  }
+  chips.forEach(function (c) {
+    c.addEventListener('click', function () {
+      c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); apply();
+    });
+  });
+})();
+</script>
+{% endblock %}

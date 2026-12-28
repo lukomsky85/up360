@@ -1,0 +1,48 @@
+{# 3.7.24: «Учебный процесс» — учебный год и семестры, из которых вся система берёт текущий период #}
+{% set o = study_year %}
+<style>
+.syr-now{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;margin-bottom:14px}
+.syr-now b{font-size:1.35rem;font-weight:700;color:var(--ink,#0f172a)}
+.syr-now span{color:var(--ink-muted,#64748b);font-size:.92rem}
+.syr-bar{position:relative;height:38px;background:#f1f5f9;border-radius:10px;margin:4px 0 2px;overflow:hidden}
+.syr-seg{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:.76rem;font-weight:700;white-space:nowrap;overflow:hidden}
+.syr-seg.autumn{background:#dbeafe;color:#1d4ed8}.syr-seg.spring{background:#dcfce7;color:#15803d}
+.syr-today{position:absolute;top:-4px;bottom:-4px;width:2px;background:#0f172a}
+.syr-months{position:relative;height:18px;font-size:.68rem;color:#94a3b8}
+.syr-months span{position:absolute;transform:translateX(-2px)}
+.syr-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.8rem;color:var(--ink-muted,#64748b);margin:8px 0 18px}
+.syr-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.syr-help{font-size:.8rem;color:var(--ink-muted,#64748b);margin-top:4px}
+</style>
+<div class="syr-now">
+  <b>{{ o.cur.year_slash }} учебный год</b>
+  <span>сейчас {{ o.phase_text }}{% if o.week %}, {{ o.week }}-я неделя из {{ o.weeks }}{% endif %}</span>
+</div>
+<div class="syr-bar" aria-hidden="true">
+  {% for s in o.segs %}<div class="syr-seg {{ s.kind }}" style="left:{{ s.left }}%;width:{{ s.width }}%">{{ s.label }}</div>{% endfor %}
+  {% if o.today_pos is not none %}<div class="syr-today" style="left:{{ o.today_pos }}%" title="сегодня"></div>{% endif %}
+</div>
+<div class="syr-months" aria-hidden="true">{% for m in o.months %}<span style="left:{{ m.left }}%">{{ m.label }}</span>{% endfor %}</div>
+<div class="syr-legend">
+  <span><i style="background:#dbeafe"></i>Осенний: {{ o.dates.a0.strftime('%d.%m.%Y') }} – {{ o.dates.a1.strftime('%d.%m.%Y') }}</span>
+  <span><i style="background:#dcfce7"></i>Весенний: {{ o.dates.s0.strftime('%d.%m.%Y') }} – {{ o.dates.s1.strftime('%d.%m.%Y') }}</span>
+  <span>Следующий учебный год станет текущим {{ o.next_switch.strftime('%d.%m.%Y') }}</span>
+</div>
+<form method="POST" action="{{ url_for('admin.study_year_save') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row g-3">
+    {% for k, d in [('sy_autumn_start', o.dates.a0), ('sy_autumn_end', o.dates.a1), ('sy_spring_start', o.dates.s0), ('sy_spring_end', o.dates.s1)] %}
+    <div class="col-md-3 col-6">
+      <div class="field-label">{{ o.labels[k] }}</div>
+      <input type="date" name="{{ k }}" class="form-control" value="{{ d.isoformat() }}" style="border-radius:10px" required>
+    </div>
+    {% endfor %}
+    <div class="col-md-6">
+      <div class="field-label">{{ o.labels['sy_switch'] }}</div>
+      <input type="date" name="sy_switch" class="form-control" value="{{ o.next_switch.isoformat() }}" style="border-radius:10px;max-width:220px" required>
+      <div class="syr-help">С этого дня журнал, нагрузка, расписание и КТП по умолчанию показывают следующий учебный год — удобно готовить его летом.</div>
+    </div>
+  </div>
+  <div class="syr-help mt-3">Даты действуют каждый год: год в них не важен, учитываются день и месяц. Осенний семестр включает зимнюю сессию, весенний — летнюю.</div>
+  <div class="mt-3"><button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Сохранить</button></div>
+</form>

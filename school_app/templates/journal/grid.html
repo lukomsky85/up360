@@ -1,0 +1,513 @@
+{% extends 'base.html' %}
+{% block title %}{{ subject|subject_name }} · {{ group.name }} — Журнал{% endblock %}
+{% block extra_css %}
+<style>
+.jg-wrap{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.jg-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.jg{border-collapse:separate;border-spacing:0;font-size:.85rem;min-width:100%}
+.jg th,.jg td{border-bottom:1px solid var(--line-soft);border-right:1px solid var(--line-soft);padding:0;text-align:center;white-space:nowrap}
+.jg thead th{background:var(--surface);font-weight:600;color:var(--ink-muted);position:sticky;top:0;z-index:2}
+.jg .c-name{position:sticky;left:0;z-index:3;background:#fff;text-align:left;padding:6px 12px;min-width:210px;max-width:240px;
+  overflow:hidden;text-overflow:ellipsis;border-right:1px solid var(--line)}
+.jg thead .c-name{background:var(--surface);z-index:4}
+.jg .c-name .n{color:var(--ink-muted);font-variant-numeric:tabular-nums;display:inline-block;width:22px}
+.jg tr.risk .c-name{box-shadow:inset 3px 0 0 #dc2626}
+.jg .c-les{min-width:46px;cursor:default}
+.jg thead .c-les{padding:6px 4px;line-height:1.15}
+.jg thead .c-les.editable{cursor:pointer}
+.jg thead .c-les.editable:hover{background:var(--accent-lt);color:var(--accent)}
+.jg thead .c-les .d{display:block;font-size:.8rem;color:var(--ink)}
+.jg thead .c-les .p{display:block;font-size:.66rem;font-weight:500}
+.jg thead .c-les.planned{background:repeating-linear-gradient(135deg,#f8fafc 0 6px,#eef3fb 6px 12px);color:var(--ink-muted)}
+.jg thead .c-les.planned .d{color:#1d4ed8}
+.jg thead .c-les.future{opacity:.7}
+.jg thead .c-les .k{display:block;font-size:.62rem;font-weight:600;color:#1e40af;text-transform:lowercase}
+.jg td.cell.planned{background:#fbfcff}
+.jg td.cell.future{background:#f8fafc;cursor:not-allowed}
+.jg thead .c-les.has-topic .d::after{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent);margin-left:3px;vertical-align:middle}
+.jg .ctl{display:inline-block;font-size:.6rem;font-weight:700;color:#fff;background:#7c3aed;border-radius:4px;padding:0 4px;margin-top:2px}
+.jg td.cell{height:38px;font-weight:700;font-size:.95rem;position:relative;outline:none}
+.jg td.cell.editable{cursor:pointer}
+.jg td.cell.editable:hover{background:var(--line-soft)}
+.jg td.cell:focus{box-shadow:inset 0 0 0 2px var(--accent);background:var(--accent-lt)}
+.jg td.cell.saving{opacity:.45}
+.mk-5{color:#15803d}.mk-4{color:#1d4ed8}.mk-3{color:#b45309}.mk-2{color:#b91c1c;background:#fef2f2}
+.ab{font-size:.68rem;font-weight:700;letter-spacing:.02em}
+.ab-absent{color:#b91c1c}.ab-late{color:#b45309}.ab-excused{color:#64748b}
+.cell .mk + .ab{position:absolute;right:3px;top:2px;font-size:.55rem}
+.jg .c-stat{padding:6px 10px;font-variant-numeric:tabular-nums;background:#fbfcfd}
+.jg thead .c-stat{background:var(--surface)}
+.jg .fin{display:inline-block;min-width:24px;border-radius:6px;padding:1px 6px;font-weight:700}
+.jg tfoot td{background:var(--surface);font-size:.75rem;color:var(--ink-muted);padding:6px 4px;font-variant-numeric:tabular-nums}
+.jg tfoot .c-name{background:var(--surface);font-weight:600}
+.ktp-bar{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:.85rem}
+.ktp-bar .bar{height:6px;width:140px;border-radius:3px;background:#eef1f5;overflow:hidden}
+.ktp-bar .bar > span{display:block;height:100%;background:var(--accent)}
+.ktp-bar .bar.lag > span{background:#d97706}
+.ktp-bar .next{color:var(--ink-muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 200px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.78rem;color:var(--ink-muted)}
+.legend kbd{background:var(--line-soft);color:var(--ink);border:1px solid var(--line);font-size:.72rem;padding:1px 5px}
+.jpop{position:fixed;z-index:1080;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(13,17,23,.18);
+  padding:8px;display:none;gap:6px;flex-wrap:wrap;width:218px}
+.jpop.show{display:flex}
+.jpop button{flex:1 0 44px;height:40px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:.95rem}
+.jpop button:hover{background:var(--accent-lt);border-color:var(--accent)}
+.jpop .sep{flex-basis:100%;height:0}
+.jpop .hist{flex-basis:100%;height:32px;font-size:.8rem;font-weight:600;color:var(--ink-muted)}
+.jhist{position:fixed;z-index:1085;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(13,17,23,.18);
+  padding:10px 12px;width:300px;max-height:320px;overflow:auto;font-size:.8rem;display:none}
+.jhist.show{display:block}
+.jhist .row1{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line-soft)}
+.jhist .row1:last-child{border-bottom:none}
+.jhist b{font-variant-numeric:tabular-nums}.jhist s{color:var(--ink-muted)}
+.jtoast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1c2333;color:#fff;padding:10px 16px;border-radius:10px;
+  font-size:.85rem;z-index:1090;display:none;max-width:90vw}
+.topics td,.topics th{font-size:.85rem;vertical-align:top}
+.topics .hw{white-space:pre-wrap;color:var(--ink-muted)}
+@media (max-width:576px){ .jg .c-name{min-width:140px;max-width:150px} }
+/* 3.7.7: открыто из кабинета на конкретной паре — колонка подсвечена */
+.jg th.c-les.focus{background:#1d4ed8;color:#fff}
+.jg td.cell.focus{background:#eff6ff;box-shadow:inset 1px 0 0 #93c5fd,inset -1px 0 0 #93c5fd}
+.jfocus{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;border-radius:10px;
+  padding:8px 12px;margin-bottom:10px;font-size:.88rem}
+</style>
+{% endblock %}
+
+{% block content %}
+<nav class="small mb-2"><a href="{{ url_for('journal.index', period=period) }}" class="text-decoration-none">← Все журналы</a></nav>
+<div class="d-flex align-items-end justify-content-between flex-wrap gap-3 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ subject|subject_name }}</h1>
+    <p class="text-muted small mb-0">{{ term.group }} <b class="text-dark">{{ group.name }}</b> · {{ period_label }}
+      · {{ data.rows|length }} {{ term.students_of }} · {{ data.lessons|rejectattr('planned')|list|length }} занятий{% set pl = data.lessons|selectattr('planned')|list|length %}{% if pl %} · ещё {{ pl }} по расписанию{% endif %}</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap align-items-center">
+    <div class="btn-group btn-group-sm" role="group" aria-label="Период">
+      {% for code, label in [('autumn','Осень'),('spring','Весна'),('year','Год')] %}
+      <a class="btn {{ 'btn-primary' if period == code else 'btn-outline-secondary' }}"
+         href="{{ url_for('journal.grid', group_id=group.id, subject_id=subject.id, period=code) }}">{{ label }}</a>
+      {% endfor %}
+    </div>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('journal.history', group_id=group.id, subject_id=subject.id) }}"><i class="bi bi-clock-history me-1"></i>История</a>
+    {% if editable %}
+    <button class="btn btn-sm btn-primary" id="addLessonBtn"><i class="bi bi-plus-lg me-1"></i>Занятие</button>
+    {% endif %}
+  </div>
+</div>
+
+{% if ktp %}
+{% set kp = ktp.progress %}
+<div class="ktp-bar mb-2">
+  <span><b>КТП</b> <span class="badge text-bg-{{ ktp.status_label[1] }}">{{ ktp.status_label[0] }}</span></span>
+  <span class="d-flex align-items-center gap-2"><span class="bar {{ 'lag' if kp.lag_hours }}"><span style="width:{{ kp.percent }}%"></span></span>
+    <span class="text-nowrap">{{ kp.done_hours }} из {{ kp.auditory_hours }} ч</span></span>
+  {% if kp.lag_hours %}<span class="text-nowrap" style="color:#b45309">отставание {{ kp.lag_hours }} ч</span>{% endif %}
+  {% if kp.next_item %}<span class="next" title="{{ kp.next_item.title }}">Следующая тема: {{ kp.next_item.title }}</span>{% endif %}
+  <a class="ms-auto text-nowrap" href="{{ url_for('ktp.edit', plan_id=ktp.plan.id) }}">Открыть КТП →</a>
+</div>
+{% elif editable %}
+<div class="ktp-bar mb-2 text-muted">КТП для этой дисциплины на семестр не создан — темы занятий придётся вводить вручную.
+  <a class="ms-auto text-nowrap" href="{{ url_for('ktp.index', group_id=group.id, status='none') }}">Создать КТП →</a></div>
+{% endif %}
+
+{% if editable %}
+<div class="legend mb-2">
+  <span><span class="mk-5 fw-bold">5</span> <span class="mk-4 fw-bold">4</span> <span class="mk-3 fw-bold">3</span> <span class="mk-2 fw-bold">2</span> — оценки</span>
+  <span><span class="ab ab-absent">н</span> — пропуск</span>
+  <span><span class="ab ab-excused">у</span> — уважительная</span>
+  <span><span class="ab ab-late">оп</span> — опоздание</span>
+  <span class="d-none d-md-inline">Клавиши: <kbd>2</kbd>–<kbd>5</kbd> <kbd>н</kbd> <kbd>у</kbd> <kbd>о</kbd> <kbd>Del</kbd>, стрелки — переход</span>
+</div>
+{% endif %}
+
+{% if not data.rows %}
+<div class="jg-wrap p-4 text-center text-muted">В {{ term.group_of }} нет активных {{ term.students_of }}.</div>
+{% else %}
+<div class="jg-wrap">
+  <div class="jg-scroll">
+    <table class="jg" id="jgrid" role="grid" aria-label="Журнал {{ group.name }}">
+      <thead>
+        <tr>
+          <th class="c-name">{{ term.student }}</th>
+          {% for l in data.lessons %}
+          <th class="c-les {{ 'editable' if editable }} {{ 'has-topic' if l.topic }} {{ 'planned' if l.planned }} {{ 'future' if l.future }}"
+              data-date="{{ l.date.isoformat() }}" data-number="{{ l.number }}"
+              data-topic="{{ l.topic }}" data-homework="{{ l.homework }}" data-control="{{ 1 if l.is_control else 0 }}" data-ktp="{{ l.ktp_item_id or '' }}" data-ltype="{{ l.lesson_type }}"
+              title="{% if l.lesson_type %}{{ l.lesson_type }}: {% endif %}{{ l.topic or 'Тема не указана' }}{% if l.homework %} · ДЗ: {{ l.homework }}{% endif %}">
+            <span class="d">{{ l.date.strftime('%d.%m') }}</span>
+            <span class="p">{{ l.number }} пара</span>
+            {% if l.lesson_type %}<span class="k" title="{{ l.lesson_type }}">{{ {'Теоретическое занятие':'теор','Практическое занятие':'пр','Лабораторная работа':'лаб','Контрольная работа':'контр','Самостоятельная работа':'сам','Консультация':'конс','Промежуточная аттестация':'атт'}.get(l.lesson_type, l.lesson_type[:4]) }}</span>
+            {% elif l.kind %}<span class="k">{{ {'лекция':'лек','лабораторная':'лаб','практика':'пр','семинар':'сем','зачёт':'зач','экзамен':'экз','консультация':'конс'}.get(l.kind, l.kind[:4]) }}</span>{% endif %}
+            {% if l.is_control %}<span class="ctl" title="Контрольное занятие: оценки ×2">К</span>{% endif %}
+          </th>
+          {% endfor %}
+          <th class="c-stat" title="Средний балл (оценки за контрольные занятия весят ×2)">Ср.</th>
+          <th class="c-stat" title="Рекомендуемая итоговая оценка">Итог</th>
+          <th class="c-stat" title="Пропуски без уважительной причины / по уважительной">Пропуски</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in data.rows %}
+        <tr class="{{ 'risk' if r.risk }}" data-sid="{{ r.id }}">
+          <th class="c-name" scope="row" title="{{ r.name }}"><span class="n">{{ loop.index }}</span>{{ r.name }}</th>
+          {% for l in data.lessons %}
+          {% set c = data.cells.get((r.id, l.key), {}) %}
+          <td class="cell {{ 'editable' if editable and not l.future }} {{ 'planned' if l.planned }} {{ 'future' if l.future }}" role="gridcell" tabindex="-1"
+              data-date="{{ l.date.isoformat() }}" data-number="{{ l.number }}"
+              data-mark="{{ c.mark or '' }}" data-absence="{{ c.absence or '' }}"
+              aria-label="{{ r.name }}, {{ l.date.strftime('%d.%m') }}">{% if c.mark %}<span class="mk mk-{{ c.mark }}">{{ c.mark }}</span>{% endif %}{% if c.absence %}<span class="ab ab-{{ c.absence }}">{{ absence_codes[c.absence] }}</span>{% endif %}</td>
+          {% endfor %}
+          <td class="c-stat" data-stat="avg">{{ '%.2f'|format(r.avg) if r.avg is not none else '—' }}</td>
+          <td class="c-stat" data-stat="final">{% if r.final %}<span class="fin mk-{{ r.final }}">{{ r.final }}</span>{% else %}—{% endif %}</td>
+          <td class="c-stat" data-stat="abs">{{ r.absent }}{% if r.excused %} / {{ r.excused }}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td class="c-name">Средний по занятию</td>
+          {% for l in data.lessons %}
+          <td data-lavg="{{ l.key }}">{{ '%.1f'|format(data.lesson_stats[l.key]) if data.lesson_stats[l.key] is not none else '' }}</td>
+          {% endfor %}
+          <td colspan="3"></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+{% set planned_n = data.lessons|selectattr('planned')|rejectattr('future')|list|length %}
+{% if not data.lessons %}
+<p class="text-muted small mt-2">Занятий за этот период ещё нет — в расписании пар по этой дисциплине тоже нет.{% if editable %} Нажмите «+ Занятие», чтобы добавить вручную.{% endif %}</p>
+{% elif planned_n and editable %}
+<p class="small mt-2 mb-0" style="color:#1e40af"><span style="display:inline-block;width:18px;height:10px;vertical-align:middle;border-radius:2px;background:repeating-linear-gradient(135deg,#f8fafc 0 4px,#dbe6fb 4px 8px)"></span>
+  — занятия из расписания, ещё не заполнены ({{ planned_n }}). Нажмите на дату, чтобы записать тему, или сразу ставьте оценки и пропуски — занятие сохранится само. Будущие пары видны на неделю вперёд, оценки в них ставить нельзя.</p>
+{% endif %}
+<p class="small text-muted mt-2 mb-0"><span style="display:inline-block;width:10px;height:10px;background:#dc2626;border-radius:2px;vertical-align:middle"></span>
+  — группа риска: средний балл ниже 3 или 5 и более пропусков без уважительной причины.</p>
+{% endif %}
+
+{% if data.lessons|rejectattr("planned")|list %}
+<h2 class="h5 fw-bold mt-4 mb-2" id="topics">Темы занятий</h2>
+<div class="jg-wrap">
+  <div class="table-responsive">
+    <table class="table table-sm mb-0 topics">
+      <thead class="table-light"><tr><th style="width:90px">Дата</th><th style="width:60px">Пара</th><th style="width:170px">Вид</th><th>Тема</th><th>Домашнее задание</th></tr></thead>
+      <tbody>
+        {% for l in data.lessons if not l.planned %}
+        <tr>
+          <td>{{ l.date.strftime('%d.%m.%Y') }}</td>
+          <td>{{ l.number }}</td>
+          <td class="small">{{ l.lesson_type or '—' }}</td>
+          <td>{{ l.topic or '—' }}{% if l.is_control %} <span class="badge text-bg-light border">контрольная</span>{% endif %}</td>
+          <td class="hw">{{ l.homework or '' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if editable %}
+<!-- Меню выбора для клетки -->
+<div class="jpop" id="jpop" role="menu" aria-label="Отметка">
+  {% for v in mark_values %}<button type="button" data-mark="{{ v }}" class="mk-{{ v }}">{{ v }}</button>{% endfor %}
+  <button type="button" data-mark="" title="Убрать оценку" aria-label="Убрать оценку"><i class="bi bi-x-lg"></i></button>
+  <span class="sep"></span>
+  <button type="button" data-abs="absent" class="ab-absent" title="Пропуск">н</button>
+  <button type="button" data-abs="excused" class="ab-excused" title="Пропуск по уважительной причине">у</button>
+  <button type="button" data-abs="late" class="ab-late" title="Опоздание">оп</button>
+  <button type="button" data-abs="present" title="Присутствовал" aria-label="Присутствовал"><i class="bi bi-check-lg"></i></button>
+  <button type="button" class="hist" data-hist="1"><i class="bi bi-clock-history me-1"></i>История клетки</button>
+</div>
+<div class="jhist" id="jhist" role="dialog" aria-label="История клетки"></div>
+
+<!-- Окно занятия -->
+<div class="modal fade" id="lessonModal" tabindex="-1" aria-labelledby="lessonModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" id="lessonForm">
+      <div class="modal-header">
+        <h5 class="modal-title" id="lessonModalTitle">Занятие</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-2 mb-2">
+          <div class="col-7"><label class="form-label small mb-1" for="lfDate">Дата</label>
+            <input type="date" class="form-control" id="lfDate" required></div>
+          <div class="col-5"><label class="form-label small mb-1" for="lfNum">Пара</label>
+            <select class="form-select" id="lfNum">{% for n in range(1, max_pair + 1) %}<option value="{{ n }}">{{ n }}</option>{% endfor %}</select></div>
+        </div>
+        {% if ktp and ktp.topics %}
+        <label class="form-label small mb-1" for="lfKtp">Тема по КТП</label>
+        <select class="form-select mb-2" id="lfKtp">
+          <option value="">— без привязки к КТП —</option>
+          {% for t in ktp.topics %}
+          <option value="{{ t.id }}" data-title="{{ t.title }}" data-hw="{{ t.homework }}" data-ctl="{{ 1 if t.control else 0 }}" data-type="{{ t.lesson_type or '' }}">{{ '✓ ' if t.done }}{{ loop.index }}. {{ t.title|truncate(90, True, '…') }}{% if t.hours > 2 %} ({{ t.covered }}/{{ t.hours }} ч){% endif %}{% if t.planned_date %} · {{ t.planned_date[8:10] }}.{{ t.planned_date[5:7] }}{% endif %}</option>
+          {% endfor %}
+        </select>
+        {% endif %}
+        <label class="form-label small mb-1" for="lfType">Вид занятия</label>
+        <select class="form-select mb-2" id="lfType">
+          <option value="">— не указан —</option>
+          {% for t in lesson_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+        </select>
+        <label class="form-label small mb-1" for="lfTopic">Тема</label>
+        <input type="text" class="form-control mb-2" id="lfTopic" maxlength="500" placeholder="Например: Системы счисления">
+        <label class="form-label small mb-1" for="lfHw">Домашнее задание</label>
+        <textarea class="form-control mb-2" id="lfHw" rows="2" maxlength="5000"></textarea>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="lfCtl">
+          <label class="form-check-label small" for="lfCtl">Контрольное занятие — оценки учитываются с весом ×2</label>
+        </div>
+      </div>
+      <div class="modal-footer justify-content-between">
+        <button type="button" class="btn btn-outline-danger btn-sm" id="lfDelete">Удалить занятие</button>
+        <div>
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Отмена</button>
+          <button type="submit" class="btn btn-primary btn-sm">Сохранить</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+<div class="jtoast" id="jtoast" role="status" aria-live="polite"></div>
+{% endblock %}
+
+{% block extra_js %}
+{% if editable %}
+<script>
+(function () {
+  var CFG = {group_id: {{ group.id }}, subject_id: {{ subject.id }}, period: {{ period|tojson }},
+             control_types: {{ control_types|list|tojson }},
+             today: '{{ today.isoformat() }}', todayPairs: {{ today_pairs|tojson }}};
+  var ABS = {absent: 'н', excused: 'у', late: 'оп'};
+  var grid = document.getElementById('jgrid');
+  var pop = document.getElementById('jpop');
+  var toastEl = document.getElementById('jtoast');
+  var active = null, toastTimer = null;
+
+  function toast(msg) {
+    toastEl.textContent = msg; toastEl.style.display = 'block';
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.style.display = 'none'; }, 3500);
+  }
+  function post(url, body) {
+    return fetch(url, {method: 'POST', credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCsrf(), 'X-Requested-With': 'XMLHttpRequest'},
+      body: JSON.stringify(Object.assign({group_id: CFG.group_id, subject_id: CFG.subject_id, period: CFG.period}, body))})
+      .then(function (r) { return r.json().catch(function () { return {ok: false, error: 'Ошибка сервера (' + r.status + ')'}; }); });
+  }
+  function render(td) {
+    var m = td.dataset.mark, a = td.dataset.absence, h = '';
+    if (m) h += '<span class="mk mk-' + m + '">' + m + '</span>';
+    if (a && ABS[a]) h += '<span class="ab ab-' + a + '">' + ABS[a] + '</span>';
+    td.innerHTML = h;
+  }
+  function sidOf(td) { return td.parentElement.dataset.sid; }
+
+  // 3.7.53: «Ср.», «Итог», «Пропуски» и «Средний по занятию» обновляются сразу, без перезагрузки
+  var statSeq = 0, statDone = {};
+  function applyStats(td, s, seq) {
+    if (!s) return;
+    var tr = td.parentElement, rk = 'r' + tr.dataset.sid, lk = 'l' + td.dataset.date + '_' + td.dataset.number;
+    if (!(seq < (statDone[rk] || 0))) {                      // ответ на более старый запрос не затирает новый
+      statDone[rk] = seq;
+      var put = function (n, h) { var c = tr.querySelector('[data-stat="' + n + '"]'); if (c) c.innerHTML = h; };
+      put('avg', esc(s.avg));
+      put('final', s.final ? '<span class="fin mk-' + esc(s.final) + '">' + esc(s.final) + '</span>' : '—');
+      put('abs', esc(s.absent_text));
+      tr.classList.toggle('risk', !!s.risk);
+    }
+    if (!(seq < (statDone[lk] || 0))) {
+      statDone[lk] = seq;
+      var la = grid.querySelector('tfoot [data-lavg="' + td.dataset.date + '_' + td.dataset.number + '"]');
+      if (la) la.textContent = s.lesson_avg || '';
+    }
+  }
+
+  function setMark(td, value) {
+    var prev = td.dataset.mark;
+    if (prev === value) return;
+    var seq = ++statSeq;
+    td.dataset.mark = value; render(td); td.classList.add('saving');
+    post('{{ url_for("journal.api_mark") }}', {student_id: sidOf(td), date: td.dataset.date, number: td.dataset.number, value: value})
+      .then(function (r) {
+        td.classList.remove('saving');
+        if (!r.ok) { td.dataset.mark = prev; render(td); toast(r.error || 'Не удалось сохранить'); }
+        else applyStats(td, r.stats, seq);
+      }).catch(function () { td.classList.remove('saving'); td.dataset.mark = prev; render(td); toast('Нет связи с сервером — оценка не сохранена'); });
+  }
+  function setAbsence(td, status) {
+    var prev = td.dataset.absence, next = status === 'present' ? '' : status;
+    if (prev === next) return;
+    var seq = ++statSeq;
+    td.dataset.absence = next; render(td); td.classList.add('saving');
+    post('{{ url_for("journal.api_absence") }}', {student_id: sidOf(td), date: td.dataset.date, number: td.dataset.number, status: status})
+      .then(function (r) {
+        td.classList.remove('saving');
+        if (!r.ok) { td.dataset.absence = prev; render(td); toast(r.error || 'Не удалось сохранить'); }
+        else applyStats(td, r.stats, seq);
+      }).catch(function () { td.classList.remove('saving'); td.dataset.absence = prev; render(td); toast('Нет связи с сервером — отметка не сохранена'); });
+  }
+
+  // ── выбор клетки, меню ──
+  function focusCell(td) {
+    if (!td) return;
+    if (active) active.tabIndex = -1;
+    active = td; td.tabIndex = 0; td.focus({preventScroll: false});
+  }
+  function hidePop() { pop.classList.remove('show'); }
+  function showPop(td) {
+    var r = td.getBoundingClientRect(), w = 218, x = Math.min(window.innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2));
+    var y = r.bottom + 6; if (y + 150 > window.innerHeight) y = Math.max(8, r.top - 152);
+    pop.style.left = x + 'px'; pop.style.top = y + 'px'; pop.classList.add('show');
+  }
+  if (grid) {
+    var first = grid.querySelector('td.cell.editable');
+    if (first) { first.tabIndex = 0; active = first; }   // вход в сетку с клавиатуры
+    grid.addEventListener('focusin', function (e) {
+      var td = e.target.closest('td.cell.editable');
+      if (td && td !== active) { if (active) active.tabIndex = -1; active = td; td.tabIndex = 0; }
+    });
+    grid.addEventListener('click', function (e) {
+      var td = e.target.closest('td.cell.editable');
+      if (!td) return;
+      focusCell(td); showPop(td);
+    });
+    grid.addEventListener('keydown', function (e) {
+      var td = e.target.closest('td.cell.editable');
+      if (!td) return;
+      var k = e.key, low = k.toLowerCase();
+      var tr = td.parentElement, idx = Array.prototype.indexOf.call(tr.children, td);
+      var move = null;
+      if (k === 'ArrowRight') move = td.nextElementSibling;
+      else if (k === 'ArrowLeft') move = td.previousElementSibling;
+      else if (k === 'ArrowDown' || k === 'Enter') move = tr.nextElementSibling && tr.nextElementSibling.children[idx];
+      else if (k === 'ArrowUp') move = tr.previousElementSibling && tr.previousElementSibling.children[idx];
+      if (move !== null) {
+        e.preventDefault(); hidePop();
+        if (move && move.classList.contains('cell')) focusCell(move);
+        return;
+      }
+      if (['2', '3', '4', '5'].indexOf(k) !== -1) { e.preventDefault(); setMark(td, k); hidePop(); }
+      else if (k === 'Delete' || k === 'Backspace' || k === '0') { e.preventDefault(); setMark(td, ''); hidePop(); }
+      else if (low === 'н' || low === 'y') { e.preventDefault(); setAbsence(td, td.dataset.absence === 'absent' ? 'present' : 'absent'); hidePop(); }
+      else if (low === 'у' || low === 'e') { e.preventDefault(); setAbsence(td, td.dataset.absence === 'excused' ? 'present' : 'excused'); hidePop(); }
+      else if (low === 'о' || low === 'j') { e.preventDefault(); setAbsence(td, td.dataset.absence === 'late' ? 'present' : 'late'); hidePop(); }
+      else if (k === 'Escape') hidePop();
+    });
+  }
+  var histEl = document.getElementById('jhist');
+  function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+  function showHist(td) {
+    var r = pop.getBoundingClientRect();
+    histEl.style.left = Math.max(8, Math.min(window.innerWidth - 308, r.left)) + 'px';
+    histEl.style.top = Math.min(window.innerHeight - 330, r.top) + 'px';
+    histEl.innerHTML = '<div class="text-muted">Загрузка…</div>'; histEl.classList.add('show');
+    var q = new URLSearchParams({group_id: CFG.group_id, subject_id: CFG.subject_id, student_id: sidOf(td),
+                                 date: td.dataset.date, number: td.dataset.number});
+    fetch('{{ url_for("journal.api_history") }}?' + q.toString(), {credentials: 'same-origin'})
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok) { histEl.innerHTML = '<div class="text-danger">' + esc(d.error) + '</div>'; return; }
+        if (!d.rows.length) { histEl.innerHTML = '<div class="text-muted">Изменений нет (история ведётся с версии 3.2.98).</div>'; return; }
+        var f = new Intl.DateTimeFormat('ru-RU', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
+        histEl.innerHTML = d.rows.map(function (x) {
+          var t = new Date(x.iso);
+          return '<div class="row1"><span>' + esc(isNaN(t) ? '' : f.format(t)) + '<br><span class="text-muted">' + esc(x.who) +
+                 '</span></span><b><s>' + esc(x.old) + '</s> → ' + esc(x.new) + '</b></div>';
+        }).join('');
+      }).catch(function () { histEl.innerHTML = '<div class="text-danger">Нет связи с сервером</div>'; });
+  }
+  document.addEventListener('click', function (e) { if (!e.target.closest('#jhist') && !e.target.closest('[data-hist]')) histEl.classList.remove('show'); });
+  pop.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b || !active) return;
+    if (b.hasAttribute('data-hist')) { showHist(active); hidePop(); return; }
+    if (b.hasAttribute('data-mark')) setMark(active, b.dataset.mark);
+    else setAbsence(active, b.dataset.abs);
+    hidePop(); active.focus();
+  });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('#jpop') && !e.target.closest('td.cell')) hidePop();
+  });
+  window.addEventListener('scroll', hidePop, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { hidePop(); histEl.classList.remove('show'); } });
+
+  // ── окно занятия ──
+  var modalEl = document.getElementById('lessonModal'), modal = new bootstrap.Modal(modalEl), editing = null;
+  var f = {date: document.getElementById('lfDate'), num: document.getElementById('lfNum'), topic: document.getElementById('lfTopic'),
+           hw: document.getElementById('lfHw'), ctl: document.getElementById('lfCtl'), del: document.getElementById('lfDelete'),
+           ktp: document.getElementById('lfKtp'), type: document.getElementById('lfType')};
+  var KTP_NEXT = {{ (ktp.next_id if ktp else none)|tojson }};
+  function fillFromKtp(force) {
+    if (!f.ktp) return;
+    var o = f.ktp.options[f.ktp.selectedIndex];
+    if (!o || !o.value) return;
+    if (force || !f.topic.value.trim()) f.topic.value = o.dataset.title;
+    if (force || !f.hw.value.trim()) f.hw.value = o.dataset.hw || '';
+    if (o.dataset.ctl === '1') f.ctl.checked = true;
+    if (o.dataset.type && (force || !f.type.value)) f.type.value = o.dataset.type;   // вид занятия — из КТП
+  }
+  f.type.addEventListener('change', function () {            // контрольная работа / аттестация → «контрольное занятие»
+    if (CFG.control_types.indexOf(f.type.value) !== -1) f.ctl.checked = true;
+  });
+  if (f.ktp) f.ktp.addEventListener('change', function () { fillFromKtp(true); });
+  function openLesson(th) {
+    editing = th ? {date: th.dataset.date, number: th.dataset.number} : null;
+    document.getElementById('lessonModalTitle').textContent = th ? 'Занятие' : 'Новое занятие';
+    f.date.value = th ? th.dataset.date : CFG.today;
+    f.num.value = th ? th.dataset.number : (CFG.todayPairs[0] || 1);
+    f.topic.value = th ? th.dataset.topic : ''; f.hw.value = th ? th.dataset.homework : '';
+    f.ctl.checked = th ? th.dataset.control === '1' : false;
+    f.type.value = th ? (th.dataset.ltype || '') : '';
+    if (f.ktp) {
+      f.ktp.value = th ? (th.dataset.ktp || '') : (KTP_NEXT ? String(KTP_NEXT) : '');
+      if (!th) fillFromKtp(false);
+    }
+    f.del.style.display = th && !th.classList.contains('planned') ? '' : 'none';
+    modal.show(); setTimeout(function () { f.topic.focus(); }, 300);
+  }
+  var addBtn = document.getElementById('addLessonBtn');
+  if (addBtn) addBtn.addEventListener('click', function () { openLesson(null); });
+  document.querySelectorAll('.jg thead .c-les.editable').forEach(function (th) {
+    th.addEventListener('click', function () { openLesson(th); });
+  });
+  document.getElementById('lessonForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var body = {date: f.date.value, number: f.num.value, topic: f.topic.value, homework: f.hw.value, is_control: f.ctl.checked,
+                lesson_type: f.type.value, ktp_item_id: f.ktp ? f.ktp.value : ''};
+    if (editing) { body.old_date = editing.date; body.old_number = editing.number; }
+    post('{{ url_for("journal.api_lesson") }}', body).then(function (r) {
+      if (r.ok) location.reload(); else toast(r.error || 'Не удалось сохранить занятие');
+    }).catch(function () { toast('Нет связи с сервером'); });
+  });
+  f.del.addEventListener('click', function () {
+    if (!editing || !confirm('Удалить занятие вместе со всеми оценками и отметками посещаемости за него?')) return;
+    post('{{ url_for("journal.api_lesson_delete") }}', {date: editing.date, number: editing.number}).then(function (r) {
+      if (r.ok) location.reload(); else toast(r.error || 'Не удалось удалить занятие');
+    });
+  });
+})();
+</script>
+{% endif %}
+<script>
+(function () {                       // 3.7.7: ?focus=ГГГГ-ММ-ДД.N — сразу к колонке пары
+  var f = new URLSearchParams(location.search).get('focus');
+  if (!f || f.indexOf('.') < 0) return;
+  var d = f.split('.')[0], n = f.split('.')[1];
+  var sel = '[data-date="' + d.replace(/[^0-9-]/g, '') + '"][data-number="' + n.replace(/[^0-9]/g, '') + '"]';
+  var th = document.querySelector('th.c-les' + sel);
+  var grid = document.getElementById('jgrid');
+  if (!th || !grid) return;
+  document.querySelectorAll('.jg ' + sel).forEach(function (x) { x.classList.add('focus'); });
+  var box = grid.closest('.jg-scroll'), name = grid.querySelector('thead .c-name');
+  if (box) box.scrollLeft = Math.max(0, th.offsetLeft - (name ? name.offsetWidth : 0) - 40);
+  var bar = document.createElement('div');
+  bar.className = 'jfocus'; bar.setAttribute('role', 'status');
+  bar.innerHTML = '<span><b>' + th.querySelector('.d').textContent + ', ' + th.querySelector('.p').textContent + '</b> — щёлкните клетку студента, чтобы отметить пропуск (н, у, оп) или поставить оценку. Тема — щелчок по дате.</span>';
+  (box ? box.parentNode : grid.parentNode).insertBefore(bar, box || grid);
+  var first = grid.querySelector('td.cell.focus.editable');
+  if (first) first.focus({preventScroll: true});
+})();
+</script>
+{% endblock %}

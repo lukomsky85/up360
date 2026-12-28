@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}Расписание • Диспетчер{% endblock %}
+{% block extra_css %}
+<style>
+.d-card{background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.07),0 4px 16px rgba(0,0,0,.05);border:1px solid #f1f5f9;}
+.day-label{font-size:.72rem;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.5px;padding:8px 16px;background:#f8fafc;border-bottom:1px solid #f1f5f9;}
+.entry-row{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid #f9fafb;}
+.entry-row:last-child{border-bottom:none;}
+.entry-row:hover{background:#f8fafc;}
+.pair-num{width:28px;height:28px;border-radius:8px;background:#eff6ff;color:#2563eb;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.82rem;flex-shrink:0;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Расписание занятий</h1>
+    <p class="text-muted small mb-0">{{ entries|length }} записей</p>
+  </div>
+  <a href="{{ url_for('dispatcher.admin_timetable') }}" class="btn btn-primary px-4">
+    <i class="bi bi-calendar-week me-2"></i>Управление расписанием
+  </a>
+</div>
+
+<!-- Фильтры -->
+<div class="d-card p-3 mb-4">
+  <form method="GET" class="d-flex gap-2 flex-wrap align-items-center">
+    <select name="group_id" class="form-select form-select-sm" style="max-width:160px;border-radius:8px" onchange="this.form.submit()">
+      <option value="">Все {{ term.groups|lower }}</option>
+      {% for g in groups %}<option value="{{ g.id }}" {{ 'selected' if filters.group_id==g.id }}>{{ g.name }}</option>{% endfor %}
+    </select>
+    <select name="teacher_id" class="form-select form-select-sm" style="max-width:200px;border-radius:8px" onchange="this.form.submit()">
+      <option value="">Все {{ term.teachers|lower }}</option>
+      {% for t in teachers %}<option value="{{ t.id }}" {{ 'selected' if filters.teacher_id==t.id }}>{{ t.name }}</option>{% endfor %}
+    </select>
+    <select name="day" class="form-select form-select-sm" style="max-width:150px;border-radius:8px" onchange="this.form.submit()">
+      <option value="">Все дни</option>
+      {% for d, n in [(1,'Пн'),(2,'Вт'),(3,'Ср'),(4,'Чт'),(5,'Пт'),(6,'Сб')] %}
+      <option value="{{ d }}" {{ 'selected' if filters.day==d }}>{{ n }}</option>{% endfor %}
+    </select>
+    {% if filters.group_id or filters.teacher_id or filters.day %}
+    <a href="{{ url_for('dispatcher.timetable') }}" class="btn btn-sm btn-outline-secondary">Сброс</a>
+    {% endif %}
+  </form>
+</div>
+
+{% set days = {1:'Понедельник',2:'Вторник',3:'Среда',4:'Четверг',5:'Пятница',6:'Суббота'} %}
+{% set grouped = entries | groupby('day_of_week') %}
+{% if grouped %}
+  {% for day_num, day_entries in grouped %}
+  <div class="d-card overflow-hidden mb-3">
+    <div class="day-label"><i class="bi bi-calendar3 me-2"></i>{{ days.get(day_num, 'День ' ~ day_num) }}</div>
+    {% for entry in day_entries|sort(attribute='lesson_number') %}
+    <div class="entry-row">
+      <div class="pair-num">{{ entry.lesson_number or '?' }}</div>
+      <div class="flex-grow-1 min-width-0">
+        <div class="fw-semibold small">{{ entry.subject.title if entry.subject else '—' }}</div>
+        <div class="text-muted" style="font-size:.75rem">
+          {{ entry.teacher.name if entry.teacher else '—' }} ·
+          {{ entry.group.name if entry.group else '—' }} ·
+          ауд. {{ entry.auditorium.number if entry.auditorium else '—' }}
+        </div>
+      </div>
+      <span class="badge bg-secondary bg-opacity-10 text-secondary" style="font-size:.68rem">
+        {{ entry.class_type.name if entry.class_type else '' }}
+        {{ '(нечет)' if entry.week_type=='odd' else ('(чет)' if entry.week_type=='even' else '') }}
+      </span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+{% else %}
+<div class="d-card text-center py-5 text-muted">
+  <i class="bi bi-calendar-x fs-1 d-block mb-2 opacity-25"></i>
+  <p>Записей расписания нет</p>
+</div>
+{% endif %}
+{% endblock %}

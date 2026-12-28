@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+{% block title %}Безопасность{% endblock %}
+{% block content %}
+
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <h1 class="h3 fw-bold mb-0"><i class="bi bi-shield-lock me-2"></i>Безопасность</h1>
+</div>
+
+<!-- Параметры защиты -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div style="background:#f0fdf4;border-radius:12px;padding:16px 20px;border:1px solid #bbf7d0">
+      <div style="font-size:.72rem;color:#16a34a;font-weight:700;text-transform:uppercase;letter-spacing:.5px">Попыток до блока</div>
+      <div style="font-size:2rem;font-weight:900;color:#16a34a;line-height:1.2">{{ security_params.max_attempts }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div style="background:#fffbeb;border-radius:12px;padding:16px 20px;border:1px solid #fde68a">
+      <div style="font-size:.72rem;color:#92400e;font-weight:700;text-transform:uppercase;letter-spacing:.5px">Блокировка</div>
+      <div style="font-size:2rem;font-weight:900;color:#92400e;line-height:1.2">{{ security_params.block_time }} <span style="font-size:1rem">мин</span></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div style="background:#eff6ff;border-radius:12px;padding:16px 20px;border:1px solid #bfdbfe">
+      <div style="font-size:.72rem;color:#1a56db;font-weight:700;text-transform:uppercase;letter-spacing:.5px">Окно подсчёта</div>
+      <div style="font-size:2rem;font-weight:900;color:#1a56db;line-height:1.2">{{ security_params.window }} <span style="font-size:1rem">мин</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Fail2ban статус -->
+{% if fail2ban_status %}
+<div class="card border-0 shadow-sm mb-4" style="border-radius:14px;overflow:hidden">
+  <div class="card-header border-0 py-3 px-4 d-flex align-items-center gap-3" style="background:#f8fafc">
+    <h6 class="mb-0 fw-semibold"><i class="bi bi-fire me-2 text-danger"></i>Fail2ban</h6>
+    {% set total_banned = fail2ban_status | sum(attribute='banned') %}
+    {% if total_banned > 0 %}
+    <span class="badge bg-danger ms-auto">{{ total_banned }} заблокировано сейчас</span>
+    {% else %}
+    <span class="badge bg-success ms-auto">Чисто</span>
+    {% endif %}
+  </div>
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0">
+      <thead style="background:#f8fafc">
+        <tr>
+          <th class="ps-4 py-3 small fw-semibold text-muted">Jail</th>
+          <th class="py-3 small fw-semibold text-muted text-center">Сейчас</th>
+          <th class="py-3 small fw-semibold text-muted text-center">Всего</th>
+          <th class="py-3 small fw-semibold text-muted text-center">Попыток сейчас</th>
+          <th class="py-3 small fw-semibold text-muted text-center">Попыток всего</th>
+          <th class="py-3 small fw-semibold text-muted">Заблокированные IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for j in fail2ban_status %}
+        <tr>
+          <td class="ps-4 py-3 fw-semibold font-monospace small">{{ j.jail }}</td>
+          <td class="py-3 text-center">
+            {% if j.banned > 0 %}
+            <span class="badge bg-danger">{{ j.banned }}</span>
+            {% else %}
+            <span class="badge bg-success">0</span>
+            {% endif %}
+          </td>
+          <td class="py-3 text-center text-muted small">{{ j.total }}</td>
+          <td class="py-3 text-center">
+            {% if j.currently_failed > 0 %}
+            <span class="badge bg-warning text-dark">{{ j.currently_failed }}</span>
+            {% else %}
+            <span class="text-muted small">0</span>
+            {% endif %}
+          </td>
+          <td class="py-3 text-center text-muted small">{{ j.total_failed }}</td>
+          <td class="py-3 small">
+            {% if j.banned_ips %}
+              {% for ip in j.banned_ips %}
+              <span style="background:#fff1f2;color:#9f1239;border-radius:4px;padding:1px 6px;margin:1px;display:inline-block;font-size:.72rem;font-family:monospace">{{ ip }}</span>
+              {% endfor %}
+              {% if j.banned > j.banned_ips|length %}
+              <span class="text-muted small">+{{ j.banned - j.banned_ips|length }} ещё</span>
+              {% endif %}
+            {% else %}
+              <span class="text-muted small">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- Заблокированные IP -->
+<div class="card border-0 shadow-sm mb-4" style="border-radius:14px;overflow:hidden">
+  <div class="card-header border-0 py-3 px-4" style="background:#f8fafc;display:flex;justify-content:space-between;align-items:center">
+    <h6 class="mb-0 fw-semibold"><i class="bi bi-ban me-2 text-danger"></i>Заблокированные IP</h6>
+    <span style="font-size:.72rem;color:#94a3b8;margin-left:8px">Брутфорс /admin/login</span>
+    <span class="badge bg-danger">{{ blocked|length }}</span>
+  </div>
+  <div class="card-body p-0">
+    {% if blocked %}
+    <table class="table table-hover mb-0">
+      <thead style="background:#f8fafc">
+        <tr>
+          <th class="ps-4 py-3 small fw-semibold text-muted">IP-адрес</th>
+          <th class="py-3 small fw-semibold text-muted">Попыток</th>
+          <th class="py-3 small fw-semibold text-muted">Разблокировка</th>
+          <th class="pe-4 py-3"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in blocked %}
+        <tr>
+          <td class="ps-4 py-3 fw-semibold font-monospace">{{ b.ip }}</td>
+          <td class="py-3"><span class="badge bg-danger">{{ b.attempts }}</span></td>
+          <td class="py-3 small text-muted">через {{ b.unblock_in // 60 }} мин {{ b.unblock_in % 60 }} сек</td>
+          <td class="pe-4 py-3">
+            <form method="POST" action="{{ url_for('admin.admin_unblock_ip', ip=b.ip) }}">
+              <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm btn-outline-success" style="border-radius:7px">
+                <i class="bi bi-unlock me-1"></i>Разблокировать
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-shield-check" style="font-size:2rem;color:#16a34a"></i>
+      <p class="mt-2 mb-0">Нет заблокированных IP-адресов</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Подозрительные IP -->
+<div class="card border-0 shadow-sm mb-4" style="border-radius:14px;overflow:hidden">
+  <div class="card-header border-0 py-3 px-4" style="background:#f8fafc;display:flex;justify-content:space-between;align-items:center">
+    <h6 class="mb-0 fw-semibold"><i class="bi bi-exclamation-triangle me-2 text-warning"></i>Подозрительная активность <span style="font-size:.72rem;color:#94a3b8;font-weight:400">— частые попытки входа</span></h6>
+    <span class="badge bg-warning text-dark">{{ suspicious|length }}</span>
+  </div>
+  <div class="card-body p-0">
+    {% if suspicious %}
+    <table class="table table-hover mb-0">
+      <thead style="background:#f8fafc">
+        <tr>
+          <th class="ps-4 py-3 small fw-semibold text-muted">IP-адрес</th>
+          <th class="py-3 small fw-semibold text-muted">Попыток</th>
+          <th class="py-3 small fw-semibold text-muted">Последняя</th>
+          <th class="pe-4 py-3"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in suspicious %}
+        <tr style="background:#fffbeb">
+          <td class="ps-4 py-3 fw-semibold font-monospace">{{ s.ip }}</td>
+          <td class="py-3"><span class="badge bg-warning text-dark">{{ s.attempts }}</span></td>
+          <td class="py-3 small text-muted">{{ s.last_seen }} сек назад</td>
+          <td class="pe-4 py-3">
+            <form method="POST" action="{{ url_for('admin.admin_unblock_ip', ip=s.ip) }}">
+              <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm btn-outline-danger" style="border-radius:7px">
+                <i class="bi bi-ban me-1"></i>Заблокировать
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-eye-slash" style="font-size:2rem;opacity:.3"></i>
+      <p class="mt-2 mb-0">Подозрительной активности не обнаружено</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- URL входа -->
+<div class="card border-0 shadow-sm" style="border-radius:14px;overflow:hidden">
+  <div class="card-header border-0 py-3 px-4" style="background:#f8fafc">
+    <h6 class="mb-0 fw-semibold"><i class="bi bi-link-45deg me-2"></i>Настройки доступа</h6>
+  </div>
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="small fw-semibold text-muted d-block mb-1">Скрытый URL входа</label>
+        <div class="input-group">
+          <input type="text" class="form-control font-monospace" value="https://up-360.ru/manage-sys/auth" readonly style="border-radius:8px 0 0 8px">
+          <button class="btn btn-outline-secondary" onclick="navigator.clipboard.writeText('https://up-360.ru/manage-sys/auth')" style="border-radius:0 8px 8px 0">
+            <i class="bi bi-copy"></i>
+          </button>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <label class="small fw-semibold text-muted d-block mb-1">Стандартный URL (скрыт — 404)</label>
+        <input type="text" class="form-control font-monospace text-muted" value="https://up-360.ru/admin/login" readonly style="border-radius:8px;text-decoration:line-through">
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- Ротация ключа шифрования -->
+<div class="card border-0 shadow-sm mt-4" style="border-radius:14px;overflow:hidden">
+  <div class="card-header border-0 py-3 px-4" style="background:#fff3cd">
+    <h6 class="mb-0 fw-semibold"><i class="bi bi-key me-2 text-warning"></i>Ключ шифрования сообщений</h6>
+  </div>
+  <div class="card-body">
+    <p class="small text-muted mb-3">
+      Ротация генерирует новый ключ Fernet и перешифровывает все сообщения переписки.
+      Перед операцией автоматически создаётся резервная копия БД.
+      <strong>Выполняйте только при необходимости.</strong>
+    </p>
+    <div class="alert alert-warning py-2 small mb-3">
+      <i class="bi bi-exclamation-triangle me-1"></i>
+      После ротации старые бэкапы не смогут расшифровать сообщения новым ключом.
+    </div>
+    <form method="POST" action="{{ url_for('admin.admin_rotate_encryption_key') }}"
+          onsubmit="return confirm('Выполнить ротацию ключа шифрования? Операция необратима.')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-warning btn-sm" style="border-radius:8px">
+        <i class="bi bi-arrow-repeat me-1"></i>Ротация ключа шифрования
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

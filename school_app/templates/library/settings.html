@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}Библиотека и ИРБИС{% endblock %}
+{% block content %}
+<style>
+.lb{--line:#e2e8f0;--soft:#f1f5f9;--mut:#64748b;--ink:#0f172a;color:#1e293b;max-width:1100px}
+.lb-head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
+.lb-head h1{font-size:1.5rem;font-weight:700;margin:0}
+.lb-head p{margin:3px 0 0;color:var(--mut);font-size:.9rem;max-width:72ch}
+.lb-stat{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.lb-stat div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+.lb-stat b{display:block;font-size:1.35rem;font-variant-numeric:tabular-nums}
+.lb-stat span{font-size:.8rem;color:var(--mut)}
+.lb-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.lb-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.lb-card h2{font-size:1.05rem;font-weight:700;margin:0 0 4px}
+.lb-card .sub{font-size:.84rem;color:var(--mut);margin:0 0 14px}
+.lb-card label{font-size:.82rem;font-weight:600;margin-bottom:3px}
+.lb-row{display:grid;grid-template-columns:1fr 110px;gap:10px}
+.lb-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.lb-steps{font-size:.84rem;color:#334155;padding-left:1.1rem;margin:0 0 12px}
+.lb-steps li{margin-bottom:4px}
+.lb-demo{font-size:.82rem;color:#1e3a8a;background:#eef4ff;border:1px solid #c7d7fe;border-radius:10px;padding:8px 12px;margin:-4px 0 14px}
+@media (max-width:860px){.lb-grid{grid-template-columns:1fr}}
+</style>
+<div class="lb">
+  <div class="lb-head">
+    <div><h1>Библиотека и ИРБИС</h1>
+      <p>Каталог библиотеки для подбора литературы в РПД, проверки книгообеспеченности и актуальности изданий. Книги можно искать прямо на сервере ИРБИС64 или загрузить каталог файлом выгрузки — работают оба способа.</p></div>
+    <a href="{{ url_for('library.report') }}" class="btn btn-primary"><i class="bi bi-clipboard-data me-1"></i>Обеспеченность РПД</a>
+  </div>
+
+  <div class="lb-stat" aria-label="Каталог">
+    <div><b>{{ n }}</b><span>книг в каталоге</span></div>
+    <div><b>{{ by_src.get('irbis', 0) }}</b><span>найдено в ИРБИС</span></div>
+    <div><b>{{ by_src.get('file', 0) }}</b><span>из файла выгрузки</span></div>
+    <div><b>{{ S.norm|string|replace('.', ',') }}</b><span>экз. на студента — норма</span></div>
+  </div>
+
+  <div class="lb-grid">
+    <form method="post" class="lb-card" aria-labelledby="lbIrbis">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h2 id="lbIrbis">Сервер ИРБИС64</h2>
+      <p class="sub">Адрес и пользователь с правом чтения — их даёт администратор ИРБИС в библиотеке (АРМ «Администратор», клиенты сервера).</p>
+      {% if demo_mode %}<p class="lb-demo" role="note"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>В демо подключён учебный сервер ИРБИС64 с фондом вымышленной библиотеки: «Проверить связь», поиск из РПД и «Обновить экземпляры» работают как с настоящим, но в сеть демо не обращается.</p>{% endif %}
+      <div class="lb-row mb-2">
+        <div><label for="h">Адрес сервера</label><input id="h" name="irbis_host" class="form-control" value="{{ S.host }}" placeholder="192.168.1.10 или irbis.college.ru"></div>
+        <div><label for="pt">Порт</label><input id="pt" name="irbis_port" class="form-control" value="{{ S.port }}" inputmode="numeric"></div>
+      </div>
+      <div class="lb-row mb-2">
+        <div><label for="u">Пользователь ИРБИС</label><input id="u" name="irbis_user" class="form-control" value="{{ S.user }}" autocomplete="off"></div>
+        <div><label for="d">База</label><input id="d" name="irbis_db" class="form-control" value="{{ S.db }}"></div>
+      </div>
+      <label for="pw">Пароль</label>
+      <input id="pw" name="irbis_password" type="password" class="form-control" autocomplete="new-password" placeholder="{{ 'сохранён — введите, чтобы заменить' if has_pwd else '' }}">
+      {% if has_pwd %}<label class="form-check small mt-1 fw-normal"><input type="checkbox" class="form-check-input" name="irbis_password_clear" value="1"> удалить сохранённый пароль</label>{% endif %}
+      <div class="lb-row mt-3">
+        <div><label for="nm">Экземпляров на студента (основная литература)</label><input id="nm" name="library_norm" class="form-control" value="{{ S.norm|string|replace('.', ',') }}"></div>
+        <div><label for="yr">Актуальность, лет</label><input id="yr" name="library_years" class="form-control" value="{{ S.years }}" inputmode="numeric"></div>
+      </div>
+      <div class="lb-acts">
+        <button class="btn btn-primary">Сохранить</button>
+        <button class="btn btn-outline-secondary" formaction="{{ url_for('library.test') }}">Проверить связь</button>
+        {% if S.host %}<button class="btn btn-outline-secondary" formaction="{{ url_for('library.refresh') }}" title="Перечитать из ИРБИС книги, которые указаны в РПД">Обновить экземпляры</button>{% endif %}
+      </div>
+    </form>
+
+    <form method="post" action="{{ url_for('library.import_file') }}" enctype="multipart/form-data" class="lb-card" aria-labelledby="lbFile">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h2 id="lbFile">Каталог файлом</h2>
+      <p class="sub">Если сервер ИРБИС недоступен из Учебного Плана (например, программа в облаке, а ИРБИС только в сети колледжа).</p>
+      <ol class="lb-steps">
+        <li>В ИРБИС, АРМ «Каталогизатор»: найдите нужные записи (или всю базу) → «Экспорт» → формат <b>ISO 2709</b> (RUSMARC или ИРБИС), либо текстовый формат ИРБИС.</li>
+        <li>Загрузите файл сюда. Повторная загрузка обновит книги и число экземпляров, дубли не появятся.</li>
+      </ol>
+      <label for="f">Файл выгрузки (.iso, .mrc, .txt)</label>
+      <input id="f" type="file" name="file" class="form-control" accept=".iso,.mrc,.txt,.dat" required>
+      <div class="lb-acts"><button class="btn btn-primary">Загрузить каталог</button></div>
+      {% if last %}<p class="sub mt-3 mb-0">Последнее обновление каталога: {{ last if last is string else last.strftime('%d.%m.%Y %H:%M') }}</p>{% endif %}
+    </form>
+  </div>
+</div>
+{% endblock %}

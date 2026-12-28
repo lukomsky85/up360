@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block title %}Вычитка часов • Расписание{% endblock %}
+{% block content %}
+<style>
+.hc{--line:#e2e8f0;--soft:#f1f5f9;--mut:#64748b;--ink:#0f172a;color:#1e293b}
+.hc-head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+.hc-head h1{font-size:1.5rem;font-weight:700;margin:0}
+.hc-head p{margin:3px 0 0;color:var(--mut);font-size:.88rem;max-width:78ch}
+.hc-sum{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.hc-sum span{background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:.86rem}
+.hc-sum b{font-variant-numeric:tabular-nums;margin-right:4px}
+.hc-sum .none b,.hc-sum .less b{color:#b91c1c}.hc-sum .more b{color:#7c3aed}.hc-sum .ok b{color:#15803d}
+.hc-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.hc-bar select,.hc-bar input{width:auto}
+.hc-g{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow-x:auto}
+.hc-g h2{font-size:1rem;font-weight:700;margin:0;padding:10px 14px;border-bottom:1px solid var(--soft);display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.hc-g h2 small{font-weight:400;color:var(--mut);font-size:.8rem}
+.hc-g h2 a{margin-left:auto;font-size:.82rem;font-weight:500}
+.hc table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:760px}
+.hc th{font-size:.74rem;font-weight:600;color:var(--mut);padding:7px 12px;text-align:left;white-space:nowrap}
+.hc th.n,.hc td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hc td{padding:7px 12px;border-top:1px solid var(--soft)}
+.hc td small{color:var(--mut)}
+.st{display:inline-block;font-size:.74rem;font-weight:600;border-radius:99px;padding:1px 9px;white-space:nowrap}
+.st.none,.st.less{background:#fee2e2;color:#b91c1c}.st.more{background:#ede9fe;color:#6d28d9}.st.extra{background:#f1f5f9;color:#475569}.st.ok{background:#dcfce7;color:#15803d}
+.k{display:inline-block;font-size:.68rem;font-weight:700;padding:1px 6px;border-radius:6px;margin-right:4px}
+.k-Ауд{background:#f1f5f9;color:#334155}.k-Лек{background:#dbeafe;color:#1d4ed8}.k-Пр{background:#dcfce7;color:#15803d}.k-Лаб{background:#fef3c7;color:#b45309}.k-Сем{background:#ede9fe;color:#6d28d9}
+.hc-empty{background:#fff;border:1px solid var(--line);border-radius:12px;padding:30px;text-align:center;color:var(--mut)}
+</style>
+{% macro state(r) %}{% if r.state == 'none' %}<span class="st none">не поставлено</span>{% elif r.state == 'less' %}<span class="st less">не хватит {{ '%g'|format(-r.diff) }} ч</span>{% elif r.state == 'more' %}<span class="st more">перебор {{ '%g'|format(r.diff) }} ч</span>{% elif r.state == 'extra' %}<span class="st extra">нет в нагрузке</span>{% else %}<span class="st ok">сходится</span>{% endif %}{% endmacro %}
+<div class="hc">
+  <div class="hc-head">
+    <div><h1>Вычитка часов</h1>
+      <p>По каждой дисциплине группы: часы по нагрузке, в расписании по датам и уже проведено (прошедшие занятия без отменённых). Если группа ещё не разложена на даты, прогноз считается по шаблону недели. Расхождение до одной пары не показывается.{% if source == 'workload' %} План — из «Распределения нагрузки» (аудиторные часы).{% endif %}</p></div>
+    <a href="{{ url_for('schedule.index', year=year, term=term) }}" class="btn btn-light"><i class="bi bi-arrow-left me-1"></i>К составлению</a>
+  </div>
+  <form method="get" class="hc-bar">
+    <select name="year" class="form-select form-select-sm" aria-label="Учебный год" onchange="this.form.submit()">
+      {% for y in years|unique %}<option value="{{ y }}" {{ 'selected' if y == year }}>{{ y }}</option>{% endfor %}</select>
+    <select name="term" class="form-select form-select-sm" aria-label="Семестр" onchange="this.form.submit()">
+      {% for k, t in S.TERMS.items() %}<option value="{{ k }}" {{ 'selected' if k == term }}>{{ t }}</option>{% endfor %}</select>
+    <label class="small text-muted">Недель в шаблоне <input name="weeks" type="number" min="1" max="30" value="{{ weeks }}" class="form-control form-control-sm d-inline-block" style="width:64px" onchange="this.form.submit()"></label>
+    <label class="form-check small mb-0"><input type="checkbox" class="form-check-input" name="all" value="1" {{ 'checked' if not only_bad }} onchange="this.form.submit()"> показать и то, что сходится</label>
+    <span class="small text-muted ms-auto">Семестр {{ d_from.strftime('%d.%m.%Y') }} – {{ d_to.strftime('%d.%m.%Y') }}</span>
+  </form>
+  <div class="hc-sum" aria-label="Итого по дисциплинам">
+    <span class="none"><b>{{ tot.none }}</b>не поставлено</span><span class="less"><b>{{ tot.less }}</b>не хватит часов</span>
+    <span class="more"><b>{{ tot.more }}</b>перебор</span><span class="ok"><b>{{ tot.ok }}</b>сходится</span>
+    {% if tot.extra %}<span><b>{{ tot.extra }}</b>в расписании, но нет в нагрузке</span>{% endif %}
+  </div>
+  {% for b in blocks %}
+  <section class="hc-g" aria-labelledby="hg{{ b.g.id }}">
+    <h2 id="hg{{ b.g.id }}">{{ b.g.name }} <small>{{ {'dates': 'по расписанию на даты', 'recurring': 'по расписанию на каждую неделю, без праздников и каникул'}.get(b.basis, 'на даты ещё не разложено — прогноз по шаблону') }}</small>
+      <a href="{{ url_for('schedule.index', mode='group', g=b.g.id, year=year, term=term) }}">Открыть в составлении</a></h2>
+    <table>
+      <thead><tr><th>Дисциплина</th><th>Преподаватель</th><th class="n">По плану, ч</th><th class="n">{{ 'В расписании' if b.basis != 'template' else 'По шаблону' }}, ч</th><th class="n">Проведено, ч</th><th>Итог</th></tr></thead>
+      <tbody>{% for r in b.rows %}
+        <tr><td><span class="k k-{{ r.kind }}">{{ r.kind }}</span>{{ r.title }}{% if r.subgroups > 1 %} <small>({{ r.subgroups }} подгруппы)</small>{% endif %}</td>
+          <td><small>{{ r.teachers or '—' }}</small></td>
+          <td class="n">{{ '%g'|format(r.plan) }}</td><td class="n">{{ '%g'|format(r.forecast) }}</td><td class="n">{{ '%g'|format(r.held) }}</td>
+          <td>{{ state(r) }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+  </section>
+  {% else %}
+  <div class="hc-empty">{% if only_bad and (tot.ok or tot.extra) %}Расписание везде сходится с нагрузкой.{% else %}Нет нагрузки и расписания на {{ year }}, {{ S.TERMS[term]|lower }}.{% endif %}</div>
+  {% endfor %}
+</div>
+{% endblock %}

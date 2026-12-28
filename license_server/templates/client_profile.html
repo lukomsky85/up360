@@ -1,0 +1,117 @@
+{% extends 'client_base.html' %}
+{% block title %}Профиль{% endblock %}
+{% block content %}
+
+<h2 style="font-size:1.3rem;font-weight:800;margin-bottom:20px">Профиль</h2>
+
+{% if msg_ok %}<div class="alert ok"><i class="bi bi-check-circle"></i>{{ msg_ok }}</div>{% endif %}
+{% if msg_err %}<div class="alert err"><i class="bi bi-x-circle"></i>{{ msg_err }}</div>{% endif %}
+
+<div class="row g-4" style="display:flex;gap:20px;flex-wrap:wrap">
+
+  <!-- Данные аккаунта -->
+  <div class="card" style="flex:1;min-width:280px">
+    <div class="card-hd">
+      <span style="font-weight:700;font-size:.9rem"><i class="bi bi-person me-2 text-primary"></i>Данные</span>
+    </div>
+    <div class="card-bd">
+      <form method="POST">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="change_name">
+        <div class="field">
+          <label>Имя</label>
+          <input type="text" name="name" value="{{ acc.name }}" required>
+        </div>
+        <div class="field">
+          <label>Email</label>
+          <input type="email" value="{{ acc.email }}" disabled
+                 style="background:#f7f9fb;color:#64748b">
+          <div style="font-size:.72rem;color:#94a3b8;margin-top:3px">Email изменить нельзя</div>
+        </div>
+        <button type="submit" class="btn-primary-sm">
+          <i class="bi bi-floppy"></i>Сохранить
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Смена пароля -->
+  <div class="card" style="flex:1;min-width:280px">
+    <div class="card-hd">
+      <span style="font-weight:700;font-size:.9rem"><i class="bi bi-lock me-2 text-primary"></i>Смена пароля</span>
+    </div>
+    <div class="card-bd">
+      <form method="POST">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="change_password">
+        <div class="field">
+          <label>Текущий пароль</label>
+          <input type="password" name="current_password" required autocomplete="current-password">
+        </div>
+        <div class="field">
+          <label>Новый пароль</label>
+          <input type="password" name="new_password" required minlength="8" autocomplete="new-password">
+          <div style="font-size:.72rem;color:#94a3b8;margin-top:3px">Минимум 8 символов</div>
+        </div>
+        <div class="field">
+          <label>Повторите пароль</label>
+          <input type="password" name="confirm_password" required autocomplete="new-password">
+        </div>
+        <button type="submit" class="btn-primary-sm">
+          <i class="bi bi-shield-check"></i>Изменить пароль
+        </button>
+      </form>
+    </div>
+  </div>
+
+</div>
+
+<!-- Инфо -->
+<div class="card" style="margin-top:20px;padding:16px 20px;background:#f8fafc">
+  <div style="font-size:.78rem;color:#64748b;display:flex;gap:20px;flex-wrap:wrap">
+    <div><i class="bi bi-calendar me-1"></i>Аккаунт создан: {{ acc.created_at.strftime('%d.%m.%Y') if acc.created_at else '—' }}</div>
+    <div><i class="bi bi-clock me-1"></i>Последний вход: {{ acc.last_login.strftime('%d.%m.%Y %H:%M') if acc.last_login else '—' }}</div>
+  </div>
+</div>
+
+<!-- Управление персональными данными (152-ФЗ) -->
+<div class="card" style="margin-top:20px;padding:20px 22px">
+  <div style="font-weight:700;font-size:.9rem;margin-bottom:6px">
+    <i class="bi bi-shield-lock me-2 text-primary"></i>Управление персональными данными
+  </div>
+  <div style="font-size:.8rem;color:#64748b;margin-bottom:16px;line-height:1.6">
+    В соответствии с Федеральным законом № 152-ФЗ «О персональных данных» вы можете запросить
+    выгрузку или удаление своих данных. Подробнее см.
+    <a href="/legal/privacy" target="_blank" style="color:#1a56db">Политику обработки персональных данных</a>.
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <a href="/dashboard/profile/export" class="btn-outline-sm">
+      <i class="bi bi-download"></i>Скачать мои данные (JSON)
+    </a>
+    <button type="button" class="btn-outline-sm" style="color:#dc2626;border-color:#fecaca"
+            onclick="document.getElementById('deleteRequestForm').style.display='block'; this.style.display='none'">
+      <i class="bi bi-trash3"></i>Запросить удаление аккаунта
+    </button>
+  </div>
+
+  <form id="deleteRequestForm" method="POST" action="/dashboard/profile/delete-request"
+        style="display:none;margin-top:14px;padding:14px 16px;background:#fef2f2;
+               border:1px solid #fecaca;border-radius:10px">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <div style="font-size:.82rem;color:#991b1b;margin-bottom:10px;line-height:1.6">
+      Будет создано обращение в поддержку с запросом на удаление вашего аккаунта и связанных
+      данных. Обработка запроса осуществляется в соответствии с п. 8.4 Публичной оферты
+      (данные удаляются не позднее 30 дней с момента подтверждения запроса).
+      Если у вас активна облачная система — её данные также будут затронуты.
+    </div>
+    <button type="submit" class="btn-primary-sm" style="background:#dc2626">
+      <i class="bi bi-send"></i>Подтвердить запрос на удаление
+    </button>
+    <button type="button" class="btn-outline-sm" style="margin-left:8px"
+            onclick="document.getElementById('deleteRequestForm').style.display='none'">
+      Отмена
+    </button>
+  </form>
+</div>
+
+{% endblock %}

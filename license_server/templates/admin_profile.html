@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Мой профиль{% endblock %}
+{% block content %}
+<h1 class="h3 fw-bold mb-4"><i class="bi bi-person-circle me-2"></i>Мой профиль</h1>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for cat, msg in messages %}
+  <div class="alert alert-{{ cat }} py-2 mb-3">{{ msg }}</div>
+  {% endfor %}
+{% endwith %}
+
+<div class="card border-0 shadow-sm p-4" style="border-radius:14px;max-width:560px">
+  {% if not user %}
+  <div class="alert alert-info py-2 mb-4" style="border-radius:9px">
+    Вы вошли как суперадмин из конфигурации. Для смены пароля измените
+    <code>ADMIN_PASSWORD</code> в файле <code>.env</code>.
+  </div>
+  {% endif %}
+
+  <form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="mb-3">
+      <label class="form-label fw-semibold">Логин</label>
+      <input type="text" class="form-control" value="{{ username }}" readonly style="border-radius:9px;background:#f8fafc">
+    </div>
+    {% if user %}
+    <div class="mb-3">
+      <label class="form-label fw-semibold">Полное имя</label>
+      <input type="text" name="full_name" class="form-control" style="border-radius:9px"
+             value="{{ user.full_name or '' }}">
+    </div>
+    <div class="mb-3">
+      <label class="form-label fw-semibold">Email</label>
+      <input type="email" name="email" class="form-control" style="border-radius:9px"
+             value="{{ user.email or '' }}">
+    </div>
+    <div class="mb-4">
+      <label class="form-label fw-semibold">Новый пароль</label>
+      <input type="password" name="password" class="form-control" style="border-radius:9px"
+             placeholder="Оставьте пустым чтобы не менять">
+    </div>
+    <button type="submit" class="btn btn-primary" style="border-radius:9px">
+      <i class="bi bi-floppy me-1"></i>Сохранить
+    </button>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}

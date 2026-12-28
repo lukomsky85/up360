@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}Ограничения преподавателей • Расписание{% endblock %}
+{% block content %}
+<style>
+.tl{--line:#e2e8f0;--soft:#f1f5f9;--mut:#64748b;--ink:#0f172a;color:#1e293b}
+.tl-head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+.tl-head h1{font-size:1.5rem;font-weight:700;margin:0}
+.tl-head p{margin:3px 0 0;color:var(--mut);font-size:.88rem;max-width:72ch}
+.tl-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.tl-bar input[type=search]{max-width:280px}
+.tl-card{background:#fff;border:1px solid var(--line);border-radius:12px;overflow-x:auto}
+.tl table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:980px}
+.tl th{font-size:.74rem;font-weight:600;color:var(--mut);padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;background:#f8fafc}
+.tl td{padding:8px 10px;border-top:1px solid var(--soft);vertical-align:middle}
+.tl tr.set td{background:#fbfdff}
+.tl tr.set td:first-child{box-shadow:inset 3px 0 0 #2563eb}
+.tl .nm b{display:block;font-weight:600}
+.tl .nm small{color:var(--mut)}
+.tl .nm .bad{display:block;color:#b45309;font-size:.76rem}
+.tl select,.tl input[type=number],.tl input[type=text]{font-size:.84rem;padding:4px 6px;border:1px solid #cbd5e1;border-radius:7px;background:#fff}
+.tl input[type=number]{width:58px}
+.tl input[type=text]{width:100%;min-width:140px}
+.ck{display:inline-flex;gap:2px}
+.ck label{position:relative;margin:0}
+.ck input{position:absolute;opacity:0;width:1px;height:1px}
+.ck span{display:inline-block;min-width:28px;padding:3px 0;text-align:center;border:1px solid #cbd5e1;border-radius:6px;font-size:.76rem;color:#475569;cursor:pointer;user-select:none}
+.ck input:checked+span{background:#0f172a;border-color:#0f172a;color:#fff}
+.ck.no input:checked+span{background:#b91c1c;border-color:#b91c1c}
+.ck input:focus-visible+span{outline:2px solid #2563eb;outline-offset:1px}
+.tl-save{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px;display:flex;gap:12px;align-items:center;justify-content:flex-end}
+.tl-viol{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:.86rem}
+.tl-viol ul{margin:6px 0 0;padding-left:1.1rem;max-height:150px;overflow:auto}
+.tl-empty{padding:30px;text-align:center;color:var(--mut)}
+</style>
+<div class="tl">
+  <div class="tl-head">
+    <div><h1>Ограничения преподавателей</h1>
+      <p>Методический день, дни работы совместителя, пары, которые не ставить, и сколько пар в день. Автосоставление расписания их соблюдает; при ручной постановке система предупредит.</p></div>
+    <a href="{{ url_for('schedule.index', year=year, term=term) }}" class="btn btn-light"><i class="bi bi-arrow-left me-1"></i>К составлению</a>
+  </div>
+
+  {% if viol %}
+  <div class="tl-viol"><b>В шаблоне на {{ S.TERMS[term]|lower }}: {{ viol|length }} {{ 'пара не соответствует' if viol|length == 1 else 'пар не соответствуют' }} ограничениям</b> — переставьте вручную или запустите автосоставление заново.
+    <ul>{% for v in viol[:30] %}<li>{{ S.DAYS_SHORT[v.day] }}, {{ v.pair }} пара — {{ v.text }} ({{ v.groups|map(attribute=1)|join(', ') }})</li>{% endfor %}</ul></div>
+  {% endif %}
+
+  <form method="get" class="tl-bar" role="search">
+    <input type="hidden" name="year" value="{{ year }}"><input type="hidden" name="term" value="{{ term }}">
+    <label class="visually-hidden" for="tlQ">Поиск преподавателя</label>
+    <input id="tlQ" type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Фамилия преподавателя">
+    <label class="form-check small mb-0"><input type="checkbox" class="form-check-input" name="all" value="1" {{ 'checked' if show_all }} onchange="this.form.submit()"> все преподаватели, не только с нагрузкой {{ year }}</label>
+    <span class="small text-muted ms-auto">Заданы у {{ n_set }}</span>
+  </form>
+
+  <form method="post" class="tl-card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="ids" value="{{ teachers|map(attribute='id')|join(',') }}">
+    <input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="all" value="{{ '1' if show_all else '' }}">
+    <input type="hidden" name="year" value="{{ year }}"><input type="hidden" name="term" value="{{ term }}">
+    <table>
+      <thead><tr><th>Преподаватель</th><th>Методический день</th><th>Работает только в дни</th><th>Не ставить пары</th><th>Пар в день, не больше</th><th>Примечание</th></tr></thead>
+      <tbody>
+      {% for t in teachers %}{% set L = lim.get(t.id) %}
+        <tr class="{{ 'set' if L }}">
+          <td class="nm"><b>{{ t.name }}</b><small>{% if per_week.get(t.id) %}{{ '%g'|format(per_week[t.id]) }} ч в неделю по шаблону{% else %}в шаблоне нет пар{% endif %}</small></td>
+          <td><label class="visually-hidden" for="md{{ t.id }}">Методический день: {{ t.name }}</label>
+            <select id="md{{ t.id }}" name="md_{{ t.id }}" {{ 'disabled' if not can_edit }}><option value="">нет</option>
+              {% for d, n in S.DAYS.items() %}<option value="{{ d }}" {{ 'selected' if L and L.method_day == d }}>{{ n }}</option>{% endfor %}</select></td>
+          <td><span class="ck" role="group" aria-label="Дни работы: {{ t.name }}">{% for d, n in S.DAYS_SHORT.items() %}<label><input type="checkbox" name="wd_{{ t.id }}" value="{{ d }}" {{ 'checked' if L and d in L.days }} {{ 'disabled' if not can_edit }}><span>{{ n }}</span></label>{% endfor %}</span></td>
+          <td><span class="ck no" role="group" aria-label="Не ставить пары: {{ t.name }}">{% for p in times %}<label><input type="checkbox" name="np_{{ t.id }}" value="{{ p }}" {{ 'checked' if L and p in L.no_pairs }} {{ 'disabled' if not can_edit }}><span>{{ p }}</span></label>{% endfor %}</span></td>
+          <td><label class="visually-hidden" for="mx{{ t.id }}">Пар в день: {{ t.name }}</label>
+            <input id="mx{{ t.id }}" type="number" min="1" max="8" name="mx_{{ t.id }}" value="{{ L.max_day if L and L.max_day else '' }}" placeholder="—" {{ 'disabled' if not can_edit }}></td>
+          <td><label class="visually-hidden" for="nt{{ t.id }}">Примечание: {{ t.name }}</label>
+            <input id="nt{{ t.id }}" type="text" name="note_{{ t.id }}" maxlength="200" value="{{ L.note if L else '' }}" placeholder="совместитель, после 14:00…" {{ 'disabled' if not can_edit }}></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="tl-empty">{% if q %}Никого не нашлось по запросу «{{ q }}».{% else %}Преподавателей с нагрузкой на {{ year }} нет — отметьте «все преподаватели».{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if can_edit and teachers %}
+    <div class="tl-save"><span class="small text-muted">Пустые дни работы — работает в любой день.</span>
+      <button class="btn btn-primary">Сохранить ограничения</button></div>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}

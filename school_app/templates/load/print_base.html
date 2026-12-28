@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Нагрузка{% endblock %}</title>
+<style>
+@page{size:A4 {% block orient %}portrait{% endblock %};margin:15mm 12mm 15mm 18mm}
+*{box-sizing:border-box}
+html{background:#e5e7eb}
+body{margin:0;font-family:"Times New Roman",Times,"Liberation Serif",serif;font-size:11pt;color:#000;line-height:1.3}
+.sheet{background:#fff;margin:24px auto 32px;padding:15mm 12mm 15mm 18mm;box-shadow:0 2px 14px rgba(0,0,0,.18)}
+.sheet.portrait{width:210mm;min-height:297mm}.sheet.landscape{width:297mm;min-height:210mm}
+.page-break{break-before:page;page-break-before:always}
+.doc-top{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;margin-bottom:10mm}
+.doc-org{font-size:10pt;max-width:55%}
+.doc-org b{display:block;font-size:10.5pt}
+.approve{width:72mm;font-size:10.5pt;line-height:1.45}
+.approve .cap{font-weight:700;letter-spacing:.06em}
+.line{display:inline-block;border-bottom:1px solid #000;min-width:28mm;height:1em;vertical-align:bottom}
+h1.doc{font-size:13pt;text-align:center;margin:0 0 2mm;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+.doc-sub{text-align:center;margin:0 0 6mm;font-size:11pt}
+.meta{width:100%;border-collapse:collapse;margin:0 0 5mm;font-size:10.5pt}
+.meta td{padding:1mm 0;vertical-align:top}.meta td:first-child{width:42mm;color:#222}
+table.grid{width:100%;border-collapse:collapse;font-size:10pt;margin:0 0 4mm}
+table.grid th,table.grid td{border:1px solid #000;padding:1.2mm 1.6mm;vertical-align:top}
+table.grid th{font-weight:700;text-align:center;background:#f2f2f2;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+table.grid td.n,table.grid th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.grid td.c{text-align:center;white-space:nowrap}
+table.grid tr.sub td{font-weight:700;background:#f7f7f7;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+table.grid tr.tot td{font-weight:700}
+table.grid thead{display:table-header-group}
+table.grid tr{break-inside:avoid}
+h2.sec{font-size:11pt;margin:5mm 0 2mm;font-weight:700}
+.signs{margin-top:9mm;font-size:10.5pt;break-inside:avoid;max-width:175mm}
+.signs .s{display:grid;grid-template-columns:62mm 34mm 1fr;gap:4mm;align-items:end;margin-bottom:6mm}
+.signs .s .line{min-width:0;width:100%}
+.signs small{display:block;font-size:8pt;text-align:center;color:#333}
+.empty{padding:10mm 0;text-align:center;color:#555}
+/* Панель на экране */
+.tb{position:sticky;top:0;z-index:10;background:#0f172a;color:#e2e8f0;font:13px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:9px 16px}
+.tb b{color:#fff;font-weight:600;margin-right:6px}
+.tb label{display:flex;flex-direction:column;gap:2px;font-size:11px;color:#94a3b8}
+.tb input{background:#1e293b;border:1px solid #334155;color:#fff;border-radius:6px;padding:4px 7px;font:inherit;font-size:12.5px;width:190px}
+.tb input:focus{outline:2px solid #60a5fa;outline-offset:0}
+.tb button,.tb a.btn{background:#334155;color:#fff;border:0;border-radius:7px;padding:7px 12px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
+.tb button.pri{background:#2563eb}.tb .sp{flex:1}
+.tb .ok{color:#86efac;font-size:12px}
+.tb .chk{flex-direction:row;align-items:center;gap:6px;color:#e2e8f0;font-size:12.5px}
+@media print{html{background:#fff}.tb{display:none}.sheet{margin:0;padding:0;box-shadow:none;width:auto;min-height:0}}
+@media screen and (max-width:900px){.sheet{transform-origin:top left}}
+</style>
+</head>
+<body>
+<div class="tb" role="toolbar" aria-label="Печать">
+  <b>{% block tbtitle %}Печать{% endblock %}</b>
+  <label>Утверждает — должность<input data-k="approver_title" value="{{ sig.approver_title }}"></label>
+  <label>ФИО<input data-k="approver_name" value="{{ sig.approver_name }}" placeholder="И. О. Фамилия"></label>
+  <label>Составил — должность<input data-k="compiler_title" value="{{ sig.compiler_title }}"></label>
+  <label>ФИО<input data-k="compiler_name" value="{{ sig.compiler_name }}" placeholder="И. О. Фамилия"></label>
+  {% block tbextra %}{% endblock %}
+  {% if can_save_sig %}<button type="button" id="sv" title="Подписи будут подставляться во все печатные формы нагрузки">Запомнить подписи</button><span class="ok" id="svOk" aria-live="polite"></span>{% endif %}
+  <span class="sp"></span>
+  <a class="btn" href="javascript:history.back()">Назад</a>
+  <button type="button" class="pri" onclick="window.print()">Печать</button>
+</div>
+{% block body %}{% endblock %}
+<script>
+(function () {
+  function fill() {
+    document.querySelectorAll('.tb input[data-k]').forEach(function (i) {
+      document.querySelectorAll('[data-sig="' + i.dataset.k + '"]').forEach(function (el) { el.textContent = i.value.trim() || ' '; });
+    });
+  }
+  document.querySelectorAll('.tb input[data-k]').forEach(function (i) { i.addEventListener('input', fill); });
+  fill();
+  var sv = document.getElementById('sv');
+  if (sv) sv.addEventListener('click', function () {
+    var fd = new FormData();
+    fd.append('csrf_token', {{ csrf_token()|tojson }});
+    document.querySelectorAll('.tb input[data-k]').forEach(function (i) { fd.append(i.dataset.k, i.value); });
+    fetch({{ url_for('load.print_settings')|tojson }}, { method: 'POST', body: fd, credentials: 'same-origin',
+          headers: { 'X-CSRFToken': {{ csrf_token()|tojson }} } })
+      .then(function (r) { document.getElementById('svOk').textContent = r.ok ? 'Сохранено' : 'Не сохранилось'; })
+      .catch(function () { document.getElementById('svOk').textContent = 'Нет связи'; });
+  });
+})();
+</script>
+</body>
+</html>

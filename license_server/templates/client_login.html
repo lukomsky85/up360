@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Вход в личный кабинет · Учебный План 360°</title>
+{% if logo_url %}
+<link rel="icon" type="image/png" href="{{ logo_url }}">
+{% else %}
+<link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+{% endif %}
+<link href="/static/vendor/bootstrap-icons.min.css" rel="stylesheet">
+<link href="/static/fonts/golos/golos.css?v=1" rel="stylesheet">
+<style>
+.bi { margin-right: 5px; }
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Golos Text',system-ui,sans-serif;min-height:100vh;
+  background:#f7f9fb;display:flex;align-items:center;justify-content:center}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(100,116,139,.04) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(100,116,139,.04) 1px,transparent 1px);
+  background-size:48px 48px}
+.card{background:#fff;width:100%;max-width:400px;border-radius:16px;
+  border:1px solid #e8ecf0;box-shadow:0 20px 48px rgba(0,0,0,.09);overflow:hidden;
+  animation:up .3s ease-out}
+@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.stripe{height:4px;background:linear-gradient(90deg,#1a56db,#3b82f6)}
+.body{padding:36px}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.brand-icon{width:40px;height:40px;border-radius:11px;background:#1a56db;color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:1.2rem}
+.brand-name{font-size:1.25rem;font-weight:800;color:#0d1117}
+.sub{font-size:.82rem;color:#64748b;border-left:3px solid #1a56db;
+  padding-left:10px;margin-bottom:28px}
+.error{background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;
+  border-radius:9px;padding:10px 13px;font-size:.845rem;margin-bottom:18px;
+  display:flex;gap:7px;align-items:center}
+.field{margin-bottom:16px}
+.label{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.4px;
+  color:#64748b;margin-bottom:5px;display:block}
+.input{width:100%;padding:10px 13px;border:1.5px solid #e8ecf0;border-radius:9px;
+  font-size:.875rem;font-family:inherit;color:#0d1117;transition:border-color .15s}
+.input:focus{outline:none;border-color:#1a56db;box-shadow:0 0 0 3px rgba(26,86,219,.08)}
+.btn{width:100%;padding:12px;background:#1a56db;border:none;border-radius:9px;
+  color:#fff;font-size:.9rem;font-weight:700;font-family:inherit;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:7px;transition:background .15s}
+.btn:hover{background:#1340b0}
+.footer{text-align:center;font-size:.78rem;color:#94a3b8;margin-top:20px;
+  padding-top:18px;border-top:1px solid #f1f5f9}
+.footer a{color:#1a56db;text-decoration:none;font-weight:600}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="stripe"></div>
+  <div class="body">
+    <div class="brand">
+      {% if logo_url %}
+      <div class="brand-icon" style="background:transparent;padding:0">
+        <img src="{{ logo_url }}" alt="Учебный План 360°" style="width:40px;height:40px;border-radius:11px;object-fit:contain">
+      </div>
+      {% else %}
+      <div class="brand-icon"><i class="bi bi-mortarboard-fill"></i></div>
+      {% endif %}
+      <div class="brand-name">Учебный План 360°</div>
+    </div>
+    <div class="sub">Личный кабинет клиента</div>
+
+    {% if error %}
+    <div class="error">
+      <i class="bi bi-x-circle"></i>{{ error }}
+    </div>
+    {% endif %}
+
+    <form method="POST">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <div class="field">
+        <label class="label"><i class="bi bi-envelope me-1"></i>Email</label>
+        <input type="email" name="email" class="input"
+               placeholder="admin@school.ru" required autofocus autocomplete="email">
+      </div>
+      <div class="field">
+        <label class="label"><i class="bi bi-lock me-1"></i>Пароль</label>
+        <input type="password" name="pwd" class="input"
+               placeholder="Введите пароль" required autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn">
+        <i class="bi bi-box-arrow-in-right"></i>Войти
+      </button>
+    </form>
+
+    <div class="footer">
+      Ещё нет аккаунта? <a href="/register">Зарегистрироваться</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

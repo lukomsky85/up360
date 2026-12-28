@@ -1,0 +1,280 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Новое занятие' if is_create else 'Изменить занятие' }} • Диспетчер{% endblock %}
+{% block content %}
+<style>
+.tf{--line:#e2e8f0;--muted:#64748b;--soft:#f1f5f9;max-width:860px;margin:0 auto}
+.tf-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px}
+.tf-head h1{font-size:1.35rem;font-weight:700;margin:0}
+.tf-sub{color:var(--muted);font-size:.9rem;margin-top:2px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.tf-chip{display:inline-block;font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:999px;background:#eef2ff;color:#3730a3}
+.tf-chip.mmis{background:#fef3c7;color:#92400e}
+.tf-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.tf-sec{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px 20px;padding:16px 0;border-top:1px solid var(--soft)}
+.tf-sec:first-child{border-top:0;padding-top:0}
+.tf-sec>h2{font-size:.9rem;font-weight:700;margin:8px 0 0;color:#0f172a}
+.tf-sec>h2 small{display:block;font-weight:400;color:var(--muted);font-size:.76rem;margin-top:2px}
+.tf-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tf label.l{display:block;font-size:.78rem;font-weight:600;color:#334155;margin-bottom:4px}
+.tf .form-control,.tf .form-select{border-radius:9px}
+.tf-seg{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px;margin-bottom:12px}
+.tf-seg label{margin:0;cursor:pointer}
+.tf-seg input{position:absolute;opacity:0;pointer-events:none}
+.tf-seg span{display:block;padding:6px 14px;border-radius:8px;font-size:.86rem;font-weight:600;color:var(--muted)}
+.tf-seg input:checked+span{background:#fff;color:#0f172a;box-shadow:0 1px 2px rgba(15,23,42,.12)}
+.tf-seg input:focus-visible+span{outline:2px solid #3b82f6;outline-offset:1px}
+.tf-dayname{font-size:.8rem;color:var(--muted);margin-top:4px;min-height:1.2em}
+.tf-check{margin-top:14px;padding:10px 14px;border-radius:10px;font-size:.86rem;background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}
+.tf-check.bad{background:#fff7ed;color:#9a3412;border-color:#fed7aa}
+.tf-check ul{margin:4px 0 0;padding-left:18px}
+.tf-check.wait{background:#f8fafc;color:var(--muted);border-color:var(--line)}
+.tf-alert{border-radius:12px;padding:14px 16px;margin-bottom:14px;font-size:.9rem}
+.tf-alert.conf{background:#fff7ed;border:1px solid #fdba74;color:#7c2d12}
+.tf-alert.err{background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
+.tf-alert ul{margin:6px 0 10px;padding-left:18px}
+.tf-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px}
+.tf-foot .sp{flex:1}
+/* поле с поиском */
+.cb{position:relative}
+.cb-list{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--line);border-radius:10px;
+  box-shadow:0 12px 28px rgba(15,23,42,.14);max-height:280px;overflow:auto;list-style:none;margin:0;padding:4px}
+.cb-list[hidden]{display:none}
+.cb-list li{padding:7px 10px;border-radius:7px;cursor:pointer;font-size:.88rem}
+.cb-list li.on,.cb-list li:hover{background:#eff6ff}
+.cb-list li.none{color:var(--muted);cursor:default;background:none}
+.cb-list li small{color:var(--muted)}
+@media(max-width:640px){.tf-sec{grid-template-columns:1fr;gap:8px}.tf-sec>h2{margin:0}.tf-card{padding:16px}}
+</style>
+<div class="tf">
+  <div class="tf-head">
+    <a href="{{ back }}" class="btn btn-sm btn-outline-secondary mt-1" aria-label="Назад"><i class="bi bi-arrow-left"></i></a>
+    <div>
+      <h1>{{ 'Новое занятие' if is_create else 'Изменить занятие' }}</h1>
+      {% if entry %}
+      <div class="tf-sub">
+        <span>{{ entry.group.name if entry.group else '' }}, {{ describe(entry) }}</span>
+        <span class="tf-chip">{{ 'повторяется' if entry.is_recurring else 'на дату' }}</span>
+        {% if from_mmis %}<span class="tf-chip mmis" title="Повторный перенос из ММИС это занятие больше не изменит">из ММИС · правка сохранится при повторном переносе</span>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if errors %}<div class="tf-alert err" role="alert">{% for e in errors %}{{ e }}{% if not loop.last %}<br>{% endif %}{% endfor %}</div>{% endif %}
+
+  <form method="POST" id="tf" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ nxt }}">
+
+    {% if conflicts %}
+    <div class="tf-alert conf" role="alert">
+      <b>Не сохранено: в это время есть пересечения</b>
+      <ul>{% for c in conflicts %}<li>{{ c }}</li>{% endfor %}</ul>
+      <div class="d-flex flex-wrap gap-2">
+        <button type="submit" name="force" value="1" class="btn btn-sm btn-warning">Сохранить всё равно</button>
+        <span class="small align-self-center">или измените время, преподавателя или аудиторию ниже</span>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="tf-card">
+      <section class="tf-sec" aria-labelledby="h-when">
+        <h2 id="h-when">Когда</h2>
+        <div>
+          <div class="tf-seg" role="radiogroup" aria-label="Тип занятия">
+            <label><input type="radio" name="is_recurring" value="" {{ 'checked' if not v.is_recurring }}><span>На дату</span></label>
+            <label><input type="radio" name="is_recurring" value="on" {{ 'checked' if v.is_recurring }}><span>Каждую неделю</span></label>
+          </div>
+          <div class="tf-row">
+            <div data-when="date" {{ 'hidden' if v.is_recurring }}>
+              <label class="l" for="f-date">Дата</label>
+              <input type="date" id="f-date" name="lesson_date" class="form-control" value="{{ v.lesson_date.isoformat() if v.lesson_date else '' }}">
+              <div class="tf-dayname" id="dayname"></div>
+            </div>
+            <div data-when="rec" {{ 'hidden' if not v.is_recurring }}>
+              <label class="l" for="f-day">День недели</label>
+              <select id="f-day" name="day_of_week" class="form-select">
+                {% for d, n in [(1,'Понедельник'),(2,'Вторник'),(3,'Среда'),(4,'Четверг'),(5,'Пятница'),(6,'Суббота')] %}
+                <option value="{{ d }}" {{ 'selected' if v.day_of_week == d }}>{{ n }}</option>{% endfor %}
+              </select>
+            </div>
+            <div>
+              <label class="l" for="f-pair">Пара</label>
+              <select id="f-pair" name="lesson_number" class="form-select">
+                {% for n in pairs %}{% set lt = times.get(n) %}
+                <option value="{{ n }}" {{ 'selected' if v.lesson_number == n }}>{{ n }} пара{% if lt and lt.start_time %} · {{ lt.start_time }}–{{ lt.end_time }}{% endif %}</option>{% endfor %}
+              </select>
+            </div>
+            <div data-when="rec" {{ 'hidden' if not v.is_recurring }}>
+              <label class="l" for="f-week">Недели</label>
+              <select id="f-week" name="week_type" class="form-select">
+                <option value="both" {{ 'selected' if v.week_type == 'both' }}>Каждую неделю</option>
+                <option value="odd" {{ 'selected' if v.week_type == 'odd' }}>Числитель</option>
+                <option value="even" {{ 'selected' if v.week_type == 'even' }}>Знаменатель</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tf-sec" aria-labelledby="h-what">
+        <h2 id="h-what">Что</h2>
+        <div class="tf-row">
+          <div>
+            <label class="l" for="cb-group">Группа</label>
+            <div class="cb" data-field="group_id" data-src="d-groups">
+              <input type="hidden" name="group_id" value="{{ v.group_id or '' }}">
+              <input id="cb-group" class="form-control cb-in" autocomplete="off" role="combobox" aria-expanded="false" placeholder="Начните вводить">
+              <ul class="cb-list" role="listbox" hidden></ul>
+            </div>
+          </div>
+          <div style="grid-column:span 2">
+            <label class="l" for="cb-subject">Дисциплина</label>
+            <div class="cb" data-field="subject_id" data-src="d-subjects">
+              <input type="hidden" name="subject_id" value="{{ v.subject_id or '' }}">
+              <input id="cb-subject" class="form-control cb-in" autocomplete="off" role="combobox" aria-expanded="false" placeholder="Начните вводить">
+              <ul class="cb-list" role="listbox" hidden></ul>
+            </div>
+          </div>
+          <div>
+            <label class="l" for="f-kind">Вид занятия</label>
+            <select id="f-kind" name="class_type_id" class="form-select">
+              <option value="">не указан</option>
+              {% for ct in class_types %}<option value="{{ ct.id }}" {{ 'selected' if v.class_type_id == ct.id }}>{{ ct.name }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="tf-sec" aria-labelledby="h-who">
+        <h2 id="h-who">Кто и где<small>занятые в это время аудитории помечены</small></h2>
+        <div>
+          <div class="tf-row">
+            <div>
+              <label class="l" for="cb-teacher">Преподаватель</label>
+              <div class="cb" data-field="teacher_id" data-src="d-teachers">
+                <input type="hidden" name="teacher_id" value="{{ v.teacher_id or '' }}">
+                <input id="cb-teacher" class="form-control cb-in" autocomplete="off" role="combobox" aria-expanded="false" placeholder="Начните вводить фамилию">
+                <ul class="cb-list" role="listbox" hidden></ul>
+              </div>
+            </div>
+            <div>
+              <label class="l" for="f-room">Аудитория</label>
+              <select id="f-room" name="auditorium_id" class="form-select">
+                <option value="">без аудитории</option>
+                {% for a in auditoriums %}<option value="{{ a.id }}" data-base="{{ a.number }}{% if a.capacity %} · {{ a.capacity }} мест{% endif %}" {{ 'selected' if v.auditorium_id == a.id }}>{{ a.number }}{% if a.capacity %} · {{ a.capacity }} мест{% endif %}{% if busy_rooms.get(a.id) %} — занята: {{ busy_rooms[a.id] }}{% endif %}</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="tf-check wait" id="chk" aria-live="polite">Проверяю, свободно ли это время…</div>
+        </div>
+      </section>
+
+      <section class="tf-sec" aria-labelledby="h-note">
+        <h2 id="h-note">Примечание<small>видно в расписании</small></h2>
+        <textarea name="notes" class="form-control" rows="2" aria-labelledby="h-note" placeholder="Например: занятие на базе предприятия">{{ v.notes or '' }}</textarea>
+      </section>
+    </div>
+
+    <div class="tf-foot">
+      <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>{{ 'Добавить занятие' if is_create else 'Сохранить' }}</button>
+      <a href="{{ back }}" class="btn btn-light px-4">Отмена</a>
+      <span class="sp"></span>
+      {% if entry %}<button type="submit" form="tf-del" class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i>Удалить занятие</button>{% endif %}
+    </div>
+  </form>
+  {% if entry %}
+  <form method="POST" id="tf-del" action="{{ url_for('dispatcher.admin_timetable_delete', id=entry.id) }}"
+        onsubmit="return confirm('Удалить это занятие? {{ "Повторный перенос из ММИС его не вернёт." if from_mmis else "" }}')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ nxt }}">
+  </form>
+  {% endif %}
+</div>
+<script type="application/json" id="d-groups">[{% for g in groups %}[{{ g.id }}, {{ g.name|tojson }}]{{ ',' if not loop.last }}{% endfor %}]</script>
+<script type="application/json" id="d-subjects">[{% for s in subjects %}[{{ s.id }}, {{ s.title|tojson }}]{{ ',' if not loop.last }}{% endfor %}]</script>
+<script type="application/json" id="d-teachers">[{% for t in teachers %}[{{ t.id }}, {{ t.name|tojson }}]{{ ',' if not loop.last }}{% endfor %}]</script>
+<script>
+(function () {
+  var form = document.getElementById('tf');
+  var DAYS = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
+  function norm(s) { return String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim(); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+
+  // ── поле с поиском
+  document.querySelectorAll('.cb').forEach(function (cb) {
+    var data = JSON.parse(document.getElementById(cb.dataset.src).textContent || '[]');
+    var hid = cb.querySelector('input[type=hidden]'), inp = cb.querySelector('.cb-in'), list = cb.querySelector('.cb-list'), on = -1, shown = [];
+    function label(id) { var x = data.find(function (d) { return String(d[0]) === String(id); }); return x ? x[1] : ''; }
+    inp.value = label(hid.value);
+    function render(all) {
+      var q = all ? '' : norm(inp.value), words = q.split(' ').filter(Boolean);
+      shown = data.filter(function (d) { var n = norm(d[1]); return words.every(function (w) { return n.indexOf(w) !== -1; }); })
+        .sort(function (a, b) { return norm(a[1]).indexOf(words[0] || '') - norm(b[1]).indexOf(words[0] || ''); }).slice(0, 60);
+      on = shown.length ? 0 : -1;
+      list.innerHTML = shown.length ? shown.map(function (d, i) { return '<li role="option" data-i="' + i + '" class="' + (i === on ? 'on' : '') + '">' + esc(d[1]) + '</li>'; }).join('')
+        : '<li class="none">Не найдено — проверьте написание</li>';
+      list.hidden = false; inp.setAttribute('aria-expanded', 'true');
+    }
+    function pick(i) {
+      var d = shown[i]; if (!d) return;
+      hid.value = d[0]; inp.value = d[1]; list.hidden = true; inp.setAttribute('aria-expanded', 'false');
+      hid.dispatchEvent(new Event('change', {bubbles: true}));
+    }
+    inp.addEventListener('focus', function () { inp.select(); render(true); });
+    inp.addEventListener('input', function () { render(false); });
+    inp.addEventListener('keydown', function (e) {
+      var li = list.querySelectorAll('li[data-i]');
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault(); if (list.hidden) render(false); if (!li.length) return;
+        on = (on + (e.key === 'ArrowDown' ? 1 : -1) + li.length) % li.length;
+        li.forEach(function (x, i) { x.classList.toggle('on', i === on); }); li[on].scrollIntoView({block: 'nearest'});
+      } else if (e.key === 'Enter') { if (!list.hidden && on >= 0) { e.preventDefault(); pick(on); } }
+      else if (e.key === 'Escape') { list.hidden = true; inp.value = label(hid.value); }
+    });
+    list.addEventListener('mousedown', function (e) { var li = e.target.closest('li[data-i]'); if (li) { e.preventDefault(); pick(+li.dataset.i); } });
+    inp.addEventListener('blur', function () { setTimeout(function () { list.hidden = true; inp.setAttribute('aria-expanded', 'false'); inp.value = label(hid.value); }, 120); });
+  });
+
+  // ── на дату / каждую неделю
+  function rec() { return (form.querySelector('[name=is_recurring]:checked') || {}).value === 'on'; }
+  function mode() {
+    form.querySelectorAll('[data-when=date]').forEach(function (x) { x.hidden = rec(); });
+    form.querySelectorAll('[data-when=rec]').forEach(function (x) { x.hidden = !rec(); });
+    var dv = form.lesson_date.value, dn = document.getElementById('dayname');
+    if (dv) { var d = new Date(dv + 'T12:00:00'); dn.textContent = DAYS[d.getDay()] + (d.getDay() === 0 ? ' — выходной' : '');
+      if (rec() && d.getDay() > 0) form.day_of_week.value = d.getDay(); } else dn.textContent = '';
+  }
+
+  // ── проверка занятости на лету
+  var chk = document.getElementById('chk'), timer = null, seq = 0;
+  function check() {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      var p = new URLSearchParams();
+      ['lesson_date', 'day_of_week', 'week_type', 'lesson_number', 'group_id', 'subject_id', 'teacher_id', 'auditorium_id']
+        .forEach(function (n) { p.set(n, form[n].value); });
+      p.set('is_recurring', rec() ? 'on' : '');
+      {% if entry %}p.set('id', '{{ entry.id }}');{% endif %}
+      var my = ++seq;
+      chk.className = 'tf-check wait'; chk.textContent = 'Проверяю, свободно ли это время…';
+      fetch('{{ url_for("dispatcher.admin_timetable_check") }}?' + p, {credentials: 'same-origin'})
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (my !== seq) return;
+          form.auditorium_id.querySelectorAll('option[data-base]').forEach(function (o) {
+            var b = j.rooms[o.value]; o.textContent = o.dataset.base + (b ? ' — занята: ' + b : '');
+          });
+          if (j.conflicts.length) {
+            chk.className = 'tf-check bad';
+            chk.innerHTML = '<b>Пересечения в это время:</b><ul>' + j.conflicts.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>';
+          } else { chk.className = 'tf-check'; chk.textContent = '✓ Группа, преподаватель и аудитория в это время свободны'; }
+        })
+        .catch(function () { chk.className = 'tf-check wait'; chk.textContent = 'Проверка недоступна — конфликты проверятся при сохранении'; });
+    }, 250);
+  }
+  form.addEventListener('change', function () { mode(); check(); });
+  form.lesson_date.addEventListener('input', function () { mode(); check(); });
+  mode(); check();
+})();
+</script>
+{% endblock %}

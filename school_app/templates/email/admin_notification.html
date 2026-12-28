@@ -1,0 +1,23 @@
+<!-- templates/email/admin_notification.html -->
+{% extends 'email/base_email.html' %}
+
+{% block subject %}{{ title or 'Уведомление' }}{% endblock %}
+
+{% block content %}
+    {% if notif_type %}
+    <span class="badge badge-{{ notif_type }}">
+        {% if notif_type == 'success' %}✅{% elif notif_type == 'warning' %}⚠️{% elif notif_type == 'danger' %}🔴{% else %}ℹ️{% endif %}
+        {{ notif_type|upper }}
+    </span>
+    {% endif %}
+    
+    <h2 style="color: #2c3e50; margin: 10px 0 20px;">{{ title or 'Уведомление' }}</h2>
+    
+    <p>{{ message }}</p>
+    
+    {% if link %}
+    <p style="text-align: center; margin-top: 25px;">
+        <a href="{{ link }}" class="button">Перейти в систему →</a>
+    </p>
+    {% endif %}
+{% endblock %}

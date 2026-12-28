@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Табель часов · {{ sheet.label }}{% endblock %}
+{% block content %}
+{% set tab = 'month' %}{% include 'hours/_head.html' %}
+<form method="get" class="d-flex flex-wrap gap-2 align-items-center mb-3">
+  <div class="btn-group btn-group-sm" role="group" aria-label="Месяц">
+    <a class="btn btn-outline-secondary" href="{{ url_for('hours.month', ym=prev_ym, teacher_id=picked) }}" aria-label="Предыдущий месяц"><i class="bi bi-chevron-left"></i></a>
+    <span class="btn btn-outline-secondary disabled text-dark fw-semibold" style="min-width:150px">{{ sheet.label }}</span>
+    {% if not is_future %}<a class="btn btn-outline-secondary" href="{{ url_for('hours.month', ym=next_ym, teacher_id=picked) }}" aria-label="Следующий месяц"><i class="bi bi-chevron-right"></i></a>{% endif %}
+  </div>
+  <input type="hidden" name="ym" value="{{ sheet.ym }}">
+  {% if teachers %}
+  <select name="teacher_id" class="form-select form-select-sm" style="max-width:280px" onchange="this.form.submit()" aria-label="{{ term.teacher }}">
+    <option value="">Все {{ term.teachers|lower }}</option>
+    {% for t in teachers %}<option value="{{ t.id }}" {{ 'selected' if picked == t.id }}>{{ t.name }}</option>{% endfor %}
+  </select>
+  {% endif %}
+  <a class="btn btn-sm btn-outline-success ms-auto" href="{{ url_for('hours.month', ym=sheet.ym, teacher_id=picked, export='xlsx') }}"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+</form>
+{% if sheet.teachers %}
+<div class="hr-wrap"><div class="hr-scroll">
+<table class="hr">
+  <thead><tr>
+    <th class="sticky">Группа · дисциплина</th>
+    {% for i in range(sheet.days) %}{% set d = sheet.from + timedelta_days(i) %}
+    <th class="d {{ 'we' if d.weekday() >= 5 }}">{{ i + 1 }}</th>{% endfor %}
+    <th class="num">Итого, ч</th>
+  </tr></thead>
+  <tbody>
+  {% for t in sheet.teachers %}
+    <tr class="t"><th class="sticky" colspan="1">{{ t.name }}</th><th colspan="{{ sheet.days }}"></th><th class="num">{{ t.total }}</th></tr>
+    {% for r in t.rows %}
+    <tr>
+      <td class="sticky">{{ r.group }} <span class="sub">· {{ r.subject }}</span></td>
+      {% for h in r.days %}{% set d = sheet.from + timedelta_days(loop.index0) %}
+      <td class="d {{ 'we' if d.weekday() >= 5 }}">{{ h or '' }}</td>{% endfor %}
+      <td class="num fw-semibold">{{ r.total }}</td>
+    </tr>
+    {% endfor %}
+  {% endfor %}
+  </tbody>
+  <tfoot><tr class="t"><th class="sticky">Всего</th><th colspan="{{ sheet.days }}"></th><th class="num">{{ sheet.total }}</th></tr></tfoot>
+</table>
+</div></div>
+{% else %}
+<div class="hr-wrap p-4 text-center text-muted">За {{ sheet.label }} проведённых занятий в журнале нет.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+{% block title %}{{ term.departments }} • Администратор{% endblock %}
+{% block content %}
+{# 3.7.52: по факультетам, поиск, правка в окне, дубли и объединение, удаление формой POST #}
+<style>
+.dp,.dp-dlg{--ln:#e6eaf0;--mut:#64748b;--ink:#0f172a;color:#1e293b}
+.dp-head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+.dp-head h1{font-size:1.6rem;font-weight:700;margin:0}
+.dp-head p{margin:3px 0 0;color:var(--mut);font-size:.88rem}
+.dp-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dp-bar input,.dp-bar select{border:1px solid var(--ln);border-radius:9px;padding:6px 10px;font-size:.85rem;background:#fff}
+.dp-bar input{min-width:220px}
+.dp-dup{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:12px;padding:10px 14px;font-size:.85rem;margin-bottom:14px}
+.dp-dup ul{margin:4px 0 0;padding-left:18px}
+.dp-fac{margin:18px 0 6px;display:flex;align-items:baseline;gap:8px}
+.dp-fac h2{font-size:1rem;font-weight:700;margin:0;color:var(--ink)}
+.dp-fac span{font-size:.8rem;color:var(--mut)}
+.dp-card{background:#fff;border:1px solid var(--ln);border-radius:14px;overflow:hidden}
+.dp-row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,.9fr) 130px auto;gap:14px;align-items:center;padding:11px 16px;border-top:1px solid #f1f5f9}
+.dp-row:first-child{border-top:0}
+.dp-row:hover{background:#fafbfd}
+.dp-row.dup{background:#fffdf5}
+.dp-name b{font-weight:600;color:var(--ink);font-size:.92rem}
+.dp-name small{display:block;color:var(--mut);font-size:.76rem;margin-top:1px}
+.dp-tag{display:inline-block;font-size:.68rem;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;background:#fef3c7;color:#92400e;vertical-align:1px}
+.dp-head-p{font-size:.84rem;min-width:0;overflow-wrap:anywhere}
+.dp-head-p.none{color:#94a3b8}
+.dp-head-p button{border:0;background:none;color:#1a56db;padding:0;font-size:.82rem;cursor:pointer}
+.dp-ct{font-size:.76rem;color:var(--mut);line-height:1.45;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dp-num{display:flex;gap:12px;font-size:.78rem;color:var(--mut)}
+.dp-num b{display:block;font-size:.98rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.dp-num .z b{color:#cbd5e1}
+.dp-act{display:flex;gap:6px;justify-content:flex-end}
+.dp-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border:1px solid var(--ln);background:#fff;color:#334155;border-radius:8px;font-size:.78rem;font-weight:600;cursor:pointer;white-space:nowrap;text-decoration:none}
+.dp-btn:hover{background:#f8fafc;color:var(--ink)}
+.dp-btn.pri{background:#1a56db;border-color:#1a56db;color:#fff}.dp-btn.pri:hover{background:#1446b5;color:#fff}
+.dp-btn.warn{color:#92400e;border-color:#fde68a;background:#fffbeb}
+.dp-btn.del{color:#be123c;border-color:#fecdd3}.dp-btn.del:hover{background:#fff1f2}
+.dp-btn[disabled]{opacity:.45;cursor:not-allowed}
+.dp-btn:focus-visible,.dp-bar input:focus-visible,.dp-bar select:focus-visible{outline:2px solid #1a56db;outline-offset:2px}
+.dp-empty{padding:30px;text-align:center;color:var(--mut)}
+.dp-dlg{border:0;border-radius:14px;padding:0;width:min(620px,calc(100% - 24px));box-shadow:0 20px 50px rgba(15,23,42,.25)}
+.dp-dlg::backdrop{background:rgba(15,23,42,.45)}
+.dp-dlg form{padding:20px 22px}
+.dp-dlg h3{font-size:1.1rem;font-weight:700;margin:0 0 4px}
+.dp-dlg .sub{font-size:.83rem;color:var(--mut);margin:0 0 12px}
+.dp-dlg label{font-size:.78rem;font-weight:600;color:#334155;display:block;margin:10px 0 3px}
+.dp-dlg *{box-sizing:border-box}
+#dpEditHint{font-size:.8rem;color:#b45309}
+.dp-dlg input,.dp-dlg select{width:100%;padding:7px 10px;border:1px solid var(--ln);border-radius:9px;font-size:.88rem;background:#fff}
+.dp-g2{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+.dp-g3{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:10px}
+.dp-ppl{margin-top:12px;font-size:.8rem;color:#475569;background:#f8fafc;border-radius:10px;padding:8px 12px;max-height:120px;overflow:auto}
+.dp-ppl b{color:#334155}
+.dp-dlg .row2{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:18px;flex-wrap:wrap}
+.dp-dlg .warnb{background:#fffbeb;color:#92400e;border-radius:9px;padding:8px 11px;font-size:.8rem;margin-top:10px}
+.dp-cnt{font-size:.72rem;color:#94a3b8;float:right;font-weight:400}
+@media (max-width:980px){
+  .dp-row{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}
+  .dp-row>.dp-head-p,.dp-row>.dp-ct{grid-column:1}
+  .dp-num{grid-column:2;grid-row:1}
+  .dp-act{grid-column:1/-1;justify-content:flex-start}
+  .dp-g2,.dp-g3{grid-template-columns:1fr}
+}
+</style>
+
+<div class="dp">
+  <div class="dp-head">
+    <div>
+      <h1>{{ term.departments }}</h1>
+      <p>Всего {{ departments|length }} · {{ term.teachers|lower }} в них: {{ total_teachers }}{% if no_head %} · без заведующего: {{ no_head }}{% endif %}</p>
+    </div>
+    <div class="dp-bar">
+      <input type="search" id="dpQ" placeholder="Название или сокращение" aria-label="Поиск по названию">
+      <form method="GET"><select name="faculty_id" aria-label="{{ term.faculty }}" onchange="this.form.submit()">
+        <option value="">Все {{ term.faculties|lower }}</option>
+        {% for f in faculties %}<option value="{{ f.id }}" {{ 'selected' if selected_faculty == f.id }}>{{ f.name }}</option>{% endfor %}
+      </select></form>
+      <button type="button" class="dp-btn pri" id="dpAdd"><i class="bi bi-plus-lg" aria-hidden="true"></i>Добавить</button>
+    </div>
+  </div>
+
+  {% if dups %}
+  <div class="dp-dup" role="note"><b>Похоже на дубли</b> — одинаковые названия внутри одного {{ 'факультета' if institution_type == 'vuz' else 'отделения' }}. Объедините их: {{ term.teachers|lower }}, предметы и нагрузка перейдут в одну.
+    <ul>{% for g in dups %}<li>«{{ g[0].name }}» — {{ g|length }} шт. ({{ g[0].faculty.name if g[0].faculty else '—' }})</li>{% endfor %}</ul></div>
+  {% endif %}
+
+  {% for fobj, items in sections %}
+  <section class="dp-sec">
+    <div class="dp-fac"><h2>{{ fobj.name if fobj else ('Без факультета' if institution_type == 'vuz' else 'Без отделения') }}</h2><span>{{ items|length }}</span></div>
+    <div class="dp-card">
+    {% for dept in items %}
+    {% set nt = n_teach.get(dept.id, 0) %}{% set ns = n_subj.get(dept.id, 0) %}
+    <div class="dp-row {{ 'dup' if dept.id in dup_ids }}" data-id="{{ dept.id }}" data-q="{{ (dept.name ~ ' ' ~ (dept.short_name or ''))|lower }}">
+      <div class="dp-name"><b>{{ dept.name }}</b>{% if dept.id in dup_ids %}<span class="dp-tag">дубль?</span>{% endif %}
+        <small>{{ dept.short_name or 'без сокращения' }}</small></div>
+      <div class="dp-head-p {{ 'none' if not dept.head }}">{% if dept.head %}<i class="bi bi-person-check me-1 text-success" aria-hidden="true"></i><span title="{{ term.dept_head }}">{{ dept.head.name }}</span>
+        {% else %}не назначен · <button type="button" data-edit="{{ dept.id }}" data-focus="head" aria-label="Назначить: {{ term.dept_head|lower }}, {{ dept.name }}">назначить</button>{% endif %}</div>
+      <div class="dp-ct">{% if dept.room %}<div><i class="bi bi-door-open me-1" aria-hidden="true"></i>{{ dept.room }}</div>{% endif %}
+        {% if dept.phone %}<div><i class="bi bi-telephone me-1" aria-hidden="true"></i>{{ dept.phone }}</div>{% endif %}
+        {% if dept.email %}<div title="{{ dept.email }}"><i class="bi bi-envelope me-1" aria-hidden="true"></i>{{ dept.email }}</div>{% endif %}
+        {% if not dept.room and not dept.phone and not dept.email %}<span style="color:#cbd5e1">контактов нет</span>{% endif %}</div>
+      <div class="dp-num"><div class="{{ 'z' if not nt }}"><b>{{ nt }}</b>преп.</div><div class="{{ 'z' if not ns }}"><b>{{ ns }}</b>предм.</div></div>
+      <div class="dp-act">
+        <button type="button" class="dp-btn" data-edit="{{ dept.id }}"><i class="bi bi-pencil" aria-hidden="true"></i>Изменить</button>
+        {% if items|length > 1 %}<button type="button" class="dp-btn {{ 'warn' if dept.id in dup_ids }}" data-merge="{{ dept.id }}" title="Перенести всё в другую {{ term.department|lower }} и убрать эту"><i class="bi bi-intersect" aria-hidden="true"></i>Объединить</button>{% endif %}
+        <form method="POST" action="{{ url_for_structure('department_delete', id=dept.id) }}" onsubmit="return confirm('Удалить {{ term.department|lower }} «{{ dept.name|e }}»?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path }}">
+          <button class="dp-btn del" {% if nt or ns %}disabled title="Есть {{ term.teachers|lower }} или предметы — объедините с другой"{% else %}title="Удалить"{% endif %} aria-label="Удалить «{{ dept.name }}»"><i class="bi bi-trash" aria-hidden="true"></i></button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+    </div>
+  </section>
+  {% else %}
+  <div class="dp-card dp-empty">{{ term.departments }} не найдены. <button type="button" class="dp-btn pri ms-2" onclick="document.getElementById('dpAdd').click()">Добавить</button></div>
+  {% endfor %}
+</div>
+
+<dialog class="dp-dlg" id="dpEdit" aria-labelledby="dpEditT">
+  <form method="POST" id="dpEditF">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path }}">
+    <h3 id="dpEditT">{{ term.department }}</h3>
+    <p class="sub" id="dpEditS"></p>
+    <div class="dp-g2">
+      <div><label for="fName">Название <span class="dp-cnt" id="fNameC"></span></label><input id="fName" name="name" maxlength="100" required></div>
+      <div><label for="fShort">Сокращение</label><input id="fShort" name="short_name" maxlength="20" placeholder="ЭиУТ"></div>
+    </div>
+    <label for="fFac">{{ term.faculty }}</label>
+    <select id="fFac" name="faculty_id" required><option value="">—</option>{% for f in faculties %}<option value="{{ f.id }}">{{ f.name }}</option>{% endfor %}</select>
+    <label for="fHead">{{ term.dept_head }}</label>
+    <select id="fHead" name="head_id"></select>
+    <div class="dp-g3">
+      <div><label for="fRoom">Кабинет</label><input id="fRoom" name="room" maxlength="20" placeholder="301"></div>
+      <div><label for="fPhone">Телефон</label><input id="fPhone" name="phone" maxlength="20"></div>
+      <div><label for="fEmail">Email</label><input id="fEmail" name="email" type="email" maxlength="100"></div>
+    </div>
+    <div class="dp-ppl" id="dpPpl" hidden></div>
+    <div class="row2">
+      <span id="dpEditHint"></span>
+      <div class="d-flex gap-2"><button type="button" class="dp-btn" data-close>Отмена</button><button class="dp-btn pri">Сохранить</button></div>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dp-dlg" id="dpMerge" aria-labelledby="dpMergeT">
+  <form method="POST" id="dpMergeF">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path }}">
+    <h3 id="dpMergeT">Объединить</h3>
+    <p class="sub" id="dpMergeS"></p>
+    <label for="mTarget">Куда перенести</label>
+    <select id="mTarget" name="target_id" required></select>
+    <div class="warnb">Всё, что ссылается на эту {{ term.department|lower }} — {{ term.teachers|lower }}, предметы, нагрузка, РПД, — перейдёт в выбранную; заведующий и контакты — если у выбранной их нет. Эта {{ term.department|lower }} будет удалена. Отменить нельзя.</div>
+    <div class="row2"><span></span>
+      <div class="d-flex gap-2"><button type="button" class="dp-btn" data-close>Отмена</button><button class="dp-btn warn" id="mOk" disabled>Объединить</button></div>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(function () {
+  var D = {{ page_data|tojson }};
+  var byId = {}; D.depts.forEach(function (d) { byId[d.id] = d; });
+  var W = {{ {'dep': term.department|lower, 'head': term.dept_head}|tojson }};
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+  function plural(n, a, b, c) { var m = n % 10, h = n % 100; return n + ' ' + (m === 1 && h !== 11 ? a : (m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c)); }
+
+  var q = document.getElementById('dpQ');
+  q.addEventListener('input', function () {
+    var v = q.value.trim().toLowerCase();
+    document.querySelectorAll('.dp-sec').forEach(function (sec) {
+      var any = false;
+      sec.querySelectorAll('.dp-row').forEach(function (r) { var ok = !v || r.dataset.q.indexOf(v) >= 0; r.hidden = !ok; any = any || ok; });
+      sec.hidden = !any;
+    });
+  });
+
+  var dlg = document.getElementById('dpEdit'), f = document.getElementById('dpEditF');
+  var fName = document.getElementById('fName'), fNameC = document.getElementById('fNameC');
+  function cnt() { fNameC.textContent = fName.value.length + ' / 100'; }
+  fName.addEventListener('input', cnt);
+  function heads(d) {
+    var sel = document.getElementById('fHead'), mine = [], rest = [];
+    D.teachers.forEach(function (t) { (d && t.dept === d.id ? mine : rest).push(t); });
+    var h = '<option value="">не назначен</option>';
+    if (mine.length) h += '<optgroup label="Работают здесь">' + mine.map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + '</option>'; }).join('') + '</optgroup>';
+    h += '<optgroup label="' + (mine.length ? 'Остальные' : 'Все') + '">' + rest.map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + '</option>'; }).join('') + '</optgroup>';
+    sel.innerHTML = h;
+    sel.value = d && d.head_id ? String(d.head_id) : '';
+    var ppl = document.getElementById('dpPpl');
+    ppl.hidden = !mine.length;
+    ppl.innerHTML = mine.length ? '<b>Работают здесь (' + mine.length + '):</b> ' + mine.map(function (t) { return esc(t.name); }).join(', ') : '';
+  }
+  function openEdit(id, focus) {
+    var d = id ? byId[id] : null;
+    f.action = d ? d.edit_url : D.create_url;
+    document.getElementById('dpEditT').textContent = d ? 'Изменить: ' + d.name : 'Добавить: ' + W.dep;
+    document.getElementById('dpEditS').textContent = d ? plural(d.n_teachers, 'преподаватель', 'преподавателя', 'преподавателей') + ', ' + plural(d.n_subjects, 'предмет', 'предмета', 'предметов') : 'Название и {{ term.faculty|lower }} обязательны, остальное можно заполнить позже.';
+    fName.value = d ? d.name : ''; document.getElementById('fShort').value = d ? d.short : '';
+    var fac = document.getElementById('fFac');
+    fac.value = d && d.faculty_id ? String(d.faculty_id) : '{{ selected_faculty or '' }}';
+    document.getElementById('fRoom').value = d ? d.room : ''; document.getElementById('fPhone').value = d ? d.phone : ''; document.getElementById('fEmail').value = d ? d.email : '';
+    heads(d); cnt();
+    document.getElementById('dpEditHint').textContent = d && d.n_teachers && !d.head_id ? W.head + ' не назначен — выберите из списка' : '';
+    dlg.showModal();
+    (focus === 'head' ? document.getElementById('fHead') : fName).focus();
+  }
+  document.querySelectorAll('[data-edit]').forEach(function (b) { b.addEventListener('click', function () { openEdit(+b.dataset.edit, b.dataset.focus); }); });
+  document.getElementById('dpAdd').addEventListener('click', function () { openEdit(0); });
+
+  var md = document.getElementById('dpMerge'), mt = document.getElementById('mTarget'), mok = document.getElementById('mOk');
+  document.querySelectorAll('[data-merge]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var d = byId[+b.dataset.merge];
+      document.getElementById('dpMergeF').action = d.merge_url;
+      document.getElementById('dpMergeT').textContent = 'Объединить «' + d.name + '»';
+      document.getElementById('dpMergeS').textContent = 'Здесь ' + plural(d.n_teachers, 'преподаватель', 'преподавателя', 'преподавателей') + ' и ' + plural(d.n_subjects, 'предмет', 'предмета', 'предметов') + '.';
+      var same = D.depts.filter(function (x) { return x.id !== d.id && x.faculty_id === d.faculty_id; });
+      var norm = function (s) { return s.toLowerCase().replace(/ё/g, 'е').replace(/^кафедра\s+/, '').replace(/\s+/g, ' ').trim(); };
+      same.sort(function (a, c) { return (norm(c.name) === norm(d.name)) - (norm(a.name) === norm(d.name)) || c.n_teachers - a.n_teachers; });
+      mt.innerHTML = '<option value="">— выберите —</option>' + same.map(function (x) {
+        return '<option value="' + x.id + '">' + esc(x.name) + (x.short ? ' (' + esc(x.short) + ')' : '') + ' — ' + x.n_teachers + ' преп.</option>'; }).join('');
+      if (same.length && norm(same[0].name) === norm(d.name)) mt.value = String(same[0].id);
+      mok.disabled = !mt.value;
+      md.showModal(); mt.focus();
+    });
+  });
+  mt.addEventListener('change', function () { mok.disabled = !mt.value; });
+  document.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', function () { b.closest('dialog').close(); }); });
+})();
+</script>
+{% endblock %}

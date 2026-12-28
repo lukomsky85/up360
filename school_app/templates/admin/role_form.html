@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Права роли' if role else 'Новая роль' }} • Администратор{% endblock %}
+{% block extra_css %}
+<style>
+.rf{max-width:980px;margin:0 auto;--ln:var(--line,#e2e8f0);--mut:var(--ink-muted,#64748b)}
+.rf-card{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:18px 20px;margin-bottom:14px}
+.rf h2{font-size:1rem;font-weight:700;margin:0 0 4px}
+.rf .sub{font-size:.84rem;color:var(--mut);margin:0 0 12px}
+.rf-g{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px}
+@media (max-width:700px){.rf-g{grid-template-columns:1fr}}
+.rf-t{width:100%;border-collapse:collapse;min-width:620px}
+.rf-t th,.rf-t td{padding:7px 10px;border-bottom:1px solid #f1f5f9;font-size:.88rem;text-align:center}
+.rf-t thead th{font-size:.76rem;font-weight:600;color:var(--mut);border-bottom:1px solid var(--ln);white-space:nowrap}
+.rf-t th[scope=row]{text-align:left;font-weight:600;white-space:nowrap}
+.rf-t th:first-child{text-align:left}
+.rf-t .grp td{background:#f8fafc;text-align:left;font-size:.76rem;font-weight:700;color:var(--mut);padding:5px 10px}
+.rf-t .form-check-input{margin:0;cursor:pointer;width:1.1em;height:1.1em}
+.rf-t .all{font-size:.76rem;color:#2563eb;background:none;border:0;padding:0}
+.rf-wrap{overflow-x:auto}
+.rf-oth label{display:flex;gap:8px;align-items:center;font-size:.88rem;padding:4px 0}
+.rf-quick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+</style>
+{% endblock %}
+{% block content %}
+<div class="rf">
+  <div class="d-flex align-items-center gap-3 mb-3">
+    <a href="{{ url_for('admin.admin_roles') }}" class="btn btn-sm btn-outline-secondary" aria-label="К списку ролей"><i class="bi bi-arrow-left"></i></a>
+    <h1 class="h4 fw-bold mb-0">{% if role %}Роль «{{ role_title }}»{% else %}Новая роль{% endif %}</h1>
+  </div>
+  <form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="rf-card">
+      <div class="rf-g">
+        <div>
+          <label class="form-label fw-semibold small" for="rfName">Название роли</label>
+          {% if role and is_system_role %}
+          <input type="text" id="rfName" class="form-control" value="{{ role_title }}" disabled>
+          <div class="form-text">Встроенную роль нельзя переименовать</div>
+          {% else %}
+          <input type="text" id="rfName" name="name" class="form-control" value="{{ role_title if role else '' }}" required minlength="3" maxlength="50" placeholder="Например: Куратор">
+          {% endif %}
+        </div>
+        <div>
+          <label class="form-label fw-semibold small" for="rfDesc">Описание</label>
+          <input type="text" id="rfDesc" name="description" class="form-control" value="{{ role.description if role and role.description else '' }}" placeholder="{{ role_hint or 'Кто получает эту роль и зачем' }}">
+        </div>
+      </div>
+      <div class="form-check mt-3">
+        <input type="checkbox" name="is_default" class="form-check-input" id="isDefault" {{ 'checked' if role and role.is_default }}>
+        <label class="form-check-label small" for="isDefault">Выдавать новым пользователям по умолчанию</label>
+      </div>
+    </div>
+
+    {% if groups %}
+    <div class="rf-card">
+      <h2>Права</h2>
+      <p class="sub">Отметьте, что роль может делать в каждом разделе. Сейчас вход в разделы определяет сама роль пользователя, эти отметки — описание её прав.</p>
+      <div class="rf-quick">
+        <button type="button" class="btn btn-sm btn-light" data-fill="view">Только просмотр везде</button>
+        <button type="button" class="btn btn-sm btn-light" data-fill="all">Отметить всё</button>
+        <button type="button" class="btn btn-sm btn-light" data-fill="none">Снять всё</button>
+      </div>
+      <div class="rf-wrap">
+      <table class="rf-t">
+        <thead><tr><th>Раздел</th>{% for code, label in action_cols %}<th>{{ label }}</th>{% endfor %}<th></th></tr></thead>
+        <tbody>
+        {% for g in groups %}
+          <tr class="grp"><td colspan="{{ action_cols|length + 2 }}">{{ g.name }}</td></tr>
+          {% for row in g.rows %}
+          {% set acts = {} %}{% for a in row.actions %}{% set _ = acts.update({a.code: a.perm}) %}{% endfor %}
+          <tr data-row>
+            <th scope="row">{{ row.label }}</th>
+            {% for code, label in action_cols %}
+            <td>{% if code in acts %}<input type="checkbox" class="form-check-input" name="permissions" value="{{ acts[code].id }}" data-act="{{ code }}"
+                 aria-label="{{ row.label }}: {{ label|lower }}" {{ 'checked' if acts[code].id in selected_permissions }}>{% endif %}</td>
+            {% endfor %}
+            <td><button type="button" class="all" data-rowall>все</button></td>
+          </tr>
+          {% endfor %}
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% if other %}
+      <div class="rf-oth mt-3">
+        <div class="fw-semibold small mb-1">Дополнительные права</div>
+        {% for o in other %}
+        <label><input type="checkbox" class="form-check-input" name="permissions" value="{{ o.perm.id }}" {{ 'checked' if o.perm.id in selected_permissions }}>{{ o.label }} <span class="text-muted small">{{ o.cat }}</span></label>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="d-flex gap-2 mb-4">
+      <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Сохранить</button>
+      <a href="{{ url_for('admin.admin_roles') }}" class="btn btn-light px-4">Отмена</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.querySelectorAll('[data-rowall]').forEach(b => b.addEventListener('click', () => {
+  const cb = [...b.closest('tr').querySelectorAll('input[type=checkbox]')], on = cb.some(c => !c.checked);
+  cb.forEach(c => c.checked = on);
+}));
+document.querySelectorAll('[data-fill]').forEach(b => b.addEventListener('click', () => {
+  const m = b.dataset.fill;
+  document.querySelectorAll('.rf-t input[type=checkbox]').forEach(c => c.checked = m === 'all' || (m === 'view' && c.dataset.act === 'view'));
+}));
+</script>
+{% endblock %}

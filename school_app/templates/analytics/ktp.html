@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Выполнение КТП{% endblock %}
+{% block extra_css %}{% include 'analytics/_style.html' %}{% endblock %}
+{% block content %}
+<nav class="small mb-2 no-print"><a href="{{ url_for('analytics.index') }}" class="text-decoration-none">← Аналитика</a></nav>
+<div class="d-flex align-items-end justify-content-between flex-wrap gap-3 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Выполнение КТП</h1>
+    <p class="text-muted small mb-0">{{ semesters[semester] }} {{ year }} · проведено по журналу против часов КТП</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap no-print">
+    <div class="btn-group btn-group-sm an-tabs">
+      {% for code, label in semesters.items() %}
+      <a class="btn {{ 'btn-primary' if code == semester else 'btn-outline-secondary' }}" href="{{ url_for('analytics.ktp', semester=code) }}">{{ label }}</a>
+      {% endfor %}
+    </div>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('analytics.ktp', semester=semester, format='xlsx') }}"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+  </div>
+</div>
+
+{% if rows %}
+{% if teachers|length > 1 %}
+<h2 class="h5 fw-bold mb-2">По преподавателям</h2>
+<div class="an-card mb-4">
+  <div class="table-responsive">
+    <table class="table an-table align-middle">
+      <thead><tr><th>Преподаватель</th><th class="an-num">КТП</th><th class="an-num">Проведено</th><th class="an-num">Отставание</th></tr></thead>
+      <tbody>{% for t in teachers %}
+        <tr><td>{{ t.teacher }}</td><td class="an-num">{{ t.plans }}</td>
+          <td class="an-num"><div class="an-bar"><span class="track" aria-hidden="true"><span class="fill" style="width:{{ (t.done * 100 / t.total)|round|int if t.total else 0 }}%"></span></span><span>{{ t.done }} / {{ t.total }} ч</span></div></td>
+          <td class="an-num">{% if t.lag %}<span class="an-risk">{{ t.lag }} ч</span>{% else %}<span class="an-muted">—</span>{% endif %}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+<h2 class="h5 fw-bold mb-2">По КТП</h2>
+<div class="an-card">
+  <div class="table-responsive">
+    <table class="table an-table align-middle">
+      <thead><tr><th>Преподаватель</th><th>{{ term.group }}</th><th>Дисциплина</th><th>Статус</th><th class="an-num">Проведено</th><th class="an-num">Отставание</th></tr></thead>
+      <tbody>{% for r in rows %}{% set st = statuses.get(r.status, (r.status, 'secondary')) %}
+        <tr>
+          <td>{{ r.teacher }}</td><td class="fw-semibold">{{ r.group }}</td>
+          <td><a class="text-decoration-none" href="{{ url_for('ktp.edit', plan_id=r.plan.id) }}">{{ r.subject }}</a></td>
+          <td><span class="badge text-bg-{{ st[1] }}">{{ st[0] }}</span></td>
+          <td class="an-num"><div class="an-bar"><span class="track" aria-hidden="true"><span class="fill" style="width:{{ r.percent }}%"></span></span><span>{{ r.done }} / {{ r.total }} ч</span></div></td>
+          <td class="an-num">{% if r.lag %}<span class="an-risk">{{ r.lag }} ч</span>{% elif r.expected is none %}<span class="an-muted" title="В КТП не указаны даты по плану">нет дат</span>{% else %}<span class="an-muted">—</span>{% endif %}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+</div>
+<p class="small text-muted mt-2">Отставание считается по датам в КТП: сколько часов по плану должно быть проведено к сегодняшнему дню и сколько проведено занятий по темам КТП в журнале.</p>
+{% else %}
+<div class="an-card p-5 text-center text-muted"><i class="bi bi-calendar2-week fs-2 d-block mb-2"></i>КТП на этот семестр пока нет.</div>
+{% endif %}
+{% endblock %}

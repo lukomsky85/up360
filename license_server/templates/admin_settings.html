@@ -1,0 +1,436 @@
+{% extends 'base.html' %}
+{% block title %}Настройки сервера{% endblock %}
+{% block page_title %}Настройки сервера{% endblock %}
+
+{% block content %}
+
+{% if msg_ok %}
+<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;
+            padding:12px 16px;margin-bottom:20px;color:#166534;font-size:.875rem">
+  {{ msg_ok }}
+</div>
+{% endif %}
+{% if msg_err %}
+<div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:10px;
+            padding:12px 16px;margin-bottom:20px;color:#9f1239;font-size:.875rem">
+  {{ msg_err }}
+</div>
+{% endif %}
+
+<div class="row g-4">
+
+  <!-- ── Домены ── -->
+  <div class="col-lg-6">
+    <form method="POST">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="save">
+      <div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;
+                  box-shadow:0 1px 3px rgba(0,0,0,.05);overflow:hidden;margin-bottom:20px">
+        <div style="padding:14px 20px;border-bottom:1px solid #f1f5f9;font-weight:700;font-size:.9rem">
+          <i class="bi bi-globe me-2 text-primary"></i>Домены и адреса
+        </div>
+        <div style="padding:20px">
+
+          <div style="margin-bottom:16px">
+            <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;
+                          letter-spacing:.4px;color:#64748b;margin-bottom:5px">Базовый домен</label>
+            <input type="text" name="base_domain" value="{{ s.base_domain }}"
+                   class="form-control" style="border-radius:9px" placeholder="example.ru">
+            <div style="font-size:.72rem;color:#94a3b8;margin-top:3px">
+              Поддомены будут вида <code>school1.example.ru</code>
+            </div>
+          </div>
+
+          <div style="margin-bottom:16px">
+            <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;
+                          letter-spacing:.4px;color:#64748b;margin-bottom:5px">IP сервера</label>
+            <input type="text" name="server_ip" value="{{ s.server_ip }}"
+                   class="form-control" style="border-radius:9px" placeholder="192.0.2.10">
+          </div>
+
+          <div style="margin-bottom:4px">
+            <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;
+                          letter-spacing:.4px;color:#64748b;margin-bottom:5px">URL License Server</label>
+            <input type="text" name="license_server_url" value="{{ s.license_server_url }}"
+                   class="form-control" style="border-radius:9px"
+                   placeholder="http://192.0.2.10:5001">
+            <div style="font-size:.72rem;color:#94a3b8;margin-top:3px">
+              Вставляется в .env каждого нового инстанса
+            </div>
+          </div>
+
+        </div>
+        <div style="padding:14px 20px;border-top:1px solid #f1f5f9;background:#f8fafc">
+          <button type="submit" class="btn btn-primary btn-sm px-4" style="border-radius:8px">
+            <i class="bi bi-floppy me-1"></i>Сохранить
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <!-- ── SaaS деплой ── -->
+    <form method="POST">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="save">
+      <div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;
+                  box-shadow:0 1px 3px rgba(0,0,0,.05);overflow:hidden">
+        <div style="padding:14px 20px;border-bottom:1px solid #f1f5f9;font-weight:700;font-size:.9rem">
+          <i class="bi bi-rocket-takeoff me-2 text-primary"></i>SaaS — параметры деплоя
+        </div>
+        <div style="padding:20px">
+
+          <div style="margin-bottom:16px">
+            <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;
+                          letter-spacing:.4px;color:#64748b;margin-bottom:5px">Исходный код приложения</label>
+            <input type="text" name="app_source_dir" value="{{ s.app_source_dir }}"
+                   class="form-control" style="border-radius:9px;font-family:monospace"
+                   placeholder="/opt/school_app_src">
+            <div style="font-size:.72rem;color:#94a3b8;margin-top:3px">
+              Откуда копировать SchoolPlan при деплое
+            </div>
+          </div>
+
+          <div style="margin-bottom:16px">
+            <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;
+                          letter-spacing:.4px;color:#64748b;margin-bottom:5px">Директория инстансов</label>
+            <input type="text" name="deploy_root" value="{{ s.deploy_root }}"
+                   class="form-control" style="border-radius:9px;font-family:monospace"
+                   placeholder="/opt/schoolplan">
+          </div>
+
+          <div class="row g-2 mb-4">
+            <div class="col-4">
+              <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;
+                            letter-spacing:.4px;color:#64748b;margin-bottom:5px">Порт с</label>
+              <input type="number" name="deploy_port_start" value="{{ s.deploy_port_start }}"
+                     class="form-control" style="border-radius:9px">
+            </div>
+            <div class="col-4">
+              <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;
+                            letter-spacing:.4px;color:#64748b;margin-bottom:5px">Порт по</label>
+              <input type="number" name="deploy_port_end" value="{{ s.deploy_port_end }}"
+                     class="form-control" style="border-radius:9px">
+            </div>
+            <div class="col-4">
+              <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;
+                            letter-spacing:.4px;color:#64748b;margin-bottom:5px">Workers</label>
+              <input type="number" name="deploy_workers" value="{{ s.deploy_workers }}"
+                     class="form-control" style="border-radius:9px" min="1" max="8">
+            </div>
+          </div>
+
+          <!-- Статус файловой системы -->
+          <div style="background:#f7f9fb;border-radius:9px;padding:12px 14px;font-size:.78rem">
+            <div style="font-weight:700;color:#374151;margin-bottom:8px">Текущие пути</div>
+            <div style="color:#64748b;font-family:monospace;line-height:2">
+              Исходник: <span style="color:#0d1117">{{ s.app_source_dir }}</span><br>
+              Инстансы: <span style="color:#0d1117">{{ s.deploy_root }}</span><br>
+              Порты: <span style="color:#0d1117">{{ s.deploy_port_start }}–{{ s.deploy_port_end }}</span>
+            </div>
+          </div>
+
+        </div>
+        <div style="padding:14px 20px;border-top:1px solid #f1f5f9;background:#f8fafc">
+          <button type="submit" class="btn btn-primary btn-sm px-4" style="border-radius:8px">
+            <i class="bi bi-floppy me-1"></i>Сохранить
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- ── SMTP ── -->
+  <div class="col-lg-6">
+    <div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;
+                box-shadow:0 1px 3px rgba(0,0,0,.05);overflow:hidden">
+      <div style="padding:14px 20px;border-bottom:1px solid #f1f5f9;font-weight:700;font-size:.9rem">
+        <i class="bi bi-envelope me-2 text-primary"></i>SMTP — отправка писем
+      </div>
+      <div style="padding:20px">
+        <form method="POST" id="smtpForm">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="save">
+
+          <div class="row g-2 mb-3">
+            <div class="col-8">
+              <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;
+                            letter-spacing:.4px;color:#64748b;margin-bottom:5px">SMTP сервер</label>
+              <input type="text" name="smtp_server" id="smtp_server" value="{{ s.smtp_server }}"
+                     class="form-control" style="border-radius:9px" placeholder="smtp.yandex.ru">
+            </div>
+            <div class="col-4">
+              <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;
+                            letter-spacing:.4px;color:#64748b;margin-bottom:5px">Порт</label>
+              <input type="number" name="smtp_port" value="{{ s.smtp_port }}"
+                     class="form-control" style="border-radius:9px" placeholder="587">
+            </div>
+          </div>
+
+          <div style="margin-bottom:14px">
+            <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;
+                          letter-spacing:.4px;color:#64748b;margin-bottom:5px">Логин (email)</label>
+            <input type="email" name="smtp_user" id="smtp_user" value="{{ s.smtp_user }}"
+                   class="form-control" style="border-radius:9px" placeholder="noreply@example.ru">
+          </div>
+
+          <div style="margin-bottom:14px">
+            <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;
+                          letter-spacing:.4px;color:#64748b;margin-bottom:5px">Пароль</label>
+            <div style="position:relative">
+              <input type="password" name="smtp_pass" id="smtp_pass" value="{{ s.smtp_pass }}"
+                     class="form-control" style="border-radius:9px;padding-right:40px"
+                     placeholder="Пароль приложения">
+              <button type="button" onclick="togglePass()"
+                      style="position:absolute;right:10px;top:50%;transform:translateY(-50%);
+                             background:none;border:none;color:#94a3b8;cursor:pointer;font-size:.9rem">
+                <i class="bi bi-eye" id="passIcon"></i>
+              </button>
+            </div>
+            <div style="font-size:.72rem;color:#94a3b8;margin-top:3px">
+              Для Yandex — пароль приложения, не основной
+            </div>
+          </div>
+
+          <div class="row g-2 mb-4">
+            <div class="col-4">
+              <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;
+                            letter-spacing:.4px;color:#64748b;margin-bottom:5px">Email отправителя (общий)</label>
+              <input type="email" name="smtp_from" value="{{ s.smtp_from }}"
+                     class="form-control" style="border-radius:9px" placeholder="noreply@example.ru">
+            </div>
+            <div class="col-4">
+              <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;
+                            letter-spacing:.4px;color:#64748b;margin-bottom:5px">Email поддержки (ответы по тикетам)</label>
+              <input type="email" name="smtp_from_support" value="{{ s.smtp_from_support }}"
+                     class="form-control" style="border-radius:9px" placeholder="support@example.ru">
+            </div>
+            <div class="col-4">
+              <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;
+                            letter-spacing:.4px;color:#64748b;margin-bottom:5px">Имя отправителя</label>
+              <input type="text" name="smtp_from_name" value="{{ s.smtp_from_name }}"
+                     class="form-control" style="border-radius:9px" placeholder="Учебный План 360°">
+            </div>
+          </div>
+
+          <div style="border-top:1px solid #e2e8f0;padding-top:14px;margin-bottom:14px">
+            <div style="font-size:.78rem;font-weight:700;color:#334155;margin-bottom:8px">
+              Учётные данные для ящика поддержки (необязательно)
+            </div>
+            <div class="row g-2">
+              <div class="col-6">
+                <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;
+                              letter-spacing:.4px;color:#64748b;margin-bottom:5px">Логин (email)</label>
+                <input type="email" name="smtp_user_support" value="{{ s.smtp_user_support }}"
+                       class="form-control" style="border-radius:9px" placeholder="support@example.ru">
+              </div>
+              <div class="col-6">
+                <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;
+                              letter-spacing:.4px;color:#64748b;margin-bottom:5px">Пароль</label>
+                <input type="password" name="smtp_pass_support" value="{{ s.smtp_pass_support }}"
+                       class="form-control" style="border-radius:9px" placeholder="Пароль приложения">
+              </div>
+            </div>
+            <div style="font-size:.72rem;color:#94a3b8;margin-top:5px">
+              Используется для писем-ответов поддержки (категория «Email поддержки» выше). Если оставить пустым — письма поддержки отправляются через основной SMTP-аккаунт.
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-sm px-4 me-2" style="border-radius:8px">
+            <i class="bi bi-floppy me-1"></i>Сохранить
+          </button>
+        </form>
+
+          <!-- Email оператора -->
+          <form method="POST" style="margin-top:20px">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="save_operator">
+            <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;
+                          letter-spacing:.5px;color:#64748b;margin-bottom:5px">
+              Email оператора (уведомления о новых обращениях в поддержку)
+            </label>
+            <div style="display:flex;gap:10px;margin-top:6px">
+              <input type="email" name="operator_email"
+                     value="{{ s.operator_email or '' }}"
+                     class="form-control" style="border-radius:9px"
+                     placeholder="admin@example.ru">
+              <button type="submit" class="btn btn-primary btn-sm"
+                      style="white-space:nowrap;border-radius:9px;padding:8px 16px">
+                Сохранить
+              </button>
+            </div>
+          </form>
+
+        <!-- Тест SMTP -->
+        <div style="border-top:1px solid #f1f5f9;margin-top:20px;padding-top:16px">
+          <div style="font-size:.78rem;font-weight:700;color:#374151;margin-bottom:10px">
+            Тест отправки
+          </div>
+          <form method="POST">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="test_smtp">
+            <input type="hidden" name="smtp_server" id="t_server">
+            <input type="hidden" name="smtp_port"   id="t_port">
+            <input type="hidden" name="smtp_user"   id="t_user">
+            <input type="hidden" name="smtp_pass"   id="t_pass">
+            <div style="display:flex;gap:8px">
+              <input type="email" name="smtp_test_to" placeholder="Куда отправить тест"
+                     class="form-control form-control-sm" style="border-radius:8px">
+              <button type="submit"
+                      onclick="copySmtpFields()"
+                      class="btn btn-sm btn-outline-primary" style="border-radius:8px;white-space:nowrap">
+                <i class="bi bi-send me-1"></i>Отправить
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Подсказки провайдеров -->
+        <div style="margin-top:16px;border-top:1px solid #f1f5f9;padding-top:14px">
+          <div style="font-size:.72rem;font-weight:700;color:#64748b;text-transform:uppercase;
+                      letter-spacing:.4px;margin-bottom:8px">Популярные SMTP</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            {% for name, host, port in [
+              ('Yandex', 'smtp.yandex.ru', '587'),
+              ('Gmail',  'smtp.gmail.com',  '587'),
+              ('Mail.ru','smtp.mail.ru',    '465'),
+              ('Outlook','smtp.office365.com','587'),
+            ] %}
+            <button type="button" onclick="fillSmtp('{{ host }}','{{ port }}')"
+                    style="padding:3px 10px;border:1px solid #e8ecf0;border-radius:6px;
+                           background:#f8fafc;font-size:.72rem;cursor:pointer;color:#374151">
+              {{ name }}
+            </button>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+function fillSmtp(host, port) {
+  document.getElementById('smtp_server').value = host;
+  document.querySelector('[name=smtp_port]').value = port;
+}
+function togglePass() {
+  var inp = document.getElementById('smtp_pass');
+  var ico = document.getElementById('passIcon');
+  if (inp.type === 'password') {
+    inp.type = 'text'; ico.className = 'bi bi-eye-slash';
+  } else {
+    inp.type = 'password'; ico.className = 'bi bi-eye';
+  }
+}
+function copySmtpFields() {
+  document.getElementById('t_server').value = document.getElementById('smtp_server').value;
+  document.getElementById('t_port').value   = document.querySelector('[name=smtp_port]').value;
+  document.getElementById('t_user').value   = document.getElementById('smtp_user').value;
+  document.getElementById('t_pass').value   = document.getElementById('smtp_pass').value;
+}
+</script>
+
+<!-- ══ Внешние хранилища бэкапов ══════════════════════════════════════════ -->
+<div style="margin-top:24px">
+  <div style="font-size:.72rem;font-weight:700;color:#64748b;text-transform:uppercase;
+              letter-spacing:.5px;margin-bottom:12px">
+    <i class="bi bi-cloud-upload me-1"></i>Внешние хранилища бэкапов
+  </div>
+  <form method="POST">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="save_backup_destinations">
+
+    <!-- SFTP -->
+    <div style="background:#f8fafc;border-radius:10px;padding:16px;margin-bottom:12px;border:1px solid #e8ecf0">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <span style="font-weight:600;font-size:.875rem">SFTP</span>
+        <div class="form-check form-switch mb-0">
+          <input class="form-check-input" type="checkbox" name="backup_sftp_enabled"
+                 value="true" {{ 'checked' if s.backup_sftp_enabled == 'true' }}>
+          <label class="form-check-label small">Включить</label>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 80px;gap:8px;margin-bottom:8px">
+        <input type="text" name="backup_sftp_host" class="form-control form-control-sm"
+               style="border-radius:8px" placeholder="Хост"
+               value="{{ s.backup_sftp_host or '' }}">
+        <input type="number" name="backup_sftp_port" class="form-control form-control-sm"
+               style="border-radius:8px" placeholder="22"
+               value="{{ s.backup_sftp_port or '22' }}">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <input type="text" name="backup_sftp_user" class="form-control form-control-sm"
+               style="border-radius:8px" placeholder="Пользователь"
+               value="{{ s.backup_sftp_user or '' }}">
+        <input type="password" name="backup_sftp_password" class="form-control form-control-sm"
+               style="border-radius:8px" placeholder="Пароль"
+               value="{{ s.backup_sftp_password or '' }}">
+      </div>
+      <input type="text" name="backup_sftp_path" class="form-control form-control-sm"
+             style="border-radius:8px" placeholder="Путь на сервере (/backups/)"
+             value="{{ s.backup_sftp_path or '/backups/' }}">
+    </div>
+
+    <!-- Яндекс.Диск -->
+    <div style="background:#f8fafc;border-radius:10px;padding:16px;margin-bottom:12px;border:1px solid #e8ecf0">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <span style="font-weight:600;font-size:.875rem">Яндекс.Диск</span>
+        <div class="form-check form-switch mb-0">
+          <input class="form-check-input" type="checkbox" name="backup_yadisk_enabled"
+                 value="true" {{ 'checked' if s.backup_yadisk_enabled == 'true' }}>
+          <label class="form-check-label small">Включить</label>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <input type="text" name="backup_yadisk_user" class="form-control form-control-sm"
+               style="border-radius:8px" placeholder="Логин (без @yandex.ru)"
+               value="{{ s.backup_yadisk_user or '' }}">
+        <input type="password" name="backup_yadisk_password" class="form-control form-control-sm"
+               style="border-radius:8px" placeholder="Пароль приложения"
+               value="{{ s.backup_yadisk_password or '' }}">
+      </div>
+      <input type="text" name="backup_yadisk_path" class="form-control form-control-sm"
+             style="border-radius:8px" placeholder="Путь (/Backups/)"
+             value="{{ s.backup_yadisk_path or '/Backups/' }}">
+      <div style="font-size:.72rem;color:#94a3b8;margin-top:6px">
+        Пароль приложения: <a href="https://id.yandex.ru/security/app-passwords"
+        target="_blank" style="color:#1a56db">id.yandex.ru</a>
+      </div>
+    </div>
+
+    <!-- Mail.ru Облако -->
+    <div style="background:#f8fafc;border-radius:10px;padding:16px;margin-bottom:12px;border:1px solid #e8ecf0">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <span style="font-weight:600;font-size:.875rem">Mail.ru Облако</span>
+        <div class="form-check form-switch mb-0">
+          <input class="form-check-input" type="checkbox" name="backup_mailcloud_enabled"
+                 value="true" {{ 'checked' if s.backup_mailcloud_enabled == 'true' }}>
+          <label class="form-check-label small">Включить</label>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <input type="email" name="backup_mailcloud_user" class="form-control form-control-sm"
+               style="border-radius:8px" placeholder="Email (user@mail.ru)"
+               value="{{ s.backup_mailcloud_user or '' }}">
+        <input type="password" name="backup_mailcloud_password" class="form-control form-control-sm"
+               style="border-radius:8px" placeholder="Пароль приложения"
+               value="{{ s.backup_mailcloud_password or '' }}">
+      </div>
+      <input type="text" name="backup_mailcloud_path" class="form-control form-control-sm"
+             style="border-radius:8px" placeholder="Путь (/Backups/)"
+             value="{{ s.backup_mailcloud_path or '/Backups/' }}">
+      <div style="font-size:.72rem;color:#94a3b8;margin-top:6px">
+        Пароль приложения:
+        <a href="https://account.mail.ru/user/2-step-auth/app-passwords"
+           target="_blank" style="color:#1a56db">account.mail.ru</a>
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-sm" style="border-radius:8px">
+      <i class="bi bi-floppy me-1"></i>Сохранить настройки бэкапов
+    </button>
+  </form>
+</div>
+
+{% endblock %}

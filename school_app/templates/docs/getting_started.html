@@ -1,0 +1,28 @@
+{% extends 'docs/base_docs.html' %}
+{% block title %}Быстрый старт{% endblock %}
+
+{% block sidebar %}
+<div class="docs-nav-section mb-4">
+    <small class="text-muted text-uppercase fw-bold px-3">Содержание</small>
+    {% for section in sections %}
+    <a href="#{{ section.id }}" class="docs-nav-link">{{ section.title }}</a>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block content %}
+<h1><i class="fas fa-rocket me-2 text-primary"></i>Быстрый старт</h1>
+<p class="lead text-muted">Начните работу с системой за 15 минут</p>
+
+{% for section in sections %}
+<section id="{{ section.id }}">
+    <h2>{{ section.title }}</h2>
+    <div>{{ section.content|safe }}</div>
+</section>
+{% endfor %}
+
+<div class="mt-5 p-4 bg-primary bg-opacity-10 rounded-3">
+    <h4><i class="fas fa-headset me-2"></i>Нужна помощь?</h4>
+    <p class="mb-0">Обратитесь в техническую поддержку: <a href="mailto:support@school.ru">support@school.ru</a></p>
+</div>
+{% endblock %}

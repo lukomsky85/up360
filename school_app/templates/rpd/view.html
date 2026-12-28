@@ -1,0 +1,257 @@
+{% extends 'base.html' %}
+{% block title %}{{ r.title }} • РПД{% endblock %}
+{% block content %}
+<style>
+.rv{--line:#e2e8f0;--soft:#f1f5f9;--muted:#64748b;color:#1e293b;max-width:1180px}
+.rv-top{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:6px}
+.rv-top h1{margin:0;font-size:1.45rem;font-weight:700}
+.rv-top .code{color:#475569;font-weight:500;margin-right:6px}
+.rv-req{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.86rem;color:var(--muted);margin:4px 0 14px}
+.rv-req b{color:#1e293b;font-weight:600}
+.rv-flow{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.rv-steps{display:flex;gap:0;align-items:center;flex-wrap:wrap;margin-right:auto}
+.rv-steps span{font-size:.8rem;color:#94a3b8;padding:3px 0}
+.rv-steps span.on{color:#0f172a;font-weight:700}
+.rv-steps span.done{color:#16a34a}
+.rv-steps i{color:#cbd5e1;margin:0 6px;font-size:.7rem}
+.rv-sec{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:14px}
+.rv-sec>h2{font-size:1rem;font-weight:700;margin:0;padding:12px 16px;border-bottom:1px solid var(--soft);display:flex;align-items:center;gap:8px}
+.rv-sec>h2 a{margin-left:auto;font-size:.82rem;font-weight:500}
+.rv-body{padding:12px 16px}
+.rv-body h3{font-size:.9rem;font-weight:700;margin:12px 0 4px;color:#334155}
+.rv-body h3:first-child{margin-top:0}
+.rv-text{white-space:pre-line;font-size:.92rem;line-height:1.55;max-width:80ch}
+.rv-t{width:100%;border-collapse:collapse;font-size:.84rem}
+.rv-t th,.rv-t td{border-bottom:1px solid var(--soft);padding:5px 8px;vertical-align:top}
+.rv-t th{font-size:.74rem;color:#475569;font-weight:600;background:#f8fafc;text-align:left}
+.rv-t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rv-t tr.part td{background:#f6f8fb;font-weight:600}
+.rv-t tr.tot td{font-weight:700;border-top:2px solid var(--line)}
+.rv-t .note{display:block;color:var(--muted);font-size:.78rem;white-space:pre-line}
+.rv-bad{background:#fff7ed}
+.rv-ok{color:#16a34a}.rv-no{color:#c2410c;font-weight:600}
+.rv-list{margin:0;padding-left:1.3rem;font-size:.9rem}
+.rv-list li{margin-bottom:4px}
+.rv-empty{color:var(--muted);font-size:.88rem}
+.rv-log{list-style:none;padding:0;margin:0;font-size:.84rem}
+.rv-log li{padding:6px 0;border-bottom:1px solid var(--soft)}
+.rv-log li:last-child{border-bottom:0}
+.rv-log time{color:var(--muted);margin-right:8px;font-variant-numeric:tabular-nums}
+.rv-comp{font-size:.88rem}.rv-comp b{font-variant-numeric:tabular-nums}
+.rv-comp ul{margin:2px 0 8px;padding-left:1.4rem;color:#475569;font-size:.84rem}
+@media print{.no-print{display:none!important}.rv-sec{border:0}}
+</style>
+{% set stl = R.label(r.status) %}
+{% set ed = acc.can_edit(r) %}
+<div class="rv">
+  <div class="rv-top">
+    <a href="{{ url_for('rpd.index') }}" class="btn btn-sm btn-outline-secondary no-print" aria-label="К списку РПД"><i class="bi bi-arrow-left"></i></a>
+    <div class="flex-grow-1">
+      <h1>{% if r.code %}<span class="code">{{ r.code }}</span>{% endif %}{{ r.title }}</h1>
+    </div>
+    <span class="badge text-bg-{{ stl[1] }} fs-6">{{ stl[0] }}</span>
+    {% if r.archived %}<span class="badge text-bg-dark fs-6">Архив</span>{% endif %}
+  </div>
+  <div class="rv-req">
+    <span>{{ R.KIND.get(r.kind, 'Дисциплина') }}</span>
+    {% if r.plan %}<span>План: <a href="{{ url_for('methodist.plan_detail', id=r.plan.id) if acc.method else '#' }}"><b>{{ r.plan.title or r.plan.name }}</b></a></span>
+      {% if r.plan.study_form %}<span>Форма: <b>{{ r.plan.study_form }}</b></span>{% endif %}
+      {% if r.plan.start_year %}<span>Набор: <b>{{ r.plan.start_year }}</b></span>{% endif %}{% endif %}
+    <span>Учебный год: <b>{{ r.academic_year or '—' }}</b></span>
+    {% if r.department %}<span>Кафедра: <b>{{ r.department.name }}</b></span>{% endif %}
+    {% if r.plan_row and (r.plan_row.zet or r.plan_row.hours) %}<span>Трудоёмкость: <b>{{ R.fmt(r.plan_row.zet) }} з.е.{% if r.plan_row.hours %}, {{ R.fmt(r.plan_row.hours) }} ч{% endif %}</b></span>{% endif %}
+  </div>
+
+  {% if r.status == 'returned' and r.review_comment %}
+  <div class="alert alert-danger"><b>На доработку:</b> <span style="white-space:pre-line">{{ r.review_comment }}</span></div>
+  {% endif %}
+
+  <div class="rv-flow no-print">
+    <div class="rv-steps" aria-label="Маршрут РПД">
+      {% set order = R.FLOW %}
+      {% set cur = 'draft' if r.status == 'returned' else r.status %}
+      {% for s in order %}
+        <span class="{{ 'on' if s == cur else ('done' if order.index(s) < order.index(cur) else '') }}">{{ R.STATUS[s][0] }}</span>{% if not loop.last %}<i class="bi bi-chevron-right"></i>{% endif %}
+      {% endfor %}
+    </div>
+    {% if ed %}<a href="{{ url_for('rpd.edit', rid=r.id) }}" class="btn btn-sm btn-primary"><i class="bi bi-pencil me-1"></i>Редактировать</a>{% endif %}
+    {% for a in acc.actions(r) %}
+      {% if a[4] %}
+      <button type="button" class="btn btn-sm btn-{{ a[6] }}" data-bs-toggle="collapse" data-bs-target="#ret">{{ a[5] }}</button>
+      {% else %}
+      <form method="post" action="{{ url_for('rpd.status', rid=r.id) }}" class="d-inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ a[0] }}">
+        <button class="btn btn-sm btn-{{ a[6] }}"{% if a[0] == 'check' and bad %} onclick="return confirm('Часы РПД не совпадают с учебным планом. Всё равно отметить как проверенную?')"{% endif %}>{{ a[5] }}</button>
+      </form>
+      {% endif %}
+    {% endfor %}
+    <a href="{{ url_for('rpd.docx', rid=r.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-file-earmark-word me-1"></i>Word</a>
+    {% if acc.can_manage(r) %}
+    <div class="dropdown">
+      <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="dropdown" aria-label="Ещё"><i class="bi bi-three-dots"></i></button>
+      <div class="dropdown-menu dropdown-menu-end p-2" style="min-width:260px">
+        <form method="post" action="{{ url_for('rpd.copy', rid=r.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="dropdown-item"><i class="bi bi-files me-2"></i>Новая версия (копия в черновик)</button>
+          {% if not r.archived %}<label class="small text-muted px-3 d-flex gap-2"><input type="checkbox" name="archive_old" value="1" class="form-check-input" checked> эту — в архив</label>{% endif %}
+        </form>
+        <form method="post" action="{{ url_for('rpd.archive', rid=r.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="dropdown-item"><i class="bi bi-archive me-2"></i>{{ 'Вернуть из архива' if r.archived else 'В архив' }}</button>
+        </form>
+        <button class="dropdown-item" onclick="window.print()"><i class="bi bi-printer me-2"></i>Печать</button>
+      </div>
+    </div>
+    {% endif %}
+    {% if acc.role_in(r) == 'reader' %}<span class="small text-muted">Просмотр: дисциплина из вашей нагрузки</span>{% endif %}
+    {% for a in acc.actions(r) if a[4] %}
+    <form method="post" action="{{ url_for('rpd.status', rid=r.id) }}" class="collapse w-100" id="ret">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ a[0] }}">
+      <label for="cm" class="form-label small fw-semibold">Что доработать</label>
+      <textarea id="cm" name="comment" rows="3" class="form-control mb-2" required></textarea>
+      <button class="btn btn-sm btn-danger">Вернуть на доработку</button>
+    </form>
+    {% endfor %}
+  </div>
+
+  <section class="rv-sec">
+    <h2>Титул{% if ed %}<a href="{{ url_for('rpd.edit', rid=r.id, tab='texts') }}" class="no-print">Изменить</a>{% endif %}</h2>
+    <div class="rv-body">
+      <table class="rv-t"><tbody>
+        <tr><th style="width:240px">Составители</th><td>{{ r.authors or '—' }}</td></tr>
+        <tr><th>Заведующий кафедрой</th><td>{{ r.head_of_dep or '—' }}</td></tr>
+        {% if r.year_title %}<tr><th>Год на титуле</th><td>{{ r.year_title }}</td></tr>{% endif %}
+        {% if r.gos_name %}<tr><th>Стандарт</th><td>{{ r.gos_name }}</td></tr>{% endif %}
+        {% for k in ('protocol', 'm_protocol') if texts.get(k) %}<tr><th>{{ R.TEXT_LABEL[k] }}</th><td>{{ texts[k] }}</td></tr>{% endfor %}
+        {% if r.kind == 'practice' %}
+          {% for k, t in (('type', 'Тип практики'), ('method', 'Способ проведения'), ('report', 'Формы отчётности')) if practice.get(k) %}
+          <tr><th>{{ t }}</th><td>{{ practice[k] }}</td></tr>{% endfor %}
+        {% endif %}
+        {% if r.approved_at %}<tr><th>Утверждена</th><td>{{ r.approved_at.strftime('%d.%m.%Y') }}{% if r.approved_by %} — {{ r.approved_by.full_name or r.approved_by.username }}{% endif %}</td></tr>{% endif %}
+        {% if r.mmis_state is not none %}<tr><th>Состояние в ММИС</th><td>код {{ r.mmis_state }}</td></tr>{% endif %}
+      </tbody></table>
+    </div>
+  </section>
+
+  <section class="rv-sec">
+    <h2>Сверка часов с учебным планом
+      {% if check %}{% if bad %}<span class="rv-no small">есть расхождения</span>{% else %}<span class="rv-ok small"><i class="bi bi-check-circle"></i> совпадают</span>{% endif %}{% endif %}</h2>
+    <div class="rv-body">
+      {% if not r.plan_row %}<div class="rv-empty">РПД не привязана к строке учебного плана — сверить не с чем.</div>
+      {% elif not check %}<div class="rv-empty">Часов нет ни в плане, ни в РПД.</div>
+      {% else %}
+      <table class="rv-t" style="max-width:520px"><thead><tr><th>Семестр</th><th>Вид работы</th><th class="n">План</th><th class="n">РПД</th></tr></thead><tbody>
+        {% for s, k, p, h in check %}
+        <tr class="{{ 'rv-bad' if (p - h)|abs >= 0.5 }}"><td>{{ s }}</td><td>{{ R.KIND_TITLE[k] }}</td><td class="n">{{ R.fmt(p) or '0' }}</td><td class="n">{{ R.fmt(h) or '0' }}</td></tr>
+        {% endfor %}
+      </tbody></table>
+      {% if nosem %}<div class="rv-empty mt-2">У части тем не указан семестр — их часы ({{ nosem.values()|sum|round(1) }}) не учтены в сверке.</div>{% endif %}
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="rv-sec">
+    <h2>Содержание{% if ed %}<a href="{{ url_for('rpd.edit', rid=r.id, tab='structure') }}" class="no-print">Изменить</a>{% endif %}</h2>
+    <div class="rv-body" style="overflow:auto">
+      {% if st %}
+      <table class="rv-t"><thead><tr><th style="width:52px">№</th><th>Раздел, тема</th><th class="n">Сем.</th>{% for k in kinds %}<th class="n" title="{{ R.KIND_TITLE[k] }}">{{ k }}</th>{% endfor %}</tr></thead><tbody>
+        {% for p in st %}{% set i = loop.index %}
+        <tr class="part"><td>{{ i }}</td><td colspan="{{ 2 + kinds|length }}">{{ p.name }}</td></tr>
+        {% for t in p.topics %}
+        <tr><td>{{ i }}.{{ loop.index }}</td><td>{{ t.name }}{% if t.note %}<span class="note">{{ t.note }}</span>{% endif %}</td><td class="n">{{ t.sem or '' }}</td>
+          {% for k in kinds %}<td class="n">{{ R.fmt(t.h.get(k)) }}</td>{% endfor %}</tr>
+        {% endfor %}{% endfor %}
+        <tr class="tot"><td></td><td>Итого</td><td></td>{% for k in kinds %}<td class="n">{{ R.fmt(all_.get(k)) }}</td>{% endfor %}</tr>
+      </tbody></table>
+      {% else %}<div class="rv-empty">Разделы и темы не заполнены.</div>{% endif %}
+    </div>
+  </section>
+
+  <section class="rv-sec">
+    <h2>Компетенции и результаты{% if ed %}<a href="{{ url_for('rpd.edit', rid=r.id, tab='comps') }}" class="no-print">Изменить</a>{% endif %}</h2>
+    <div class="rv-body">
+      {% if comps %}<div class="rv-comp">
+        {% for c in comps %}<div><b>{{ c.code }}</b> {{ c.name }}
+          {% if c.ind %}<ul>{% for x in c.ind %}<li><b>{{ x.code }}</b> {{ x.name }}</li>{% endfor %}</ul>{% endif %}</div>{% endfor %}
+      </div>{% else %}<div class="rv-empty">Компетенции не указаны.</div>{% endif %}
+      {% for k in ('know', 'can', 'own') if texts.get(k) %}<h3>{{ R.TEXT_LABEL[k] }}</h3><div class="rv-text">{{ texts[k] }}</div>{% endfor %}
+      {% if related.get('prev') or related.get('next') %}
+        {% if related.get('prev') %}<h3>Предшествующие дисциплины</h3><div class="rv-text">{{ related.prev|join('; ') }}</div>{% endif %}
+        {% if related.get('next') %}<h3>Последующие дисциплины</h3><div class="rv-text">{{ related.next|join('; ') }}</div>{% endif %}
+      {% endif %}
+    </div>
+  </section>
+
+  {% for ch in (1, 2, 5, 6, 7, 10) %}
+    {% set keys = [] %}{% for k, t, col, c in R.TEXTS if c == ch and texts.get(k) %}{% set _ = keys.append(k) %}{% endfor %}
+    {% if keys %}
+    <section class="rv-sec">
+      <h2>{{ R.CHAPTERS[ch] }}{% if ed %}<a href="{{ url_for('rpd.edit', rid=r.id, tab='texts') }}#t_{{ keys[0] }}" class="no-print">Изменить</a>{% endif %}</h2>
+      <div class="rv-body">{% for k in keys %}{% if keys|length > 1 or ch in (2, 5, 6, 10) %}<h3>{{ R.TEXT_LABEL[k] }}</h3>{% endif %}<div class="rv-text">{{ texts[k] }}</div>{% endfor %}</div>
+    </section>
+    {% endif %}
+  {% endfor %}
+
+  <section class="rv-sec">
+    <h2>Литература и ресурсы{% if ed %}<a href="{{ url_for('rpd.edit', rid=r.id, tab='lists') }}" class="no-print">Изменить</a>{% endif %}</h2>
+    <div class="rv-body">
+      {% set any_ = namespace(v=false) %}
+      {% for k, t in R.LIT if lit.get(k) %}{% set any_.v = true %}<h3>{{ t }} ({{ lit[k]|length }})</h3>
+        <ol class="rv-list">{% for x in lit[k] %}<li>{{ x.text }}{% if x.url and x.url not in x.text %} — <a href="{{ x.url if x.url.startswith('http') else 'http://' ~ x.url }}" target="_blank" rel="noopener">{{ x.url|truncate(60) }}</a>{% endif %}</li>{% endfor %}</ol>{% endfor %}
+      {% if texts.get('lit_text') %}{% set any_.v = true %}<h3>{{ R.TEXT_LABEL['lit_text'] }}</h3><div class="rv-text">{{ texts.lit_text }}</div>{% endif %}
+      {% for k, t in R.RES if res.get(k) %}{% set any_.v = true %}<h3>{{ t }}</h3>
+        <ul class="rv-list">{% for x in res[k] %}<li>{{ x.text }}{% if x.url %} — <a href="{{ x.url if x.url.startswith('http') else 'http://' ~ x.url }}" target="_blank" rel="noopener">{{ x.url|truncate(60) }}</a>{% endif %}</li>{% endfor %}</ul>{% endfor %}
+      {% for k in ('software_text', 'infosys_text', 'extra_res') if texts.get(k) %}{% set any_.v = true %}<h3>{{ R.TEXT_LABEL[k] }}</h3><div class="rv-text">{{ texts[k] }}</div>{% endfor %}
+      {% if res.get('rooms') %}{% set any_.v = true %}<h3>Материально-техническое обеспечение</h3>
+        <table class="rv-t"><thead><tr><th style="width:120px">Аудитория</th><th>Оснащение</th></tr></thead><tbody>
+        {% for x in res.rooms %}<tr><td>{{ x.room }}</td><td style="white-space:pre-line">{{ x.text }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+      {% if not any_.v %}<div class="rv-empty">Не заполнено.</div>{% endif %}
+    </div>
+  </section>
+
+  {% set extra = [] %}{% for k in texts if k.startswith('mmis_') %}{% set _ = extra.append(k) %}{% endfor %}
+  {% if extra %}
+  <section class="rv-sec">
+    <h2>Прочие поля из ММИС</h2>
+    <div class="rv-body">{% for k in extra %}<h3>{{ k[5:] }}</h3><div class="rv-text">{{ texts[k] }}</div>{% endfor %}</div>
+  </section>
+  {% endif %}
+
+  <section class="rv-sec" id="files">
+    <h2>Файлы</h2>
+    <div class="rv-body">
+      {% if r.files %}<ul class="rv-list">{% for f in r.files %}<li><a href="{{ url_for('rpd.file', rid=r.id, fid=f.id) }}">{{ f.name }}</a>
+        <span class="text-muted small">{{ (f.size / 1024)|round(0)|int }} КБ</span>
+        {% if acc.can_files(r) %}<form method="post" action="{{ url_for('rpd.delete_file', rid=r.id, fid=f.id) }}" class="d-inline no-print" onsubmit="return confirm('Удалить файл «{{ f.name }}»?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-link btn-sm text-danger p-0 ms-2">удалить</button></form>{% endif %}</li>{% endfor %}</ul>
+      {% else %}<div class="rv-empty">Файлов нет.</div>{% endif %}
+      {% if acc.can_files(r) %}
+      <form method="post" action="{{ url_for('rpd.upload', rid=r.id) }}" enctype="multipart/form-data" class="d-flex gap-2 mt-2 no-print flex-wrap">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="file" name="file" class="form-control form-control-sm" style="max-width:340px" aria-label="Файл" required>
+        <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-paperclip me-1"></i>Приложить</button>
+      </form>{% endif %}
+    </div>
+  </section>
+
+  {% if others %}
+  <section class="rv-sec">
+    <h2>Другие версии этой дисциплины в плане</h2>
+    <div class="rv-body"><ul class="rv-list">{% for o in others %}<li><a href="{{ url_for('rpd.view', rid=o.id) }}">№ {{ o.id }}</a> — {{ R.label(o.status)[0] }}{{ ', архив' if o.archived }}, {{ o.academic_year or '' }}</li>{% endfor %}</ul></div>
+  </section>
+  {% endif %}
+
+  <section class="rv-sec">
+    <h2>История</h2>
+    <div class="rv-body">
+      <ul class="rv-log">
+        {% for l in r.log[:40] %}
+        <li><time>{{ l.at.strftime('%d.%m.%Y %H:%M') if l.at }}</time>{{ l.user_name or 'система' }} —
+          {% if l.action == 'status' %}{{ R.label(l.status_from)[0] }} → <b>{{ R.label(l.status_to)[0] }}</b>{% elif l.action == 'import' %}перенос из ММИС{% elif l.action == 'edit' %}изменено{% elif l.action == 'create' %}создана{% elif l.action == 'archive' %}архив{% else %}{{ l.action }}{% endif %}
+          {% if l.comment %}<span class="text-muted">: {{ l.comment }}</span>{% endif %}</li>
+        {% else %}<li class="rv-empty">Изменений не было.</li>{% endfor %}
+      </ul>
+    </div>
+  </section>
+</div>
+{% endblock %}

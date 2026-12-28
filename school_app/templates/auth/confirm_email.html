@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Подтверждение email · Учебный План 360°</title>
+<link href="/static/vendor/bootstrap-icons.min.css" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Golos Text',system-ui,sans-serif;min-height:100vh;background:#f7f9fb;color:#0d1117;display:grid;place-items:center;padding:24px 16px}
+.card{background:#fff;border:1px solid #e8ecf0;border-radius:16px;box-shadow:0 20px 48px rgba(0,0,0,.08);max-width:440px;width:100%;padding:32px 28px;text-align:center}
+.ico{width:60px;height:60px;border-radius:16px;display:grid;place-items:center;margin:0 auto 16px;font-size:1.7rem}
+.ok{background:#f0fdf4;color:#15803d}.ask{background:#eff6ff;color:#1a56db}.bad{background:#fff7ed;color:#b45309}
+h1{font-size:1.35rem;margin-bottom:8px}p{color:#475569;line-height:1.55;margin-bottom:20px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 22px;border-radius:10px;border:0;background:#1a56db;color:#fff;font:600 15px system-ui;cursor:pointer;text-decoration:none}
+.btn:hover{background:#1340b0}a{color:#1a56db}
+:focus-visible{outline:3px solid #1a56db;outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="card">
+{% if state == 'ask' %}
+  <div class="ico ask"><i class="bi bi-envelope-check"></i></div>
+  <h1>Подтвердите email</h1>
+  <p>{{ email }} — логин {{ username }}.</p>
+  <form method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn" type="submit"><i class="bi bi-check2-circle"></i>Подтвердить</button></form>
+{% elif state == 'done' %}
+  <div class="ico ok"><i class="bi bi-check-circle-fill"></i></div>
+  <h1>Email подтверждён</h1>
+  <p>Теперь уведомления системы будут приходить на {{ email }}.</p>
+  <a class="btn" href="{{ url_for('auth.login') }}">Войти в систему</a>
+{% elif state == 'expired' %}
+  <div class="ico bad"><i class="bi bi-clock-history"></i></div>
+  <h1>Ссылка устарела</h1>
+  <p>Ссылка действовала 7 дней. Войдите в систему и в профиле нажмите «Отправить письмо ещё раз».</p>
+  <a class="btn" href="{{ url_for('auth.login') }}">Войти</a>
+{% else %}
+  <div class="ico bad"><i class="bi bi-question-circle"></i></div>
+  <h1>Ссылка не подходит</h1>
+  <p>Возможно, адрес в профиле уже изменили. Войдите в систему и отправьте письмо подтверждения из профиля.</p>
+  <a class="btn" href="{{ url_for('auth.login') }}">Войти</a>
+{% endif %}
+</div>
+</body>
+</html>

@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Нагрузка · {{ t.name }}{% endblock %}
+{% block content %}
+{% set f = {'year': year, 'department_id': None, 'term': ''} %}
+{% include 'load/_head.html' %}
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+  {% if back %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('load.index', year=year) }}"><i class="bi bi-arrow-left me-1"></i>Распределение</a>{% endif %}
+  <h2 class="h5 fw-bold mb-0 me-2">{{ t.name }}</h2>
+  <form method="get" class="d-flex gap-2">
+    <select name="year" class="form-select form-select-sm" style="width:130px" onchange="this.form.submit()" aria-label="Учебный год">
+      {% for y in years %}<option value="{{ y }}" {{ 'selected' if y == year }}>{{ y }}</option>{% endfor %}
+    </select>
+  </form>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{{ url_for('load.print_teacher', tid=t.id, year=year) }}" target="_blank" rel="noopener"><i class="bi bi-printer me-1"></i>Печать</a>
+  <a class="btn btn-sm btn-outline-success" href="{{ url_for('load.teacher', tid=t.id, year=year, export='xlsx') }}"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+</div>
+
+{% if card.kinds %}
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="ld-wrap">
+      <table class="ldt">
+        <thead><tr><th>Вид работы</th><th class="n">Осень</th><th class="n">Весна</th><th class="n">Год</th></tr></thead>
+        <tbody>
+        {% for k in card.kinds %}
+        <tr><td>{{ k.title }}</td><td class="n">{{ '%g'|format(k.autumn) if k.autumn else '' }}</td><td class="n">{{ '%g'|format(k.spring) if k.spring else '' }}</td><td class="n fw-semibold">{{ '%g'|format(k.year) }}</td></tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr class="tot"><td>Аудиторных</td><td class="n">{{ '%g'|format(card.auditory.autumn) }}</td><td class="n">{{ '%g'|format(card.auditory.spring) }}</td><td class="n">{{ '%g'|format(card.auditory.year) }}</td></tr>
+          <tr class="tot"><td>Всего</td><td class="n">{{ '%g'|format(card.total.autumn) }}</td><td class="n">{{ '%g'|format(card.total.spring) }}</td><td class="n">{{ '%g'|format(card.total.year) }}</td></tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="ld-wrap"><div class="ld-scroll">
+      <table class="ldt">
+        <thead><tr><th>Дисциплина</th><th>Группа</th><th class="c">Сем.</th><th class="c">Вид</th><th class="n">Часов</th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+        <tr><td>{{ r.title }}</td><td>{{ r.gname }}</td><td class="c">{{ r.semester or '' }}</td>
+          <td class="c"><span class="kind {{ 'aud' if r.kind in ('Лек','Пр','Лаб','Сем') }}">{{ r.kind or '—' }}</span></td><td class="n">{{ '%g'|format(r.hours or 0) }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div></div>
+  </div>
+</div>
+{% else %}
+<div class="ld-wrap p-4 text-center text-muted">За {{ year }} нагрузки у преподавателя нет.</div>
+{% endif %}
+{% endblock %}

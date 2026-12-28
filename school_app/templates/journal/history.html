@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}История изменений · {{ subject|subject_name }} · {{ group.name }}{% endblock %}
+{% block extra_css %}
+<style>
+.mh-wrap{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.mh{width:100%;border-collapse:collapse;font-size:.86rem}
+.mh th{background:var(--surface);color:var(--ink-muted);font-weight:600;text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.mh td{padding:9px 12px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+.mh tr:last-child td{border-bottom:none}
+.mh .ch{white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
+.mh .ch .was{color:var(--ink-muted);font-weight:600;text-decoration:line-through}
+.mh .ch i{color:var(--ink-muted);margin:0 4px;font-size:.8rem}
+.mh .k{display:inline-block;font-size:.72rem;font-weight:600;padding:1px 8px;border-radius:20px;background:var(--line-soft);color:var(--ink-muted)}
+.mh time{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (max-width:720px){.mh thead{display:none}.mh tr{display:block;padding:10px 12px;border-bottom:1px solid var(--line-soft)}
+  .mh td{display:block;border:none;padding:2px 0}}
+</style>
+{% endblock %}
+{% block content %}
+<nav class="small mb-2"><a href="{{ url_for('journal.grid', group_id=group.id, subject_id=subject.id) }}" class="text-decoration-none">← К журналу</a></nav>
+<div class="d-flex align-items-end justify-content-between flex-wrap gap-3 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">История изменений</h1>
+    <p class="text-muted small mb-0">{{ subject|subject_name }} · {{ term.group }} <b class="text-dark">{{ group.name }}</b> · кто, когда и что поменял в оценках и пропусках</p>
+  </div>
+  <form method="get" class="d-flex gap-2 align-items-center">
+    <label for="mhStudent" class="small text-muted text-nowrap">{{ term.student }}</label>
+    <select id="mhStudent" name="student_id" class="form-select form-select-sm" onchange="this.form.submit()" style="max-width:260px">
+      <option value="">Все</option>
+      {% for s in students %}<option value="{{ s.id }}" {{ 'selected' if student_id == s.id }}>{{ s.full_name }}</option>{% endfor %}
+    </select>
+  </form>
+</div>
+{% if rows %}
+<div class="mh-wrap">
+  <table class="mh">
+    <thead><tr><th>Когда</th><th>Кто</th><th>{{ term.student }}</th><th>Занятие</th><th>Что</th><th>Было → стало</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><time data-ts="{{ r.iso }}">{{ r.at.strftime('%d.%m.%Y %H:%M') if r.at else '' }}</time></td>
+        <td>{{ r.who }}</td>
+        <td>{{ r.student }}</td>
+        <td>{{ r.where }}</td>
+        <td><span class="k">{{ r.kind }}</span></td>
+        <td class="ch"><span class="was">{{ r.old }}</span><i class="bi bi-arrow-right"></i>{{ r.new }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="small text-muted mt-2">Показаны последние {{ rows|length }} изменений. История ведётся с версии 3.2.98.</p>
+{% else %}
+<div class="mh-wrap p-4 text-center text-muted">Изменений пока нет. История ведётся с версии 3.2.98.</div>
+{% endif %}
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+  var f = new Intl.DateTimeFormat('ru-RU', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'});
+  document.querySelectorAll('time[data-ts]').forEach(function (t) {
+    var d = new Date(t.getAttribute('data-ts')); if (!isNaN(d)) t.textContent = f.format(d);
+  });
+})();
+</script>
+{% endblock %}

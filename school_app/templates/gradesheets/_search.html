@@ -1,0 +1,51 @@
+{# Поиск по ведомостям (3.4.5). Ожидает r = utils.sheet_search.search(...), endpoint, endpoint_args (dict), teachers (необязательно) #}
+<style>
+.ss{background:#fff;border:1px solid #e8edf3;border-radius:14px;padding:12px;margin-bottom:12px}
+.ss-q{position:relative;flex:1 1 320px;min-width:220px}
+.ss-q i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#94a3b8}
+.ss-q input{padding-left:36px;border-radius:10px}
+.ss select{border-radius:10px;width:auto;max-width:220px}
+.ss-meta{font-size:.84rem;color:#64748b;margin:0 0 10px 2px}
+.ss-found{display:block;font-size:.74rem;color:#0f766e;font-weight:400;margin-top:2px}
+.ss-pager{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;padding:14px}
+.ss-pager a,.ss-pager span{min-width:34px;padding:4px 10px;border-radius:8px;border:1px solid #e2e8f0;text-align:center;font-size:.84rem;text-decoration:none;color:#334155}
+.ss-pager .on{background:#1e293b;border-color:#1e293b;color:#fff}
+.ss-pager .gap{border:0}
+</style>
+<form method="GET" class="ss" role="search">
+  {% for k, v in (endpoint_args or {}).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  <div class="d-flex gap-2 flex-wrap align-items-center">
+    <div class="ss-q">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input type="search" name="q" value="{{ r.f.q }}" class="form-control" placeholder="Группа, дисциплина, преподаватель, студент или название ведомости" aria-label="Поиск по ведомостям">
+    </div>
+    <select name="year" class="form-select" onchange="this.form.submit()" aria-label="Учебный год">
+      <option value="">Все годы</option>
+      {% for y in r.opts.years %}<option value="{{ y }}" {{ 'selected' if r.f.year == y }}>{{ y }}</option>{% endfor %}
+    </select>
+    <select name="semester" class="form-select" onchange="this.form.submit()" aria-label="Семестр">
+      <option value="">Все семестры</option>
+      {% for s in r.opts.semesters %}<option value="{{ s }}" {{ 'selected' if r.f.semester == s|string }}>{{ s }} семестр</option>{% endfor %}
+    </select>
+    <select name="type" class="form-select" onchange="this.form.submit()" aria-label="Вид контроля">
+      <option value="">Все виды</option>
+      {% for t in r.opts.types %}<option value="{{ t }}" {{ 'selected' if r.f.type == t }}>{{ t }}</option>{% endfor %}
+    </select>
+    <select name="status" class="form-select" onchange="this.form.submit()" aria-label="Статус">
+      <option value="">Все статусы</option>
+      {% for k, v in r.opts.statuses %}<option value="{{ k }}" {{ 'selected' if r.f.status == k }}>{{ v }}</option>{% endfor %}
+    </select>
+    {% if teachers %}
+    <select name="teacher_id" class="form-select" onchange="this.form.submit()" aria-label="Преподаватель">
+      <option value="">Все преподаватели</option>
+      {% for t in teachers %}<option value="{{ t.id }}" {{ 'selected' if r.f.teacher_id == t.id }}>{{ t.name }}</option>{% endfor %}
+    </select>
+    {% endif %}
+    <button class="btn btn-primary px-3" style="border-radius:10px">Найти</button>
+    {% if r.active %}<a href="{{ url_for(endpoint, **(endpoint_args or {})) }}" class="btn btn-light" style="border-radius:10px">Сбросить</a>{% endif %}
+  </div>
+</form>
+<p class="ss-meta" aria-live="polite">
+  {% if r.active %}Найдено {{ r.total }} из {{ r.total_all }}{% else %}Всего {{ r.total_all }}{% endif %}
+  {% if r.pages > 1 %} · страница {{ r.page }} из {{ r.pages }}{% endif %}
+</p>

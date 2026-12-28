@@ -1,0 +1,192 @@
+{% extends 'client_base.html' %}
+{% block title %}Мои системы{% endblock %}
+
+{% block content %}
+
+{% if deletion_pending %}
+<!-- Запрос на удаление данных (152-ФЗ) -->
+<div style="background:#fef2f2;border:1.5px solid #fecaca;border-radius:14px;
+            padding:16px 20px;margin-bottom:20px;display:flex;align-items:center;
+            justify-content:space-between;flex-wrap:wrap;gap:12px">
+  <div style="display:flex;align-items:flex-start;gap:12px">
+    <div style="font-size:1.3rem;flex-shrink:0">⚠️</div>
+    <div>
+      <div style="font-weight:700;font-size:.9rem;color:#991b1b;margin-bottom:4px">
+        Запрос на удаление данных принят
+      </div>
+      <div style="font-size:.82rem;color:#991b1b;line-height:1.6">
+        {% for inst in instances %}
+        {% if inst.deletion_days_left is not none %}
+        Ваши данные ({{ inst.reg.org_name }}) будут автоматически удалены через
+        <strong>{{ inst.deletion_days_left }}</strong> дн.
+        {% endif %}
+        {% endfor %}
+        Если вы изменили решение — отмените запрос ниже.
+      </div>
+    </div>
+  </div>
+  <form method="POST" action="/dashboard/cancel-deletion" style="margin:0;flex-shrink:0">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" style="padding:8px 18px;border:1.5px solid #fecaca;background:#fff;
+            color:#dc2626;border-radius:8px;font-size:.82rem;font-weight:700;cursor:pointer">
+      Отменить удаление
+    </button>
+  </form>
+</div>
+{% endif %}
+
+<!-- Приветствие -->
+<div style="margin-bottom:28px">
+  <h1 style="font-size:1.5rem;font-weight:800;margin-bottom:4px">
+    Добро пожаловать, {{ acc.name }}!
+  </h1>
+  <div style="font-size:.875rem;color:#64748b">Управление вашими системами «Учебный План 360°»</div>
+</div>
+
+{% if instances %}
+
+<!-- Системы -->
+<div style="display:flex;flex-direction:column;gap:16px">
+{% for inst in instances %}
+{% set reg = inst.reg %}
+{% set st  = inst.status %}
+{% set active = st == 'active' %}
+
+{% if reg.plan in ('self_hosted', 'license_only') %}
+<div class="card" style="overflow:hidden">
+  <div style="padding:18px 22px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+    <div style="width:40px;height:40px;border-radius:11px;background:#eff6ff;color:#1a56db;flex-shrink:0;
+                display:flex;align-items:center;justify-content:center;font-size:1.1rem"><i class="bi bi-hdd-rack"></i></div>
+    <div style="flex:1;min-width:0">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px">
+        <span style="font-weight:800;font-size:1rem">{{ reg.org_name }}</span>
+        <span style="background:#eff6ff;color:#1a56db;padding:2px 9px;border-radius:20px;font-size:.7rem;font-weight:700">на своём сервере</span>
+      </div>
+      <div style="font-size:.8rem;color:#64748b">Ключ лицензии:
+        <code id="lk{{ reg.id }}" style="font-size:.8rem;background:#f1f5f9;border-radius:5px;padding:1px 6px">{{ inst.lic_key }}</code>
+        <button type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('lk{{ reg.id }}').textContent).then(()=>{this.textContent='Скопировано'})"
+                style="border:none;background:none;color:#1a56db;font-weight:600;font-size:.78rem;cursor:pointer">Скопировать</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-shrink:0;flex-wrap:wrap">
+      <a href="/dashboard/install/{{ reg.id }}" class="btn-primary-sm"><i class="bi bi-download"></i>Скачать и установить</a>
+    </div>
+  </div>
+  <div style="padding:12px 22px 16px;background:#f8fafc;border-top:1px solid #f1f5f9;
+              display:flex;gap:24px;flex-wrap:wrap;font-size:.78rem;color:#64748b">
+    <div><i class="bi bi-calendar" style="margin-right:8px"></i>Создана {{ reg.created_at.strftime('%d.%m.%Y') if reg.created_at else '—' }}</div>
+    <div><i class="bi bi-people" style="margin-right:8px"></i>До {{ reg.max_users }} пользователей</div>
+    {% if inst.release and inst.release.version %}<div><i class="bi bi-box-seam" style="margin-right:8px"></i>Актуальная версия {{ inst.release.version }}</div>{% endif %}
+    <div style="margin-left:auto">
+      <a href="/dashboard/support?instance={{ reg.id }}" style="color:#1a56db;text-decoration:none;font-weight:600;font-size:.78rem">
+        <i class="bi bi-headset" style="margin-right:8px"></i>Написать в поддержку</a>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="card" style="overflow:hidden">
+  <!-- Шапка -->
+  <div style="padding:18px 22px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+
+    <!-- Статус-точка -->
+    <div style="width:12px;height:12px;border-radius:50%;flex-shrink:0;
+                background:{{ '#16a34a' if active else ('#f59e0b' if st == 'inactive' else '#94a3b8') }};
+                {{ 'box-shadow:0 0 0 3px rgba(22,163,74,.2)' if active else '' }}"></div>
+
+    <!-- Инфо -->
+    <div style="flex:1;min-width:0">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px">
+        <span style="font-weight:800;font-size:1rem">{{ reg.org_name }}</span>
+        <span style="background:#eff6ff;color:#1a56db;padding:2px 9px;border-radius:20px;
+                     font-size:.7rem;font-weight:700">{{ reg.plan }}</span>
+        <span style="background:{{ '#f0fdf4' if active else '#f7f9fb' }};
+                     color:{{ '#16a34a' if active else '#64748b' }};
+                     padding:2px 9px;border-radius:20px;font-size:.7rem;font-weight:700">
+          {{ 'Работает' if active else ('Остановлена' if st == 'inactive' else st) }}
+        </span>
+      </div>
+      <div style="font-size:.8rem;color:#64748b;font-family:monospace">
+        {{ inst.url }}
+      </div>
+    </div>
+
+    <!-- Кнопки -->
+    <div style="display:flex;gap:8px;flex-shrink:0;flex-wrap:wrap">
+      {% if active %}
+      <a href="{{ inst.url }}" target="_blank" class="btn-primary-sm">
+        <i class="bi bi-box-arrow-up-right"></i>Открыть
+      </a>
+      {% endif %}
+      <form method="POST" action="/dashboard/instance/{{ reg.id }}/restart"
+            onsubmit="return confirm('Перезапустить систему {{ reg.org_name }}?')">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn-outline-sm">
+          <i class="bi bi-arrow-repeat"></i>Перезапуск
+        </button>
+      </form>
+      <form method="POST" action="/dashboard/instance/{{ reg.id }}/reset-admin-password"
+            onsubmit="return confirm('Сбросить пароль администратора (admin) системы {{ reg.org_name }}? Старый пароль перестанет работать.')">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn-outline-sm">
+          <i class="bi bi-key"></i>Восстановить доступ admin
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Детали -->
+  <div style="padding:12px 22px 16px;background:#f8fafc;border-top:1px solid #f1f5f9;
+              display:flex;gap:24px;flex-wrap:wrap;font-size:.78rem;color:#64748b">
+    <div><i class="bi bi-calendar" style="margin-right:8px"></i>Создана {{ reg.created_at.strftime('%d.%m.%Y') if reg.created_at else '—' }}</div>
+    <div><i class="bi bi-people" style="margin-right:8px"></i>До {{ reg.max_users }} пользователей</div>
+    {% if reg.deployed_at %}
+    <div><i class="bi bi-check-circle" style="color:#16a34a;margin-right:8px"></i>
+      Развёрнута {{ reg.deployed_at.strftime('%d.%m.%Y') }}</div>
+    {% endif %}
+    <div><i class="bi bi-hdd" style="margin-right:8px"></i>Порт {{ reg.deploy_port }}</div>
+
+    <!-- Кнопка поддержки -->
+    <div style="margin-left:auto">
+      <a href="/dashboard/support?instance={{ reg.id }}"
+         style="color:#1a56db;text-decoration:none;font-weight:600;font-size:.78rem">
+        <i class="bi bi-headset" style="margin-right:8px"></i>Написать в поддержку
+      </a>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endfor %}
+</div>
+
+{% else %}
+<!-- Нет систем -->
+<div class="card" style="text-align:center;padding:60px 32px">
+  <i class="bi bi-server" style="font-size:3rem;color:#94a3b8;display:block;margin-bottom:16px;opacity:.4"></i>
+  <h4 style="font-weight:800;margin-bottom:8px">Систем пока нет</h4>
+  <p style="color:#64748b;margin-bottom:24px;font-size:.875rem">
+    Зарегистрируйте организацию — система будет развёрнута автоматически за 2–5 минут
+  </p>
+  <a href="/register" class="btn-primary-sm" style="display:inline-flex">
+    <i class="bi bi-rocket-takeoff"></i>Создать систему
+  </a>
+</div>
+{% endif %}
+
+<!-- Плашка поддержки -->
+<div class="card" style="margin-top:20px;padding:16px 22px;display:flex;align-items:center;
+            gap:14px;background:linear-gradient(135deg,#eff6ff,#f0fdf4)">
+  <div style="width:40px;height:40px;border-radius:11px;background:#1a56db;color:#fff;
+              display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0">
+    <i class="bi bi-headset"></i>
+  </div>
+  <div style="flex:1">
+    <div style="font-weight:700;font-size:.9rem;margin-bottom:2px">Нужна помощь?</div>
+    <div style="font-size:.78rem;color:#64748b">Напишите нам — ответим в течение рабочего дня</div>
+  </div>
+  <a href="/dashboard/support" class="btn-outline-sm">
+    <i class="bi bi-chat-dots"></i>Написать
+  </a>
+</div>
+
+{% endblock %}

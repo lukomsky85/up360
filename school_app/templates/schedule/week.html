@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+{% block title %}Расписание{% endblock %}
+{% block content %}
+<style>
+.wk{--line:#e2e8f0;--soft:#f1f5f9;--muted:#64748b;--ink:#0f172a;color:#1e293b}
+.wk-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px}
+.wk-head h1{margin:0;font-size:1.5rem;font-weight:700}
+.wk-switch{display:inline-flex;background:#e2e8f0;border-radius:10px;padding:3px;margin-right:auto}
+.wk-switch a{padding:6px 14px;border-radius:8px;text-decoration:none;color:#334155;font-size:.88rem;font-weight:600}
+.wk-switch a.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(15,23,42,.12)}
+.wk-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.wk-seg a{padding:6px 12px;text-decoration:none;color:#475569;font-size:.86rem;border-right:1px solid var(--line)}
+.wk-seg a:last-child{border-right:0}
+.wk-seg a.on{background:var(--ink);color:#fff}
+.wk-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:12px}
+.wk-bar select{width:auto;max-width:300px;border-radius:8px}
+.wk-nav{display:flex;gap:6px;align-items:center;margin-left:auto;flex-wrap:wrap}
+.wk-nav .lbl{min-width:190px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.wk-nav .lbl small{display:block;font-weight:500;color:var(--muted);font-size:.74rem}
+.wk-sum{font-size:.82rem;color:var(--muted)}
+.wk-grid{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:auto}
+.wk-t{border-collapse:separate;border-spacing:0;width:100%;font-size:.8rem;table-layout:fixed;min-width:900px}
+.wk-t th{position:sticky;top:0;background:#f8fafc;font-size:.78rem;color:#334155;padding:8px 6px;border-bottom:1px solid var(--line);text-align:center;z-index:2}
+.wk-t th small{display:block;font-weight:500;color:var(--muted);font-size:.72rem}
+.wk-t th.today{background:#1e293b;color:#fff}
+.wk-t th.today small{color:#cbd5e1}
+.wk-t td{border-bottom:1px solid var(--soft);border-right:1px solid var(--soft);vertical-align:top;padding:4px;height:66px}
+.wk-t td.today{background:#f8fbff}
+.wk-t td.pr,.wk-t th.pr{position:sticky;left:0;background:#f8fafc;width:68px;text-align:center;color:#475569;font-weight:700;z-index:1}
+.wk-t th.pr{z-index:3}
+.wk-t td.pr small{display:block;font-weight:400;font-size:.68rem;color:var(--muted)}
+.wk-t tr.now td.pr{background:#2563eb;color:#fff}
+.wk-t tr.now td.pr small{color:#dbeafe}
+.wk-t tr.dsep td{border-top:2px solid #cbd5e1}
+.ls{display:block;border:1px solid #e2e8f0;border-left:4px solid #94a3b8;border-radius:8px;padding:5px 7px;margin-bottom:4px;text-decoration:none;color:inherit;
+  background:#fff;line-height:1.3}
+a.ls:hover{border-color:#64748b}
+.ls b{display:block;font-weight:600;font-size:.8rem}
+.ls .m{display:block;color:var(--muted);font-size:.74rem}
+.ls .k{font-size:.66rem;font-weight:700;text-transform:none;margin-right:4px}
+.ls.k-Лек{border-left-color:#2563eb}.ls.k-Лек .k{color:#1d4ed8}
+.ls.k-Пр{border-left-color:#16a34a}.ls.k-Пр .k{color:#15803d}
+.ls.k-Лаб{border-left-color:#d97706}.ls.k-Лаб .k{color:#b45309}
+.ls.k-Сем{border-left-color:#7c3aed}.ls.k-Сем .k{color:#6d28d9}
+.ls.rec{border-style:dashed}
+.ls.bad{border-color:#ef4444;background:#fef2f2}
+.ls .cf{display:block;color:#b91c1c;font-size:.7rem;font-weight:600}
+.wk-conf{border:0;background:none;padding:0;color:#b91c1c;font-size:.84rem;font-weight:600;text-decoration:underline dotted}
+.wk-ok{color:#15803d;font-size:.84rem}
+.cl-list{max-height:60vh;overflow:auto}
+.cl-list .it{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--soft);font-size:.88rem}
+.cl-list .it .w{min-width:110px;color:#475569;font-weight:600}
+td.now-cell{box-shadow:inset 0 0 0 2px #2563eb}
+.wk-empty{padding:30px;text-align:center;color:var(--muted)}
+.wk-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.76rem;color:var(--muted);margin-top:8px}
+.wk-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+td .wk-add{display:block;text-align:center;color:#94a3b8;text-decoration:none;font-weight:700;border:1px dashed transparent;border-radius:6px;line-height:1.4;opacity:0;margin-top:2px}
+td:hover .wk-add,td .wk-add:focus{opacity:1;border-color:#cbd5e1}
+td .wk-add:hover{color:#1d4ed8;border-color:#93c5fd;background:#eff6ff}
+/* телефон: по дням списком */
+.wk-days{display:none}
+.wk-day{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.wk-day h2{font-size:.95rem;font-weight:700;margin:0;padding:8px 12px;background:#f8fafc;border-bottom:1px solid var(--soft);display:flex;justify-content:space-between}
+.wk-day.today h2{background:#1e293b;color:#fff}
+.wk-day .row-p{display:flex;gap:10px;padding:8px 12px;border-bottom:1px solid var(--soft)}
+.wk-day .row-p:last-child{border-bottom:0}
+.wk-day .row-p .n{width:48px;flex-shrink:0;font-weight:700;color:#475569;font-size:.85rem}
+.wk-day .row-p .n small{display:block;font-weight:400;color:var(--muted);font-size:.7rem}
+.wk-day .row-p .c{flex:1;min-width:0}
+.wk-day .none{padding:10px 12px;color:var(--muted);font-size:.85rem}
+@media (max-width:760px){.wk-grid.single{display:none}.wk-days{display:block}.wk-nav{margin-left:0}}
+@media print{.no-print,nav,header,footer{display:none!important}.wk-grid{border:0;overflow:visible}.wk-t{min-width:0}
+  .wk-t th,.wk-t td.pr{position:static}@page{size:A4 landscape;margin:8mm}}
+</style>
+{% set key = {'group': 'g', 'groups': 'g', 'teacher': 't', 'room': 'r'}[mode] %}
+{% set back_url = request.full_path.rstrip('?') %}
+{% set args = {key: obj.id if obj else None, 'mode': mode} %}
+{% if mode == 'groups' and gs %}{% set _ = args.update({'gs': gs}) %}{% endif %}
+{% macro item(v, show_group=false) %}{% set e = v.e %}
+{% set bad = cmarks.get(e.id) %}
+<{{ 'a' if can_edit else 'span' }} class="ls k-{{ v.kind }}{{ ' rec' if e.is_recurring }}{{ ' bad' if bad }}"{% if can_edit %} href="{{ url_for('dispatcher.admin_timetable_edit', id=e.id, next=back_url) }}"{% endif %}
+   title="{{ v.title }}{% if e.teacher %} — {{ e.teacher.name }}{% endif %}{% if e.auditorium %}, ауд. {{ e.auditorium.number }}{% endif %}">
+  <b>{% if v.kind %}<span class="k">{{ v.kind }}</span>{% endif %}{{ v.title|truncate(56) }}</b>
+  {% set parts = [] %}{% if show_group and e.group %}{% set _ = parts.append(e.group.name) %}{% endif %}{% if mode != 'teacher' and e.teacher %}{% set _ = parts.append(e.teacher.name) %}{% endif %}{% if mode != 'room' and e.auditorium %}{% set _ = parts.append('ауд. ' ~ e.auditorium.number) %}{% endif %}
+  <span class="m">{{ parts|join(' · ') }}</span>
+  {% if bad %}<span class="cf"><i class="bi bi-exclamation-triangle"></i> {{ bad|unique|join('; ') }}</span>{% endif %}
+</{{ 'a' if can_edit else 'span' }}>
+{% endmacro %}
+<div class="wk">
+  <div class="wk-head no-print">
+    <h1>Расписание</h1>
+    <nav class="wk-switch" aria-label="Режим">
+      <a href="{{ url_for('schedule.week') }}" class="on" aria-current="page">Текущее</a>
+      <a href="{{ url_for('schedule.index', g=obj.id if mode in ('group', 'groups') and obj else None) }}">Составление</a>
+    </nav>
+    <nav class="wk-seg" aria-label="Чьё расписание">
+      <a href="{{ url_for('schedule.week', mode='group', d=monday) }}" class="{{ 'on' if mode == 'group' }}">Группа</a>
+      <a href="{{ url_for('schedule.week', mode='groups', d=monday) }}" class="{{ 'on' if mode == 'groups' }}">Группы рядом</a>
+      <a href="{{ url_for('schedule.week', mode='teacher', d=monday) }}" class="{{ 'on' if mode == 'teacher' }}">Преподаватель</a>
+      <a href="{{ url_for('schedule.week', mode='room', d=monday) }}" class="{{ 'on' if mode == 'room' }}">Аудитория</a>
+    </nav>
+  </div>
+
+  <div class="wk-bar">
+    <form method="get" class="d-flex gap-2 align-items-center no-print">
+      <input type="hidden" name="mode" value="{{ mode }}"><input type="hidden" name="d" value="{{ monday }}">
+      {% if mode in ('group', 'groups') %}
+      <select name="g" class="form-select form-select-sm" aria-label="Группа" onchange="this.form.submit()">
+        {% for g in groups %}<option value="{{ g.id }}" {{ 'selected' if obj and g.id == obj.id }}>{{ g.name }}</option>{% endfor %}</select>
+      {% elif mode == 'teacher' %}
+      <select name="t" class="form-select form-select-sm" aria-label="Преподаватель" onchange="this.form.submit()">
+        <option value="">— выберите преподавателя —</option>
+        {% for t in teachers %}<option value="{{ t.id }}" {{ 'selected' if obj and t.id == obj.id }}>{{ t.name }}</option>{% endfor %}</select>
+      {% else %}
+      <select name="r" class="form-select form-select-sm" aria-label="Аудитория" onchange="this.form.submit()">
+        {% for r in rooms %}<option value="{{ r.id }}" {{ 'selected' if obj and r.id == obj.id }}>{{ r.number }}</option>{% endfor %}</select>
+      {% endif %}
+    </form>
+    {% if clist %}<button type="button" class="wk-conf no-print" data-bs-toggle="modal" data-bs-target="#mConf"><i class="bi bi-exclamation-triangle"></i> Конфликтов на неделе: {{ clist|length }}</button>
+    {% else %}<span class="wk-ok no-print"><i class="bi bi-check-circle"></i> Конфликтов на неделе нет</span>{% endif %}
+    <span class="wk-sum">{% if mode != 'groups' %}{{ total }} {{ 'занятие' if total % 10 == 1 and total % 100 != 11 else ('занятия' if total % 10 in (2, 3, 4) and total % 100 not in (12, 13, 14) else 'занятий') }} за неделю{% endif %}</span>
+    <div class="wk-nav no-print">
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('schedule.week', d=monday - timedelta(days=7), **args) }}" aria-label="Предыдущая неделя"><i class="bi bi-chevron-left"></i></a>
+      <span class="lbl">{{ monday.strftime('%d.%m') }} – {{ (monday + timedelta(days=5)).strftime('%d.%m.%Y') }}<small>{{ 'числитель' if odd else 'знаменатель' }}{% if monday <= today <= monday + timedelta(days=6) %} · эта неделя{% endif %}</small></span>
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('schedule.week', d=monday + timedelta(days=7), **args) }}" aria-label="Следующая неделя"><i class="bi bi-chevron-right"></i></a>
+      <a class="btn btn-sm btn-light" href="{{ url_for('schedule.week', d=today, **args) }}">Сегодня</a>
+      <input type="date" class="form-control form-control-sm" style="width:auto" value="{{ monday }}" aria-label="Перейти к дате"
+             onchange="if(this.value)location.href='{{ url_for('schedule.week', **args) }}&d='+this.value">
+      <button type="button" class="btn btn-sm btn-light" onclick="window.print()" aria-label="Печать"><i class="bi bi-printer"></i></button>
+      {% if can_edit and obj %}<a class="btn btn-sm btn-primary" href="{{ url_for('dispatcher.admin_timetable_create', date=monday if monday > today or today > monday + timedelta(days=5) else today, next=back_url, **{key: obj.id}) }}"><i class="bi bi-plus-lg"></i> Занятие</a>{% endif %}
+    </div>
+  </div>
+
+  {% if not obj %}
+  <div class="wk-grid"><div class="wk-empty">Выберите, чьё расписание показать.</div></div>
+  {% elif mode == 'groups' %}
+  <div class="wk-grid">
+    <table class="wk-t" style="min-width:{{ 70 + cols|length * 170 }}px">
+      <thead><tr><th class="pr">День, пара</th>{% for c in cols %}<th><a href="{{ url_for('schedule.week', mode='group', g=c.id, d=monday) }}" class="text-reset">{{ c.name }}</a></th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for dn, dd in days %}{% for p, lt in times.items() %}
+      <tr class="{{ 'dsep' if loop.first }}{{ ' now' if dd == today and p == now_pair }}">
+        <td class="pr">{% if loop.first %}{{ S.DAYS_SHORT[dn] }} {{ dd.strftime('%d.%m') }}<br>{% endif %}{{ p }}</td>
+        {% for c in cols %}<td class="{{ 'today' if dd == today }}">{% for v in by.get((c.id, dn, p), []) %}{{ item(v) }}{% endfor %}</td>{% endfor %}
+      </tr>{% endfor %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="wk-grid single">
+    <table class="wk-t">
+      <thead><tr><th class="pr">Пара</th>{% for dn, dd in days %}<th class="{{ 'today' if dd == today }}">{{ S.DAYS[dn] }}<small>{{ dd.strftime('%d.%m') }}{% if per_day[dn] %} · {{ per_day[dn] }}{% endif %}</small></th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for p, lt in times.items() %}
+      <tr class="{{ 'now' if p == now_pair }}"><td class="pr">{{ p }}{% if lt %}<small>{{ lt.start_time }}–{{ lt.end_time }}</small>{% endif %}</td>
+        {% for dn, dd in days %}<td class="{{ 'today' if dd == today }}{{ ' now-cell' if dd == today and p == now_pair }}">
+          {% for v in cells.get((dn, p), []) %}{{ item(v, mode != 'group') }}{% endfor %}
+          {% if can_edit %}<a class="wk-add no-print" href="{{ url_for('dispatcher.admin_timetable_create', date=dd, pair=p, next=back_url, **{key: obj.id}) }}" aria-label="Добавить занятие: {{ S.DAYS[dn] }} {{ dd.strftime('%d.%m') }}, {{ p }} пара">+</a>{% endif %}
+        </td>{% endfor %}
+      </tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="wk-days">
+    {% for dn, dd in days %}
+    <section class="wk-day{{ ' today' if dd == today }}">
+      <h2><span>{{ S.DAYS[dn] }}, {{ dd.strftime('%d.%m') }}</span><span>{{ per_day[dn] or '' }}</span></h2>
+      {% set any_ = namespace(v=false) %}
+      {% for p, lt in times.items() %}{% set vs = cells.get((dn, p), []) %}{% if vs %}{% set any_.v = true %}
+      <div class="row-p"><div class="n">{{ p }} пара{% if lt %}<small>{{ lt.start_time }}</small>{% endif %}</div>
+        <div class="c">{% for v in vs %}{{ item(v, mode != 'group') }}{% endfor %}</div></div>{% endif %}{% endfor %}
+      {% if not any_.v %}<div class="none">Занятий нет</div>{% endif %}
+    </section>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <div class="wk-legend no-print">
+    <span><i style="background:#2563eb"></i>лекция</span><span><i style="background:#16a34a"></i>практика</span>
+    <span><i style="background:#d97706"></i>лабораторная</span><span><i style="background:#7c3aed"></i>семинар</span>
+    <span>Пунктир — старые повторяющиеся записи.</span>
+    {% if can_edit %}<span>Щёлкните занятие, чтобы изменить или удалить его; «+» в пустом месте клетки — добавить занятие на эту дату. После сохранения вы вернётесь на эту неделю.</span>{% endif %}
+  </div>
+</div>
+<div class="modal fade" id="mConf" tabindex="-1" aria-labelledby="mConfT"><div class="modal-dialog modal-lg"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title" id="mConfT">Конфликты на неделе {{ monday.strftime('%d.%m') }} – {{ (monday + timedelta(days=5)).strftime('%d.%m') }}: {{ clist|length }}</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button></div>
+  <div class="modal-body cl-list">
+    <p class="small text-muted">По всем группам: две пары у группы в одно время, преподаватель или аудитория заняты дважды. Лекции потока (одна дисциплина и преподаватель у нескольких групп) конфликтом не считаются.</p>
+    {% for c in clist %}<div class="it"><span class="w">{{ S.DAYS_SHORT[c.date.isoweekday()] }} {{ c.date.strftime('%d.%m') }}, {{ c.pair }} пара</span>
+      <span class="flex-grow-1">{{ c.text }}</span><a href="{{ url_for('schedule.week', mode='group', g=c.group_id, d=monday) }}">открыть</a></div>{% endfor %}
+  </div>
+</div></div></div>
+{% endblock %}

@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+{% block title %}{{ plan.title or plan.name }} • Учебный план{% endblock %}
+{% block content %}
+<style>
+.up{--line:#dbe2ea;--soft:#eef2f6;--muted:#64748b;--head:#f1f5f9;color:#1e293b}
+.up-req{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:.86rem;color:var(--muted);margin:2px 0 14px}
+.up-req b{color:#1e293b;font-weight:600}
+.up-sum{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.up-sum div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 14px;font-size:.84rem;color:var(--muted)}
+.up-sum b{color:#0f172a;font-size:1rem;margin-right:4px;font-variant-numeric:tabular-nums}
+.up-sems{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-bottom:12px;font-size:.84rem}
+.up-sems .crs{display:flex;gap:4px;align-items:center;color:var(--muted)}
+.up-sems a{padding:4px 11px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:#334155;background:#fff}
+.up-sems a.on{background:#1e293b;border-color:#1e293b;color:#fff}
+.up-doc{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.up-wrap{overflow:auto;max-height:78vh}
+.up-t{border-collapse:separate;border-spacing:0;font-size:.8rem;min-width:100%}
+.up-t th,.up-t td{border-right:1px solid var(--soft);border-bottom:1px solid var(--soft);padding:4px 6px;white-space:nowrap}
+.up-t thead th{position:sticky;top:0;background:var(--head);font-weight:600;color:#334155;font-size:.72rem;text-align:center;z-index:2}
+.up-t thead tr:nth-child(2) th{top:25px}
+.up-t .stick{position:sticky;left:0;background:#fff;z-index:1}
+.up-t thead .stick{z-index:3;background:var(--head)}
+.up-t .idx{color:#475569;font-variant-numeric:tabular-nums}
+.up-t .nm{white-space:normal;min-width:260px;max-width:380px}
+.up-t .num{text-align:right;font-variant-numeric:tabular-nums}
+.up-t .ctr{text-align:center}
+.up-t .ctl{color:#475569;font-size:.74rem}
+.up-t .opt td{color:#64748b;font-style:italic}
+.up-t tr.blk td{background:#e8eef6;font-weight:700;color:#0f172a}
+.up-t tr.cyc td{background:#f6f8fb;font-weight:600;color:#334155}
+.up-t td.sem{text-align:center;min-width:52px}
+.up-t td.sem .h{font-variant-numeric:tabular-nums}
+.up-t td.sem .k{display:block;font-size:.68rem;color:#1d4ed8;font-weight:600;line-height:1.1}
+.up-t td.sem.has{background:#fbfdff}
+.up-t tfoot td{background:var(--head);font-weight:600;position:sticky;bottom:0}
+.up-legend{font-size:.76rem;color:var(--muted);padding:10px 14px;border-top:1px solid var(--soft)}
+.up-el{font-size:.68rem;color:#7c3aed;margin-left:4px;font-weight:600}
+@media print{
+  body{background:#fff!important}
+  nav,.navbar,.sidebar,aside,header,footer,.no-print,.toast-container,#sidebar{display:none!important}
+  main,.container,.container-fluid,.content,.main-content{margin:0!important;padding:0!important;max-width:none!important;width:auto!important}
+  .up-wrap{overflow:visible;max-height:none}.up-doc{border:0}
+  .up-t thead th,.up-t tfoot td,.up-t .stick{position:static}
+  .up-t th,.up-t td{border-color:#999}
+  @page{size:A3 landscape;margin:8mm}
+}
+</style>
+<div class="up">
+<div class="d-flex align-items-start gap-3 mb-1 flex-wrap no-print">
+  <a href="{{ url_for('methodist.academic_plans') }}" class="btn btn-sm btn-outline-secondary" aria-label="К списку планов"><i class="bi bi-arrow-left"></i></a>
+  <div class="flex-grow-1">
+    <h1 class="h4 fw-bold mb-0">{{ plan.title or plan.name }}</h1>
+  </div>
+  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer me-1"></i>Печать</button>
+  <a href="{{ url_for('methodist.edit_academic_plan', id=plan.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil me-1"></i>Реквизиты</a>
+</div>
+<div class="up-req">
+  {% if plan.specialty %}<span>Направление: <b>{{ plan.specialty }}</b></span>{% endif %}
+  {% if plan.plan_type %}<span>{{ plan.plan_type }}</span>{% endif %}
+  {% if plan.study_form %}<span>Форма: <b>{{ plan.study_form }}</b></span>{% endif %}
+  {% if plan.start_year %}<span>Год набора: <b>{{ plan.start_year }}</b></span>{% endif %}
+  <span>Учебный год: <b>{{ plan.year }}</b></span>
+  {% if plan.qualification %}<span>Квалификация: <b>{{ plan.qualification }}</b></span>{% endif %}
+  {% if plan.approved %}<span>Утверждён: {{ plan.approved }}</span>{% endif %}
+</div>
+<div class="up-sum">
+  <div><b>{{ fmt(v.zet) or '—' }}</b>ЗЕТ</div>
+  <div><b>{{ fmt(v.hours) or '—' }}</b>часов</div>
+  <div><b>{{ v.rows_count }}</b>дисциплин и практик</div>
+  <div><b>{{ v.exams }}</b>экзаменов</div>
+  <div><b>{{ v.credits }}</b>зачётов</div>
+</div>
+
+{% if v.sems %}
+<nav class="up-sems no-print" aria-label="Семестры">
+  <a href="{{ url_for('methodist.plan_detail', id=plan.id) }}" class="{{ 'on' if v.sem is none }}">Все семестры</a>
+  {% for c, ss in v.courses.items() %}
+  <span class="crs">{{ c }} курс:{% for s in ss %} <a href="{{ url_for('methodist.plan_detail', id=plan.id, sem=s) }}" class="{{ 'on' if v.sem == s }}">{{ s }}</a>{% endfor %}</span>
+  {% endfor %}
+</nav>
+{% endif %}
+
+<div class="up-doc">
+<div class="up-wrap">
+<table class="up-t">
+{% if v.sem is none %}
+  <thead>
+    <tr>
+      <th rowspan="2" class="stick">Индекс</th>
+      <th rowspan="2" style="text-align:left">Наименование</th>
+      <th rowspan="2">Формы контроля<br><span style="font-weight:400">(семестры)</span></th>
+      <th rowspan="2">ЗЕТ</th>
+      <th colspan="4">Часов</th>
+      <th rowspan="2">Кафедра</th>
+      {% for c, ss in v.courses.items() %}<th colspan="{{ ss|length }}">Курс {{ c }}</th>{% endfor %}
+    </tr>
+    <tr>
+      <th>Всего</th><th title="Контактная работа">Конт.</th><th>СР</th><th title="Часы на контроль">Контр.</th>
+      {% for s in v.sems %}<th><a href="{{ url_for('methodist.plan_detail', id=plan.id, sem=s) }}" class="text-reset" title="Подробно: {{ s }} семестр">Сем {{ s }}</a></th>{% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+  {% for b in v.blocks.values() %}
+    <tr class="blk"><td class="stick">{{ b.code }}</td><td colspan="2">{{ b.title }}</td><td class="num">{{ fmt(b.zet) }}</td><td class="num">{{ fmt(b.hours) }}</td><td colspan="{{ 4 + v.sems|length }}"></td></tr>
+    {% for c in b.cycles.values() %}
+      {% if c.code != b.code %}
+      <tr class="cyc"><td class="stick">{{ c.code }}</td><td colspan="2">{{ c.title }}</td><td class="num">{{ fmt(c.zet) }}</td><td class="num">{{ fmt(c.hours) }}</td><td colspan="{{ 4 + v.sems|length }}"></td></tr>
+      {% endif %}
+      {% for d in c.rows %}{% set r = d.row %}
+      <tr class="{{ 'opt' if r.optional }}">
+        <td class="stick idx">{{ r.code or '' }}</td>
+        <td class="nm">{{ r.title }}{% if r.elective %}<span class="up-el" title="Дисциплина по выбору">выб.</span>{% endif %}{% if r.optional %}<span class="up-el" title="Факультатив">факульт.</span>{% endif %}</td>
+        <td class="ctl">{% for k, t, ss in d.ctl %}<span title="{{ t }}">{{ k }} {{ ss }}</span>{{ ' · ' if not loop.last }}{% endfor %}</td>
+        <td class="num">{{ fmt(d.zet) }}</td>
+        <td class="num">{{ fmt(d.hours) }}</td>
+        <td class="num">{{ fmt(d.contact) }}</td>
+        <td class="num">{{ fmt(d.tot['СР']) }}</td>
+        <td class="num">{{ fmt(d.tot['Контроль']) }}</td>
+        <td class="ctr">{{ d.dept }}</td>
+        {% for s in v.sems %}{% set t = d.terms.get(s) %}
+        <td class="sem {{ 'has' if t }}">{% if t %}<span class="h">{{ fmt(t.get('Итого')) or fmt(t.get('Лек', 0) + t.get('Пр', 0) + t.get('Лаб', 0) + t.get('СР', 0)) }}</span>{% if t.ctl %}<span class="k">{{ t.ctl|join(', ') }}</span>{% endif %}{% endif %}</td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    {% endfor %}
+  {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr><td class="stick">Итого</td><td colspan="2">без факультативов</td><td class="num">{{ fmt(v.zet) }}</td><td class="num">{{ fmt(v.hours) }}</td><td colspan="4"></td>
+      {% for s in v.sems %}{% set t = v.by_sem[s] %}<td class="ctr" title="ЗЕТ {{ fmt(t.zet) }}, часов {{ fmt(t.hours) }}">{{ fmt(t.zet) }} ЗЕТ<span class="d-block" style="font-weight:400;font-size:.68rem">Эк {{ t.exams }} · За {{ t.credits }}</span></td>{% endfor %}
+    </tr>
+  </tfoot>
+{% else %}
+  {% set s = v.sem %}
+  <thead>
+    <tr>
+      <th class="stick">Индекс</th><th style="text-align:left">Наименование · {{ s }} семестр</th>
+      {% for k, lbl in v.detail %}<th>{{ lbl }}</th>{% endfor %}
+      <th>Итого</th><th>Формы контроля</th><th>Кафедра</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for b in v.blocks.values() %}{% for c in b.cycles.values() %}{% for d in c.rows if d.terms.get(s) %}{% set r = d.row %}{% set t = d.terms.get(s) %}
+    <tr class="{{ 'opt' if r.optional }}">
+      <td class="stick idx">{{ r.code or '' }}</td>
+      <td class="nm">{{ r.title }}{% if r.elective %}<span class="up-el">выб.</span>{% endif %}{% if r.optional %}<span class="up-el">факульт.</span>{% endif %}</td>
+      {% for k, lbl in v.detail %}<td class="num">{{ fmt(t.get(k)) }}{% if k == 'Пр' and t.get('Сем') %}{{ ' + ' ~ fmt(t.get('Сем')) ~ ' сем' }}{% endif %}</td>{% endfor %}
+      <td class="num"><b>{{ fmt(t.get('Итого')) }}</b></td>
+      <td class="ctr">{{ (t.ctl or [])|join(', ') }}</td>
+      <td class="ctr">{{ d.dept }}</td>
+    </tr>
+  {% endfor %}{% endfor %}{% endfor %}
+  </tbody>
+  <tfoot>
+    {% set t = v.by_sem[s] %}
+    <tr><td class="stick">Итого</td><td>ЗЕТ {{ fmt(t.zet) }} · часов {{ fmt(t.hours) }} · контактных {{ fmt(t.contact) }} · экзаменов {{ t.exams }} · зачётов {{ t.credits }}{% if t.projects %} · КП/КР {{ t.projects }}{% endif %}</td><td colspan="{{ v.detail|length + 3 }}"></td></tr>
+  </tfoot>
+{% endif %}
+</table>
+</div>
+<div class="up-legend">Эк — экзамен, За — зачёт, ЗаО — зачёт с оценкой, КП — курсовой проект, КР — курсовая работа, К — контрольная. Конт. — контактная работа (лекции, лабораторные, практики, КСР, ИКР). Нажмите на номер семестра, чтобы увидеть часы по видам работ.</div>
+</div>
+</div>
+{% endblock %}

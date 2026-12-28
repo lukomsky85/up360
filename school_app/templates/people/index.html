@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+{% block title %}Люди{% endblock %}
+{% block extra_css %}
+<style>
+.pp{--ln:var(--line,#e2e8f0);--mut:var(--ink-muted,#64748b)}
+.pp-head{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px}
+.pp-head h1{font-size:1.6rem;font-weight:700;margin:0}
+.pp-head p{color:var(--mut);font-size:.88rem;margin:2px 0 0;max-width:70ch}
+.pp-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.pp-search{position:relative;flex:1;min-width:220px;max-width:380px}
+.pp-search input{padding-left:34px;border-radius:10px}
+.pp-search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--mut)}
+.pp-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pp-chips button{font:inherit;font-size:.84rem;border:1px solid var(--ln);background:#fff;border-radius:999px;padding:4px 12px;color:#334155;cursor:pointer}
+.pp-chips button b{font-weight:600;color:var(--mut);margin-left:4px;font-variant-numeric:tabular-nums}
+.pp-chips button[aria-pressed=true]{background:#1e293b;border-color:#1e293b;color:#fff}
+.pp-chips button[aria-pressed=true] b{color:#cbd5e1}
+.pp-chips button.warn b{color:#b45309}
+.pp-card{background:#fff;border:1px solid var(--ln);border-radius:14px;overflow:hidden}
+.pp-sel{display:none;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 14px;background:#eef4ff;border-bottom:1px solid #c7d7fe;font-size:.88rem}
+.pp-sel.on{display:flex}
+.pp-t{width:100%;border-collapse:collapse;font-size:.88rem}
+.pp-t th{font-size:.74rem;font-weight:600;color:var(--mut);text-align:left;padding:9px 12px;background:#f8fafc;border-bottom:1px solid var(--ln);white-space:nowrap}
+.pp-t td{padding:8px 12px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+.pp-t tr:last-child td{border-bottom:0}
+.pp-t tr:hover td{background:#fafcff}
+.pp-t td.ck,.pp-t th.ck{width:34px;padding-right:0}
+.pp-n a{font-weight:600;color:var(--ink);text-decoration:none}
+.pp-n a:hover{color:var(--accent);text-decoration:underline}
+.pp-n small{display:block;color:var(--mut);font-size:.76rem}
+.pp-tag{display:inline-block;font-size:.68rem;font-weight:600;border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+.pp-tag.dup{background:#fff7ed;color:#9a3412}
+.pp-tag.acc{background:#f1f5f9;color:#475569}
+.pp-tag.br{background:#eef4ff;color:#1e3a8a}
+.pp-st{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;white-space:nowrap}
+.pp-st i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.pp-st.active i{background:#16a34a}.pp-st.new i{background:#f59e0b}.pp-st.blocked i{background:#dc2626}.pp-st.none i{background:#cbd5e1}.pp-st.hidden i{background:#94a3b8}
+.pp-st small{color:var(--mut)}
+.pp-mut{color:var(--mut)}
+.pp-none{display:none;padding:24px;text-align:center;color:var(--mut)}
+@media (max-width:820px){.pp-t .h-m{display:none}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="pp">
+  <div class="pp-head">
+    <div>
+      <h1>Люди</h1>
+      <p>{% if is_admin %}Все сотрудники: карточка преподавателя (нагрузка, расписание, ведомости) и вход в систему — в одной строке.{% else %}Преподаватели: карточки и входы в систему.{% endif %}</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#mTeacher"><i class="bi bi-plus-lg me-1"></i>{{ term.teacher }}</button>
+      {% if is_admin %}
+      <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#mStaff"><i class="bi bi-plus-lg me-1"></i>Сотрудник администрации</button>
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.admin_users_export') }}"><i class="bi bi-download me-1"></i>CSV</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="pp-bar">
+    <div class="pp-search" role="search">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <label for="pq" class="visually-hidden">Поиск</label>
+      <input id="pq" type="search" class="form-control" placeholder="ФИО, логин, email, кафедра" value="{{ q }}" autocomplete="off">
+    </div>
+    <label for="pd" class="visually-hidden">{{ term.department }}</label>
+    <select id="pd" class="form-select" style="max-width:280px">
+      <option value="">Все {{ term.departments|lower }}</option>
+      {% for d in departments %}<option value="{{ d.name|lower }}">{{ d.name }}</option>{% endfor %}
+    </select>
+  </div>
+
+  {% set chips = [('all','Все'),('teachers', term.teachers),('staff','Администрация') if is_admin else none,('nologin','Без входа'),('new','Ещё не входили'),('blocked','Заблокированы'),('noemail','Без email'),('dup','Похожие ФИО')] %}
+  <div class="pp-chips" role="group" aria-label="Показать">
+    {% for c in chips if c and (counts.get(c[0]) or c[0] == 'all') %}
+    <button type="button" data-f="{{ c[0] }}" aria-pressed="{{ 'true' if f == c[0] else 'false' }}" class="{{ 'warn' if c[0] in ('nologin', 'dup', 'blocked') }}">{{ c[1] }}<b>{{ counts.get(c[0], 0) }}</b></button>
+    {% endfor %}
+  </div>
+
+  {% if invite %}
+  <div class="alert {{ 'alert-info' if invite.running else 'alert-light border' }} py-2 small d-flex gap-2 align-items-start" role="status">
+    <i class="bi {{ 'bi-hourglass-split' if invite.running else 'bi-envelope-check' }} mt-1"></i>
+    <div>{{ invite.text }}{% if invite.running %}. Письма уходят по одному, примерно 24 в минуту — обновите страницу позже.{% endif %}</div>
+  </div>
+  {% endif %}
+
+  <form method="POST" action="{{ url_for('people.bulk') }}" id="pf">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="f" id="pff" value="{{ f }}">
+    <div class="pp-card">
+      <div class="pp-sel" id="psel" aria-live="polite">
+        <span>Выбрано: <b id="pcnt">0</b></span>
+        <button name="action" value="invite" class="btn btn-sm btn-primary" onclick="return confirm('Отправить выбранным приглашение на почту? Кому нужно — сначала будет создан вход. По ссылке из письма человек сам задаст пароль и сразу войдёт. Тем, у кого нет email, приглашение не уйдёт.')"><i class="bi bi-envelope me-1"></i>Пригласить по почте</button>
+        <button name="action" value="create" class="btn btn-sm btn-outline-primary" onclick="return confirm('Создать вход выбранным, у кого его нет? Скачается файл с логинами и стартовыми паролями — передайте их людям и удалите файл.')">Вход файлом</button>
+        <button name="action" value="reset" class="btn btn-sm btn-outline-primary" onclick="return confirm('Выдать выбранным новые пароли? Старые перестанут работать. Скачается файл с паролями.')">Новый пароль</button>
+        <button name="action" value="block" class="btn btn-sm btn-outline-danger" onclick="return confirm('Заблокировать вход выбранным?')">Заблокировать</button>
+        <button name="action" value="unblock" class="btn btn-sm btn-outline-secondary">Разблокировать</button>
+        <button type="button" class="btn btn-sm btn-link" id="pclr">Снять выбор</button>
+      </div>
+      <div class="table-responsive">
+      <table class="pp-t">
+        <thead><tr>
+          <th class="ck"><input type="checkbox" class="form-check-input" id="pall" aria-label="Выбрать всех видимых"></th>
+          <th>ФИО</th><th class="h-m">{{ term.department }} / подразделение</th><th class="h-m">Роль</th><th>Вход в систему</th><th class="h-m">Email</th>
+        </tr></thead>
+        <tbody>
+        {% for r in rows %}
+        <tr data-g="{{ r.groups|join(' ') }}" data-s="{{ r.search }}" data-d="{{ r.dept|lower }}">
+          <td class="ck">{% if r.manage %}<input type="checkbox" class="form-check-input" name="ids" value="{{ r.id }}" aria-label="Выбрать: {{ r.name }}"{% if r.u and r.u.id == me_id %} disabled{% endif %}>{% endif %}</td>
+          <td class="pp-n">
+            {% if r.kind == 'teacher' %}<a href="{{ url_for('methodist.teacher_detail', id=r.t.id) }}">{{ r.name }}</a>
+            {% else %}<a href="{{ url_for('admin.admin_edit_user', id=r.u.id) }}">{{ r.name }}</a><span class="pp-tag acc" title="Вход без карточки преподавателя">только вход</span>{% endif %}
+            {% if r.branch and branch_ctx and branch_ctx.on and branch_ctx.scope == 'all' %}<span class="pp-tag br" title="Филиал">{{ r.branch }}</span>{% endif %}
+            {% if r.dup %}<span class="pp-tag dup" title="Есть запись с похожим ФИО — проверьте в карточке, возможно, это дубль">похожие ФИО</span>{% endif %}
+            {% if r.sub or r.unit %}<small>{{ ([r.sub] + r.unit)|select|join(' · ') }}</small>{% endif %}
+          </td>
+          <td class="h-m">{{ r.dept or '—' }}</td>
+          <td class="h-m">{{ r.role_label }}</td>
+          <td>
+            {% if r.state == 'none' %}<span class="pp-st none"><i></i>нет входа</span>
+            {% elif r.state == 'hidden' %}<span class="pp-st hidden"><i></i>вход администрации</span>
+            {% elif r.state == 'blocked' %}<span class="pp-st blocked"><i></i>заблокирован</span>
+            {% elif r.state == 'new' %}<span class="pp-st new"><i></i>ещё не входил <small>· {{ r.u.username }}</small></span>
+            {% else %}<span class="pp-st active"><i></i>{{ r.ago }} <small>· {{ r.u.username }}</small></span>{% endif %}
+          </td>
+          <td class="h-m">{{ r.email or '—' }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      <div class="pp-none" id="pnone">Никого не нашлось. Измените поиск или фильтр.</div>
+    </div>
+  </form>
+  <p class="small text-muted mt-2">Карточку преподавателя (кафедра, должность, нагрузка, объединение дублей) открывает щелчок по ФИО. Файлы с паролями храните только до раздачи — потом удалите.</p>
+</div>
+
+<div class="modal fade" id="mTeacher" tabindex="-1" aria-labelledby="mTeacherT" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="POST" action="{{ url_for('methodist.teachers') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header"><h5 class="modal-title" id="mTeacherT">Новый {{ term.teacher|lower }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button></div>
+      <div class="modal-body vstack gap-2">
+        <div><label class="form-label small fw-semibold" for="nt1">ФИО</label><input id="nt1" name="name" class="form-control" required placeholder="Иванов Иван Иванович"></div>
+        <div><label class="form-label small fw-semibold" for="nt2">{{ term.department }}</label>
+          <select id="nt2" name="department_id" class="form-select"><option value="">—</option>{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+        <div class="row g-2"><div class="col"><label class="form-label small fw-semibold" for="nt3">Email</label><input id="nt3" name="email" type="email" class="form-control"></div>
+          <div class="col"><label class="form-label small fw-semibold" for="nt4">Телефон</label><input id="nt4" name="phone" class="form-control"></div></div>
+        <div class="small text-muted">Вход в систему создаётся потом: отметьте человека в списке → «Создать вход».</div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Отмена</button><button class="btn btn-sm btn-primary">Добавить</button></div>
+    </form>
+  </div>
+</div>
+{% if is_admin %}
+<div class="modal fade" id="mStaff" tabindex="-1" aria-labelledby="mStaffT" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="POST" action="{{ url_for('admin.admin_create_user') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header"><h5 class="modal-title" id="mStaffT">Сотрудник администрации</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button></div>
+      <div class="modal-body vstack gap-2">
+        <div class="small text-muted">Деканат, диспетчер, методист и другие — вход без карточки преподавателя. Преподавателя добавляйте кнопкой «{{ term.teacher }}».</div>
+        <div><label class="form-label small fw-semibold" for="ns1">ФИО</label><input id="ns1" name="full_name" class="form-control" required></div>
+        <div class="row g-2">
+          <div class="col"><label class="form-label small fw-semibold" for="ns2">Роль</label>
+            <select id="ns2" name="role" class="form-select">{% for v, l in roles %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+          <div class="col"><label class="form-label small fw-semibold" for="ns3">Логин</label><input id="ns3" name="username" class="form-control" required minlength="3"></div>
+        </div>
+        <div class="row g-2">
+          <div class="col"><label class="form-label small fw-semibold" for="ns4">Email</label><input id="ns4" name="email" type="email" class="form-control"></div>
+          <div class="col"><label class="form-label small fw-semibold" for="ns5">Стартовый пароль</label><input id="ns5" name="password" class="form-control" required minlength="6"></div>
+        </div>
+        <div class="small text-muted">Передайте логин и пароль сотруднику; пароль он сменит в «Мой профиль».</div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Отмена</button><button class="btn btn-sm btn-primary">Создать</button></div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+  var rows = [].slice.call(document.querySelectorAll('.pp-t tbody tr')), q = document.getElementById('pq'), dep = document.getElementById('pd');
+  var chips = document.querySelectorAll('.pp-chips button'), ff = document.getElementById('pff'), none = document.getElementById('pnone');
+  var f = ff.value || 'all';
+  function norm(s) { return String(s || '').toLowerCase().replace(/ё/g, 'е').trim(); }
+  function apply() {
+    var words = norm(q.value).split(/\s+/).filter(Boolean), d = dep.value, n = 0;
+    rows.forEach(function (tr) {
+      var ok = (' ' + tr.dataset.g + ' ').indexOf(' ' + f + ' ') !== -1 && (!d || tr.dataset.d === d)
+        && words.every(function (w) { return tr.dataset.s.indexOf(w) !== -1; });
+      tr.hidden = !ok; if (ok) n++;
+      if (!ok) { var c = tr.querySelector('input[name=ids]'); if (c) c.checked = false; }
+    });
+    none.style.display = n ? 'none' : 'block';
+    sel();
+  }
+  chips.forEach(function (b) { b.addEventListener('click', function () {
+    f = b.dataset.f; ff.value = f;
+    chips.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    apply();
+    try { history.replaceState(null, '', '?f=' + f); } catch (e) {}
+  }); });
+  q.addEventListener('input', apply); dep.addEventListener('change', apply);
+  var bar = document.getElementById('psel'), cnt = document.getElementById('pcnt'), all = document.getElementById('pall');
+  function sel() { var k = document.querySelectorAll('input[name=ids]:checked').length; cnt.textContent = k; bar.classList.toggle('on', k > 0); }
+  document.getElementById('pf').addEventListener('change', function (e) { if (e.target.name === 'ids') sel(); });
+  all.addEventListener('change', function () {
+    rows.forEach(function (tr) { var c = tr.querySelector('input[name=ids]:not([disabled])'); if (c && !tr.hidden) c.checked = all.checked; }); sel();
+  });
+  document.getElementById('pclr').addEventListener('click', function () { document.querySelectorAll('input[name=ids]').forEach(function (c) { c.checked = false; }); all.checked = false; sel(); });
+  var pw = document.getElementById('ns5');
+  if (pw && !pw.value) { var a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789', s = ''; var r = new Uint32Array(10); crypto.getRandomValues(r); r.forEach(function (x) { s += a[x % a.length]; }); pw.value = s; }
+  apply();
+})();
+</script>
+{% endblock %}

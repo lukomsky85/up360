@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block title %}Импорт данных{% endblock %}
+{% block content %}
+{# 3.7.50: порядок загрузки, что уже есть в системе, последний импорт, колонки шаблона, другие способы загрузки #}
+<style>
+.im{--ln:#e6eaf0;--mut:#64748b;--ink:#0f172a;color:#1e293b}
+.im-head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+.im-head h1{font-size:1.5rem;font-weight:700;margin:0}
+.im-head p{margin:4px 0 0;color:var(--mut);font-size:.88rem;max-width:76ch}
+.im-mmis{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:#0f172a;color:#e2e8f0;border-radius:14px;padding:16px 20px;margin-bottom:22px}
+.im-mmis i.ic{font-size:1.6rem;color:#93c5fd}
+.im-mmis div{flex:1 1 320px}
+.im-mmis b{display:block;color:#fff;font-size:.98rem;margin-bottom:2px}
+.im-mmis span{font-size:.84rem;color:#cbd5e1}
+.im-mmis a{background:#fff;color:#0f172a;border-radius:9px;padding:8px 14px;font-size:.84rem;font-weight:700;text-decoration:none;white-space:nowrap}
+.im-mmis a:hover{background:#e2e8f0}
+.im h2{font-size:1.05rem;font-weight:700;margin:0 0 4px}
+.im .sub{font-size:.84rem;color:var(--mut);margin:0 0 12px}
+.im-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin-bottom:26px}
+.im-card{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.im-top{display:flex;gap:12px;align-items:flex-start}
+.im-n{width:30px;height:30px;border-radius:50%;background:#eef2ff;color:#1a56db;font-weight:800;font-size:.85rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.im-t{font-weight:700;font-size:.98rem;color:var(--ink)}
+.im-d{font-size:.82rem;color:var(--mut);margin-top:2px}
+.im-have{display:flex;gap:16px;flex-wrap:wrap;font-size:.8rem;color:#334155;background:#f8fafc;border-radius:10px;padding:8px 12px}
+.im-have b{font-variant-numeric:tabular-nums;font-size:.95rem;color:var(--ink)}
+.im-have .z b{color:#cbd5e1}
+.im-have small{display:block;color:var(--mut);font-size:.72rem}
+.im-cols{display:flex;flex-wrap:wrap;gap:4px}
+.im-cols span{font-size:.72rem;background:#f1f5f9;color:#475569;border-radius:6px;padding:2px 7px}
+.im-need{font-size:.78rem;color:#92400e;background:#fffbeb;border-radius:8px;padding:6px 10px}
+.im-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.im-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:9px;font-size:.8rem;font-weight:600;text-decoration:none;border:1px solid var(--ln);background:#fff;color:#334155}
+.im-btn:hover{background:#f8fafc;color:var(--ink)}
+.im-btn.pri{background:#1a56db;border-color:#1a56db;color:#fff}
+.im-btn.pri:hover{background:#1446b5;color:#fff}
+.im-btn:focus-visible,.im-mmis a:focus-visible,.im-oth a:focus-visible{outline:2px solid #1a56db;outline-offset:2px}
+.im-oth{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:24px}
+.im-oth a{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--ln);border-radius:12px;padding:14px 16px;text-decoration:none;color:inherit}
+.im-oth a:hover{border-color:#bfdbfe;background:#fbfdff}
+.im-oth i{font-size:1.2rem;color:#1a56db;margin-top:1px}
+.im-oth b{display:block;font-size:.9rem;color:var(--ink);margin-bottom:2px}
+.im-oth span{font-size:.79rem;color:var(--mut)}
+.im-oth em{display:block;font-style:normal;font-size:.74rem;color:#b45309;margin-top:4px}
+.im-tips{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:16px 20px;font-size:.84rem;color:#334155}
+.im-tips ul{margin:6px 0 0;padding-left:18px}
+.im-tips li{margin-bottom:4px}
+.im-demo{background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;border-radius:12px;padding:10px 14px;font-size:.84rem;margin-bottom:16px}
+</style>
+
+{% set v = institution_type == 'vuz' %}
+{% set fac_w = 'факультеты' if v else 'отделения' %}
+{% set steps = [
+  ('groups', 'Группы и ' ~ fac_w, 'bi-diagram-3', 'Группы с ' ~ ('факультетом и направлением' if v else 'отделением и специальностью') ~ '. ' ~ (term.faculties|default('Отделения')) ~ ', которых ещё нет, создаются сами.', 'Групп сейчас', None),
+  ('teachers', 'Преподаватели', 'bi-person-video3', 'ФИО, контакты и ' ~ ('кафедра' if v else 'отделение') ~ '. Учётные записи для входа создаются на странице «Люди».', 'Преподавателей сейчас', None),
+  ('students', 'Студенты', 'bi-people', 'Список студентов с группами. Группы, которых ещё нет, создаются сами; строка без группы пропускается.', 'Сейчас учатся', None),
+  ('academic_plans', 'Учебные планы', 'bi-calendar-week', 'Дисциплины по семестрам с часами и формой контроля.', 'Планов сейчас', None),
+  ('workload', 'Нагрузка', 'bi-graph-up', 'Кто какую дисциплину ведёт в какой группе, часы по видам занятий. Преподаватели и дисциплины, которых ещё нет, создаются сами.', 'Строк нагрузки', None),
+  ('gradesheets', 'Ведомости и оценки', 'bi-journal-text', 'Итоговые оценки за прошлые семестры — для зачётных книжек и отчётов. Группы и студенты должны уже быть в системе.', 'Ведомостей сейчас', 'students'),
+] %}
+{% set need_txt = {'students': 'студентов'} %}
+
+<div class="im">
+  <div class="im-head">
+    <div>
+      <h1><i class="bi bi-cloud-upload me-2" aria-hidden="true"></i>Импорт данных</h1>
+      <p>Загрузка из Excel или CSV — например, выгрузки из 1С или другой программы. Записи, которые уже есть, не дублируются: при загрузке студентов и преподавателей можно выбрать — пропустить их или обновить.</p>
+    </div>
+  </div>
+
+  {% if demo %}<div class="im-demo" role="note"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>В демо импорт можно попробовать: загруженное исчезнет при ближайшем ежечасном сбросе. Перенос из ММИС и восстановление из копии в демо отключены.</div>{% endif %}
+
+  {% for key, title, icon, desc, url in other if key == 'mmis' %}
+  <div class="im-mmis">
+    <i class="bi {{ icon }} ic" aria-hidden="true"></i>
+    <div><b>Переходите с ММИС «Деканат»?</b><span>Перенесите всё одним архивом — структуру, людей, планы и оценки, — а таблицы ниже оставьте для дополнений.</span></div>
+    <a href="{{ url }}">Перенос из ММИС</a>
+  </div>
+  {% endfor %}
+
+  <h2>Загрузка из таблиц</h2>
+  <p class="sub">Удобнее в этом порядке: так названия групп, преподавателей и дисциплин совпадут во всех разделах, а ведомостям будет к кому привязать оценки.</p>
+  <div class="im-grid">
+    {% for slug, title, icon, desc, unit, need in steps %}
+    {% set n = counts.get(slug) %}
+    {% set l = last.get(slug) %}
+    <section class="im-card" aria-labelledby="im-{{ slug }}">
+      <div class="im-top">
+        <span class="im-n" aria-hidden="true">{{ loop.index }}</span>
+        <div><div class="im-t" id="im-{{ slug }}"><i class="bi {{ icon }} me-1 text-primary" aria-hidden="true"></i>{{ title }}</div>
+          <div class="im-d">{{ desc }}</div></div>
+      </div>
+      <div class="im-have">
+        <div class="{{ 'z' if not n }}"><small>{{ unit }}</small><b>{{ n if n is not none else '—' }}</b>{% if slug == 'groups' and counts.faculties %} <span class="text-muted small">· {{ fac_w }}: {{ counts.faculties }}</span>{% endif %}</div>
+        <div><small>Последний импорт</small>{% if l %}{{ l.at.strftime('%d.%m.%Y %H:%M') if l.at else '' }}{% if l.details %} · {{ l.details|truncate(48, true, '…') }}{% endif %}{% else %}ещё не было{% endif %}</div>
+      </div>
+      {% if need and not counts.get(need) %}<div class="im-need">Сначала загрузите {{ need_txt[need] }} — иначе строки не с чем связать.</div>{% endif %}
+      <div class="im-cols" aria-label="Колонки шаблона">{% for h in cols[slug].headers %}<span>{{ h }}</span>{% endfor %}</div>
+      <div class="im-acts">
+        <a class="im-btn pri" href="{{ url_for('import_data.import_' + slug) }}"><i class="bi bi-upload" aria-hidden="true"></i>Загрузить файл</a>
+        <a class="im-btn" href="{{ url_for('import_data.download_template', name=slug) }}"><i class="bi bi-download" aria-hidden="true"></i>Шаблон .xlsx</a>
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+
+  {% set rest = other|rejectattr(0, 'equalto', 'mmis')|list %}
+  {% if rest %}
+  <h2>Другие способы загрузки</h2>
+  <p class="sub">Эти данные загружаются в своих разделах.</p>
+  <div class="im-oth">
+    {% for key, title, icon, desc, url in rest %}
+    <a href="{{ url }}"><i class="bi {{ icon }}" aria-hidden="true"></i>
+      <div><b>{{ title }}</b><span>{{ desc }}</span>{% if demo and key == 'backup' %}<em>В демо отключено</em>{% endif %}</div></a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="im-tips">
+    <b>Как подготовить файл</b>
+    <ul>
+      <li>Скачайте шаблон и оставьте первую строку с заголовками; строку-пример замените своими данными или удалите.</li>
+      <li>Подходят .xlsx и .csv (UTF-8 или Windows-1251, разделитель «;» или «,»). Старый .xls сохраните в Excel как .xlsx. Колонки должны стоять в том же порядке, что в шаблоне.</li>
+      <li>Названия групп и дисциплин и ФИО пишите так же, как они уже записаны в системе: иначе появится новая запись или строка будет пропущена.</li>
+      <li>После загрузки видно, сколько записей добавлено, обновлено и пропущено, и первые строки с ошибками.</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

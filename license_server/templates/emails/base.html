@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Учебный План 360°{% endblock %}</title>
+</head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:40px 20px">
+<tr><td align="center">
+<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%">
+
+  <!-- Шапка -->
+  <tr><td align="center" style="padding-bottom:24px">
+    <a href="https://{{ base_domain }}" style="text-decoration:none;display:inline-flex;align-items:center;gap:10px">
+      {% if f_logo_url %}
+      <img src="{{ f_logo_url }}" alt="{{ f_brand_name|default('Учебный План 360°') }}"
+           style="height:40px;max-width:160px;display:block;object-fit:contain">
+      {% else %}
+      <div style="width:40px;height:40px;background:{{ f_accent_color|default('#1a56db') }};border-radius:10px;
+                  font-size:20px;color:#fff;font-weight:700;line-height:40px;text-align:center">{{ (f_brand_name|default('Учебный План 360°'))[0] }}</div>
+      {% endif %}
+      <span style="font-size:18px;font-weight:700;color:#0d1117">{{ f_brand_name|default('Учебный План 360°') }}</span>
+    </a>
+  </td></tr>
+
+  <!-- Контент -->
+  <tr><td style="background:#ffffff;border-radius:16px;padding:40px;
+                 box-shadow:0 1px 3px rgba(0,0,0,.08)">
+    {% block content %}{% endblock %}
+  </td></tr>
+
+  <!-- Футер -->
+  <tr><td style="padding:24px 0;text-align:center">
+    <p style="margin:0 0 6px;font-size:12px;color:#94a3b8">
+      {{ f_footer_text|default('Если возникли вопросы — ответим в течение нескольких часов') }}
+    </p>
+    <p style="margin:0;font-size:12px">
+      <a href="https://{{ base_domain }}" style="color:{{ f_accent_color|default('#1a56db') }};text-decoration:none">{{ base_domain }}</a>
+    </p>
+  </td></tr>
+
+</table>
+</td></tr>
+</table>
+</body>
+</html>

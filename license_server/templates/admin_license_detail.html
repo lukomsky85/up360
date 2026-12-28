@@ -1,0 +1,217 @@
+{% extends 'base.html' %}
+{% block title %}Лицензия {{ lic.customer }}{% endblock %}
+{% block page_title %}Лицензия — {{ lic.customer }}{% endblock %}
+
+{% block content %}
+
+<!-- Шапка -->
+<div class="d-flex align-items-start justify-content-between mb-4 flex-wrap gap-3">
+  <div>
+    <a href="/admin/licenses" class="text-muted small text-decoration-none">
+      <i class="bi bi-arrow-left me-1"></i>Все лицензии
+    </a>
+    <div class="d-flex align-items-center gap-3 mt-2">
+      <div style="width:48px;height:48px;border-radius:14px;background:{% if lic.is_valid %}#eff6ff{% else %}#f1f5f9{% endif %};display:flex;align-items:center;justify-content:center;font-size:1.4rem">
+        {% if lic.is_valid %}🔑{% else %}🔒{% endif %}
+      </div>
+      <div>
+        <h2 class="fw-bold mb-0">{{ lic.customer }}</h2>
+        <div class="text-muted small">{{ lic.email or 'Email не указан' }}</div>
+      </div>
+      <span class="badge-plan-{{ lic.plan }}">{{ lic.plan }}</span>
+      {% if lic.is_valid %}
+      <span style="background:#f0fdf4;color:#16a34a;padding:4px 12px;border-radius:8px;font-size:.75rem;font-weight:700">
+        <i class="bi bi-check-circle me-1"></i>Активна
+      </span>
+      {% elif lic.is_expired %}
+      <span style="background:#fef2f2;color:#dc2626;padding:4px 12px;border-radius:8px;font-size:.75rem;font-weight:700">
+        <i class="bi bi-clock me-1"></i>Истекла
+      </span>
+      {% else %}
+      <span style="background:#f1f5f9;color:#64748b;padding:4px 12px;border-radius:8px;font-size:.75rem;font-weight:700">
+        <i class="bi bi-pause-circle me-1"></i>Отключена
+      </span>
+      {% endif %}
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    <form method="POST" action="/admin/licenses/{{ lic.id }}/toggle">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm {{ 'btn-outline-danger' if lic.is_active else 'btn-outline-success' }}"
+              style="border-radius:9px"
+              onclick="return confirm('{{ 'Деактивировать' if lic.is_active else 'Активировать' }} лицензию?')">
+        {{ '⏸ Отключить' if lic.is_active else '▶ Включить' }}
+      </button>
+    </form>
+    <form method="POST" action="/admin/licenses/{{ lic.id }}/delete"
+          onsubmit="return confirm('Удалить лицензию безвозвратно?')">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm btn-outline-danger" style="border-radius:9px">
+        <i class="bi bi-trash me-1"></i>Удалить
+      </button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-4">
+
+  <!-- ── Левая колонка ── -->
+  <div class="col-lg-8">
+
+    <!-- История инсталляций -->
+    <div class="card-flat overflow-hidden mb-4">
+      <div style="padding:14px 20px;border-bottom:1px solid #e8ecf0;display:flex;align-items:center;justify-content:space-between">
+        <span class="fw-bold small">
+          <i class="bi bi-hdd-stack me-2 text-primary"></i>История инсталляций
+        </span>
+        <span style="font-size:.75rem;color:#64748b">
+          Активных: <strong>{{ installs|selectattr('is_active')|list|length }}</strong>
+          / {{ lic.max_installs }}
+        </span>
+      </div>
+
+      {% if installs %}
+      {% for inst in installs %}
+      <div style="padding:14px 20px;border-bottom:1px solid #f3f6f9;display:flex;align-items:flex-start;gap:14px">
+
+        <!-- Иконка статуса -->
+        <div style="width:36px;height:36px;border-radius:10px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.9rem;
+          background:{% if inst.is_active %}#f0fdf4{% else %}#fef2f2{% endif %};
+          color:{% if inst.is_active %}#16a34a{% else %}#dc2626{% endif %}">
+          <i class="bi bi-{% if inst.is_active %}check-circle{% else %}x-circle{% endif %}"></i>
+        </div>
+
+        <!-- Основная информация -->
+        <div style="flex:1;min-width:0">
+          <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+            <span class="fw-semibold" style="font-size:.875rem">
+              {{ inst.hostname or 'Неизвестный хост' }}
+            </span>
+            {% if inst.is_active %}
+            <span style="background:#f0fdf4;color:#16a34a;padding:1px 8px;border-radius:20px;font-size:.68rem;font-weight:700">АКТИВНА</span>
+            {% else %}
+            <span style="background:#fef2f2;color:#dc2626;padding:1px 8px;border-radius:20px;font-size:.68rem;font-weight:700">ДЕАКТИВИРОВАНА</span>
+            {% endif %}
+            {% if inst.app_version %}
+            <span style="background:#f1f5f9;color:#64748b;padding:1px 8px;border-radius:20px;font-size:.68rem">v{{ inst.app_version }}</span>
+            {% endif %}
+          </div>
+          <div style="font-size:.78rem;color:#94a3b8;display:flex;gap:16px;flex-wrap:wrap">
+            <span><i class="bi bi-fingerprint me-1"></i>{{ inst.instance_id[:20] }}…</span>
+            <span><i class="bi bi-geo me-1"></i>{{ inst.ip_address or '—' }}</span>
+            <span><i class="bi bi-calendar-plus me-1"></i>Активирована: {{ inst.activated_at.strftime('%d.%m.%Y %H:%M') if inst.activated_at else '—' }}</span>
+            <span><i class="bi bi-clock-history me-1"></i>Последний раз: {{ inst.last_seen.strftime('%d.%m.%Y %H:%M') if inst.last_seen else '—' }}</span>
+          </div>
+        </div>
+
+        <!-- Действия -->
+        <div class="flex-shrink-0">
+          {% if inst.is_active %}
+          <form method="POST" action="/admin/licenses/{{ lic.id }}/installs/{{ inst.id }}/deactivate">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-outline-danger" style="border-radius:7px;font-size:.75rem"
+                    onclick="return confirm('Деактивировать эту инсталляцию?')">
+              <i class="bi bi-x-circle me-1"></i>Деактивировать
+            </button>
+          </form>
+          {% else %}
+          <form method="POST" action="/admin/licenses/{{ lic.id }}/installs/{{ inst.id }}/activate">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-outline-success" style="border-radius:7px;font-size:.75rem"
+                    onclick="return confirm('Активировать эту инсталляцию снова?')">
+              <i class="bi bi-check-circle me-1"></i>Активировать
+            </button>
+          </form>
+          {% endif %}
+        </div>
+
+      </div>
+      {% endfor %}
+      {% else %}
+      <div style="padding:40px;text-align:center;color:#94a3b8">
+        <i class="bi bi-hdd d-block mb-2" style="font-size:2rem;opacity:.3"></i>
+        <p class="small mb-0">Инсталляций нет — лицензия ещё не активировалась</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Обращения -->
+    {% if feedback_count > 0 %}
+    <div class="card-flat p-4">
+      <div class="d-flex align-items-center justify-content-between">
+        <span class="fw-bold small"><i class="bi bi-chat-dots me-2 text-primary"></i>Обращения</span>
+        <a href="/admin/feedback?license={{ lic.id }}" class="text-primary small">
+          Посмотреть {{ feedback_count }} →
+        </a>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+
+  <!-- ── Правая колонка ── -->
+  <div class="col-lg-4">
+
+    <!-- Параметры лицензии -->
+    <div class="card-flat p-4 mb-4">
+      <h6 class="fw-bold mb-3">Параметры</h6>
+      <table style="width:100%;font-size:.845rem;border-collapse:collapse">
+        <tr style="border-bottom:1px solid #f3f6f9">
+          <td style="padding:8px 0;color:#64748b;width:45%">Тариф</td>
+          <td><span class="badge-plan-{{ lic.plan }}">{{ lic.plan }}</span></td>
+        </tr>
+        <tr style="border-bottom:1px solid #f3f6f9">
+          <td style="padding:8px 0;color:#64748b">Макс. польз.</td>
+          <td class="fw-semibold">{{ lic.max_users }}</td>
+        </tr>
+        <tr style="border-bottom:1px solid #f3f6f9">
+          <td style="padding:8px 0;color:#64748b">Инсталляций</td>
+          <td>
+            <span style="font-weight:700;color:{% if lic.installs_count >= lic.max_installs %}#dc2626{% else %}#16a34a{% endif %}">
+              {{ lic.installs_count }}/{{ lic.max_installs }}
+            </span>
+          </td>
+        </tr>
+        <tr style="border-bottom:1px solid #f3f6f9">
+          <td style="padding:8px 0;color:#64748b">Срок действия</td>
+          <td class="fw-semibold">
+            {% if lic.expires_at %}
+              {{ lic.expires_at.strftime('%d.%m.%Y') }}
+              {% if lic.is_expired %}<span style="color:#dc2626"> ✗</span>{% endif %}
+            {% else %}
+              <span style="color:#16a34a">Бессрочная</span>
+            {% endif %}
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:8px 0;color:#64748b">Выдана</td>
+          <td style="font-size:.78rem;color:#64748b">
+            {{ lic.issued_at.strftime('%d.%m.%Y') if lic.issued_at else '—' }}
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- Ключ -->
+    <div class="card-flat p-4 mb-4">
+      <h6 class="fw-bold mb-2">Лицензионный ключ</h6>
+      <div style="background:#f7f9fb;border-radius:8px;padding:10px 12px;display:flex;align-items:center;gap:8px">
+        <code id="licKey" style="font-size:.72rem;word-break:break-all;flex:1;color:#374151">{{ lic.key }}</code>
+        <button onclick="navigator.clipboard.writeText('{{ lic.key }}');this.textContent='✓'"
+                style="border:none;background:none;cursor:pointer;color:#1a56db;font-size:.8rem;flex-shrink:0">
+          Копировать
+        </button>
+      </div>
+    </div>
+
+    {% if lic.note %}
+    <div class="card-flat p-4">
+      <h6 class="fw-bold mb-2">Заметки</h6>
+      <p class="text-muted small mb-0" style="white-space:pre-wrap">{{ lic.note }}</p>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+{% endblock %}

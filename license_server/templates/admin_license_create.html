@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+{% block title %}Создать лицензию{% endblock %}
+{% block page_title %}Создать лицензию{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+<div class="col-lg-7">
+<div class="card-flat p-4">
+  <form method="POST">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-3">
+
+      <!-- Ключ -->
+      <div class="col-12">
+        <label class="form-label fw-semibold small">Лицензионный ключ</label>
+        <div class="input-group">
+          <input type="text" name="key" class="form-control"
+                 value="{{ suggested_key }}"
+                 style="border-radius:9px 0 0 9px;font-family:monospace;font-size:.82rem">
+          <button type="button" class="btn btn-outline-secondary"
+                  onclick="regen()" style="border-radius:0 9px 9px 0">↻</button>
+        </div>
+        <div class="form-text">Оставьте как есть или введите свой</div>
+      </div>
+
+      <!-- Организация -->
+      <div class="col-12">
+        <label class="form-label fw-semibold small">
+          Организация <span class="text-danger">*</span>
+        </label>
+        <input type="text" name="customer" class="form-control" required
+               style="border-radius:9px" placeholder="ГБПОУ Колледж № 1">
+      </div>
+
+      <!-- Email -->
+      <div class="col-md-6">
+        <label class="form-label fw-semibold small">Email</label>
+        <input type="email" name="email" class="form-control"
+               style="border-radius:9px" placeholder="admin@school.ru">
+      </div>
+
+      <!-- Тариф -->
+      <div class="col-md-6">
+        <label class="form-label fw-semibold small">Тариф</label>
+        <select name="plan" class="form-select" style="border-radius:9px"
+                onchange="onPlanChange(this.value)">
+          <option value="self_hosted">Self-Hosted — свой сервер, без деплоя</option>
+          <option value="cloud" selected>Cloud — наш сервер, автодеплой</option>
+          <option value="license_only">License Only — ключ + свой сервер</option>
+        </select>
+      </div>
+
+      <!-- Тип размещения — бейдж-индикатор -->
+      <div class="col-12">
+        <div id="hosting-badge" style="display:flex;align-items:center;gap:10px;
+                  padding:10px 14px;border-radius:10px;background:#eff6ff;
+                  border:1px solid #bfdbfe;font-size:.845rem">
+          <i class="bi bi-cloud-check" id="hosting-icon" style="color:#1a56db;font-size:1.1rem"></i>
+          <div>
+            <div style="font-weight:700;color:#1e40af" id="hosting-title">Cloud — наш сервер</div>
+            <div style="font-size:.75rem;color:#3b82f6" id="hosting-desc">
+              Инстанс разворачивается автоматически на нашем сервере
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Параметры -->
+      <div class="col-md-4">
+        <label class="form-label fw-semibold small">Макс. пользователей</label>
+        <input type="number" name="max_users" class="form-control"
+               value="50" min="1" style="border-radius:9px">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold small">Инсталляций</label>
+        <input type="number" name="max_installs" class="form-control"
+               value="1" min="1" style="border-radius:9px">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold small">Срок (дней, 0=∞)</label>
+        <input type="number" name="expires_days" class="form-control"
+               value="365" min="0" style="border-radius:9px">
+      </div>
+
+      <!-- Заметки -->
+      <div class="col-12">
+        <label class="form-label fw-semibold small">Заметки</label>
+        <textarea name="note" class="form-control" rows="2"
+                  style="border-radius:9px" placeholder="Необязательно…"></textarea>
+      </div>
+
+    </div>
+
+    <div class="d-flex gap-2 mt-4">
+      <button type="submit" class="btn btn-primary px-4" style="border-radius:9px">
+        <i class="bi bi-check-lg me-1"></i>Создать лицензию
+      </button>
+      <a href="/admin/licenses" class="btn btn-light px-4" style="border-radius:9px">Отмена</a>
+    </div>
+  </form>
+</div>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var PLANS = {
+  'self_hosted': {
+    icon:'bi-hdd',
+    bg:'#f0fdf4', border:'#bbf7d0',
+    title:'Self-Hosted — сервер клиента',
+    desc:'Клиент устанавливает приложение на своём сервере самостоятельно',
+    titleColor:'#166534', descColor:'#16a34a',
+    iconColor:'#16a34a',
+    users: 50, installs: 1, days: 365
+  },
+  'cloud': {
+    icon:'bi-cloud-check',
+    bg:'#eff6ff', border:'#bfdbfe',
+    title:'Cloud — наш сервер',
+    desc:'Инстанс разворачивается автоматически на нашем сервере',
+    titleColor:'#1e40af', descColor:'#3b82f6',
+    iconColor:'#1a56db',
+    users: 50, installs: 1, days: 365
+  },
+  'license_only': {
+    icon:'bi-key',
+    bg:'#fdf4ff', border:'#e9d5ff',
+    title:'License Only — ключ без деплоя',
+    desc:'Клиент устанавливает сам, использует наш License Server для обновлений',
+    titleColor:'#581c87', descColor:'#9333ea',
+    iconColor:'#9333ea',
+    users: 50, installs: 1, days: 365
+  }
+};
+
+function onPlanChange(plan) {
+  var p = PLANS[plan] || PLANS['cloud'];
+  var badge = document.getElementById('hosting-badge');
+  badge.style.background = p.bg;
+  badge.style.borderColor = p.border;
+  document.getElementById('hosting-icon').className = 'bi ' + p.icon;
+  document.getElementById('hosting-icon').style.color = p.iconColor;
+  document.getElementById('hosting-title').textContent = p.title;
+  document.getElementById('hosting-title').style.color = p.titleColor;
+  document.getElementById('hosting-desc').textContent = p.desc;
+  document.getElementById('hosting-desc').style.color = p.descColor;
+  document.querySelector('[name=max_users]').value  = p.users;
+  document.querySelector('[name=max_installs]').value = p.installs;
+  document.querySelector('[name=expires_days]').value = p.days;
+}
+
+function regen() {
+  var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  var k = '';
+  for (var i = 0; i < 32; i++) k += chars[Math.floor(Math.random()*chars.length)];
+  document.querySelector('input[name="key"]').value = k;
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  onPlanChange('cloud');
+});
+</script>
+{% endblock %}

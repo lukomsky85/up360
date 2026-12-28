@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% block title %}Аудитории • Диспетчер{% endblock %}
+{% block extra_css %}
+<style>
+.d-card{background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.07),0 4px 16px rgba(0,0,0,.05);border:1px solid #f1f5f9;}
+.d-btn{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.78rem;text-decoration:none;border:1.5px solid transparent;transition:all .15s;}
+.d-btn.del{background:#fff1f2;border-color:#fecdd3;color:#e11d48;}.d-btn.del:hover{background:#ffe4e6;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Аудитории</h1>
+    <p class="text-muted small mb-0">{{ auditoriums|length }} аудиторий{% if branch_ctx and branch_ctx.on %} · {{ branch_ctx.label }}{% if branch_ctx.scope == 'all' %} — новые добавятся в головную организацию; для филиала выберите его в шапке{% endif %}{% endif %}</p>
+  </div>
+  <button class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#addAudModal">
+    <i class="bi bi-plus-lg me-2"></i>Добавить аудиторию
+  </button>
+</div>
+
+<div class="d-card overflow-hidden">
+  <table class="table table-hover mb-0">
+    <thead style="background:#f8fafc">
+      <tr>
+        <th class="ps-4 py-3 small text-muted fw-semibold">Номер</th>
+        <th class="py-3 small text-muted fw-semibold">Корпус</th>
+        <th class="py-3 small text-muted fw-semibold">Вместимость</th>
+        <th class="py-3 small text-muted fw-semibold">Тип</th>
+        <th class="py-3 small text-muted fw-semibold">{{ term.department }}</th>
+        <th class="py-3 small text-muted fw-semibold">Оснащение</th>
+        <th class="pe-4 py-3 small text-muted fw-semibold">Действия</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for aud in auditoriums %}
+      <tr>
+        <td class="ps-4 py-3 fw-bold">{{ aud.number }}{% if branch_ctx and branch_ctx.on and branch_ctx.scope == 'all' %}<div class="small fw-normal text-muted">{{ aud.branch.name if aud.branch else 'Головная' }}</div>{% endif %}</td>
+        <td class="py-3 small text-muted">{{ aud.building or '—' }}</td>
+        <td class="py-3 small">{{ aud.capacity }} чел.</td>
+        <td class="py-3 small text-muted">{{ aud.type or '—' }}</td>
+        <td class="py-3 small text-muted">{{ aud.department.name if aud.department else '—' }}</td>
+        <td class="py-3">
+          {% if aud.has_projector %}<span class="badge bg-info bg-opacity-10 text-info me-1" style="font-size:.65rem">Проектор</span>{% endif %}
+          {% if aud.has_computers %}<span class="badge bg-success bg-opacity-10 text-success" style="font-size:.65rem">ПК</span>{% endif %}
+        </td>
+        <td class="pe-4 py-3">
+          <a href="{{ url_for('dispatcher.delete_auditorium', id=aud.id) }}" class="d-btn del" title="Удалить"
+             onclick="return confirm('Удалить аудиторию {{ aud.number }}?')"><i class="bi bi-trash"></i></a>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="text-center py-5 text-muted">
+        <i class="bi bi-door-open fs-1 d-block mb-2 opacity-25"></i>Аудиторий нет
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Модальное окно -->
+<div class="modal fade" id="addAudModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:16px;border:none">
+      <div class="modal-header border-0 pt-4 px-4 pb-0">
+        <h5 class="modal-title fw-bold"><i class="bi bi-door-open me-2 text-primary"></i>Новая аудитория</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{{ url_for('dispatcher.auditoriums') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body px-4 py-3">
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Номер <span class="text-danger">*</span></label>
+              <input type="text" name="number" class="form-control" required style="border-radius:10px" placeholder="301">
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Корпус</label>
+              <input type="text" name="building" class="form-control" style="border-radius:10px" placeholder="А">
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Вместимость</label>
+              <input type="number" name="capacity" class="form-control" style="border-radius:10px" min="1" value="30">
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Тип</label>
+              <select name="type" class="form-select" style="border-radius:10px">
+                <option value="">—</option>
+                <option value="Лекционная">Лекционная</option>
+                <option value="Практическая">Практическая</option>
+                <option value="Компьютерный класс">Компьютерный класс</option>
+                <option value="Лаборатория">Лаборатория</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold small">{{ term.department }}</label>
+              <select name="department_id" class="form-select" style="border-radius:10px">
+                <option value="">—</option>
+                {% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <div class="form-check"><input type="checkbox" name="has_projector" class="form-check-input" id="proj">
+              <label class="form-check-label small" for="proj">Проектор</label></div>
+            </div>
+            <div class="col-6">
+              <div class="form-check"><input type="checkbox" name="has_computers" class="form-check-input" id="pcs">
+              <label class="form-check-label small" for="pcs">Компьютеры</label></div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-0 px-4 pb-4 pt-0">
+          <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Отмена</button>
+          <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Добавить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

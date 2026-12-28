@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block title %}Письма{% endblock %}
+{% block content %}
+<style>
+.ml *,.ml *::before,.ml *::after{box-sizing:border-box}
+.ml{--ink:#0f172a;--mut:#64748b;--ln:#e2e8f0;--acc:#1a56db;max-width:1180px}
+.ml h1{font-size:1.5rem;font-weight:700;margin:0 0 4px;color:var(--ink)}
+.ml .lead{color:var(--mut);margin:0 0 16px;max-width:80ch;font-size:.92rem}
+.ml-sum{display:flex;gap:22px;flex-wrap:wrap;margin:0 0 14px;font-size:.88rem;color:var(--mut)}
+.ml-sum b{color:var(--ink);font-size:1.05rem;margin-right:4px}.ml-sum .bad b{color:#b91c1c}
+.ml-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
+.ml-tabs{display:flex;gap:4px;flex-wrap:wrap}
+.ml-tabs a{padding:6px 12px;border-radius:8px;text-decoration:none;color:#334155;font-size:.88rem;border:1px solid transparent}
+.ml-tabs a.on{background:var(--ink);color:#fff}.ml-tabs a:not(.on):hover{border-color:var(--ln)}
+.ml-f{display:flex;gap:6px;flex-wrap:wrap}
+.ml-f input,.ml-f select{padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-size:.88rem}
+.ml-f input{min-width:240px}
+.ml-card{background:#fff;border:1px solid var(--ln);border-radius:12px;overflow-x:auto}
+.ml table{width:100%;border-collapse:collapse;font-size:.87rem}
+.ml th{text-align:left;font-weight:600;color:var(--mut);font-size:.78rem;padding:9px 12px;border-bottom:1px solid var(--ln);white-space:nowrap}
+.ml td{padding:9px 12px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+.ml tr:last-child td{border-bottom:0}
+.ml .t{white-space:nowrap;color:var(--mut)}
+.ml .to{word-break:break-all;color:var(--ink)}
+.ml .org{display:block;font-size:.78rem;color:#1e40af;margin-top:2px}
+.ml .src{font-size:.8rem;color:var(--mut)}.ml .src b{color:#334155;font-weight:600}
+.ml .ok{color:#15803d;font-weight:600;white-space:nowrap}.ml .er{color:#b91c1c;font-weight:600}
+.ml .er span{display:block;font-weight:400;font-size:.78rem;max-width:30ch}
+.ml-empty{padding:26px;text-align:center;color:var(--mut)}
+.ml-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ml-note{font-size:.8rem;color:var(--mut);margin-top:10px}
+</style>
+<div class="ml">
+  <h1>Письма</h1>
+  <p class="lead">Всё, что сервер отправил по почте: письма клиентам на почту инстансов (регистрация, данные для входа, уведомления) и письма самих инстансов через почтовый мост. Текст писем не хранится — только кому, тема и результат.</p>
+  <div class="ml-sum">
+    <span><b>{{ st.day }}</b>за сутки</span>
+    <span><b>{{ st.day_relay }}</b>через почтовый мост</span>
+    <span class="{{ 'bad' if st.day_failed }}"><b>{{ st.day_failed }}</b>не отправлено</span>
+    {% if st.since %}<span>журнал ведётся с {{ since_local }}</span>{% endif %}
+  </div>
+  <div class="ml-bar">
+    <nav class="ml-tabs" aria-label="Какие письма">
+      {% for code, label in views %}<a href="{{ url_for('admin.admin_mail_log', view=code, q=q or None, days=days) }}" class="{{ 'on' if view == code }}"{% if view == code %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+    </nav>
+    <form class="ml-f" method="GET">
+      <input type="hidden" name="view" value="{{ view }}">
+      <label class="ml-vh" for="mlQ">Поиск</label>
+      <input id="mlQ" type="search" name="q" value="{{ q }}" placeholder="Почта, тема, организация или поддомен">
+      <label class="ml-vh" for="mlD">Период</label>
+      <select id="mlD" name="days" onchange="this.form.submit()">{% for d, l in ((1, 'Сутки'), (7, 'Неделя'), (30, '30 дней'), (180, 'Полгода')) %}<option value="{{ d }}" {{ 'selected' if d == days }}>{{ l }}</option>{% endfor %}</select>
+    </form>
+  </div>
+  <div class="ml-card">
+    {% if rows %}
+    <table>
+      <thead><tr><th>Когда</th><th>Кому</th><th>Тема</th><th>Откуда</th><th>Результат</th></tr></thead>
+      <tbody>{% for r in rows %}
+        <tr>
+          <td class="t">{{ r.local }}</td>
+          <td class="to">{{ r.rcpt }}{% for o in r.orgs %}<span class="org">{{ o }}</span>{% endfor %}</td>
+          <td>{{ r.subject or '—' }}</td>
+          <td class="src">{% if r.kind == 'relay' %}<b>Инстанс</b> {{ r.customer or ('лицензия ' ~ r.lic_id) }}{% else %}<b>Сервер</b>{% if r.path %} {{ r.path }}{% endif %}{% endif %}{% if r.source == 'journal' %} · из журнала службы{% endif %}</td>
+          <td>{% if r.ok %}<span class="ok">отправлено</span>{% else %}<span class="er">ошибка{% if r.error %}<span>{{ r.error }}</span>{% endif %}</span>{% endif %}</td>
+        </tr>{% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="ml-empty">{{ 'По этому запросу писем нет.' if q else 'За этот период писем нет.' }}</div>
+    {% endif %}
+  </div>
+  <p class="ml-note">«Клиентам» — письма на почту администраторов инстансов из регистраций. Показано не больше 500 последних писем; записи старше полугода удаляются.</p>
+</div>
+
+{% endblock %}

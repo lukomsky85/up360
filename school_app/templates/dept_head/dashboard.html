@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block title %}{{ term.department }} • {{ department.name }}{% endblock %}
+{% block extra_css %}
+<style>
+.r-card{background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.07),0 4px 16px rgba(0,0,0,.05);border:1px solid #f1f5f9;}
+.stat-icon{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.15rem;flex-shrink:0;}
+.nav-link-card{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;text-decoration:none;color:#374151;font-size:.87rem;font-weight:500;transition:background .15s,color .15s;}
+.nav-link-card:hover{background:#f1f5f9;color:#2563eb;}
+.nav-link-card i{width:18px;text-align:center;color:#94a3b8;}
+.nav-link-card:hover i{color:#2563eb;}
+.t-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #f9fafb;}
+.t-row:last-child{border-bottom:none;}
+.t-avatar{width:36px;height:36px;border-radius:10px;background:#eff6ff;color:#2563eb;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;font-size:.9rem;}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-start justify-content-between mb-4 flex-wrap gap-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ department.name }}</h1>
+    <p class="text-muted small mb-0">
+      <i class="bi bi-building me-1"></i>{{ department.faculty.name if department.faculty else 'Факультет не указан' }}
+      &nbsp;·&nbsp;<i class="bi bi-crown me-1 text-warning"></i>{{ teacher.name }}
+    </p>
+  </div>
+  <span class="badge px-3 py-2 fs-6" style="background:#fff7ed;color:#c2410c;border:1.5px solid #fed7aa">
+    <i class="bi bi-crown me-1"></i>ЗАВ. КАФЕДРОЙ
+  </span>
+</div>
+
+<!-- Статистика -->
+<div class="row g-3 mb-4">
+  {% for label, val, icon, bg, clr in [
+    ('Преподавателей',  stats.teachers_count,        'bi-person-video3',    '#eff6ff','#2563eb'),
+    ('Часов нагрузки',  stats.total_workload_hours,  'bi-clock',            '#f0fdf4','#16a34a'),
+    ('Ведомостей',      stats.gradesheets_count,     'bi-file-earmark-text','#fffbeb','#d97706'),
+    ('Учебных планов',  stats.plans_count,           'bi-calendar3',        '#f5f3ff','#7c3aed'),
+  ] %}
+  <div class="col-6 col-md-3">
+    <div class="r-card p-3">
+      <div class="d-flex align-items-center gap-3">
+        <div class="stat-icon" style="background:{{ bg }};color:{{ clr }}"><i class="bi {{ icon }}"></i></div>
+        <div>
+          <div class="fw-bold lh-1" style="font-size:1.6rem;color:#0f172a">{{ val }}</div>
+          <div class="text-muted" style="font-size:.74rem">{{ label }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-3">
+  <!-- Навигация -->
+  <div class="col-lg-3">
+    <div class="r-card p-4 h-100">
+      <h6 class="fw-bold mb-3 text-muted text-uppercase" style="font-size:.7rem;letter-spacing:.8px">Разделы</h6>
+      <div class="d-flex flex-column gap-1">
+        <a href="{{ url_for('dept_head.department_info') }}" class="nav-link-card"><i class="bi bi-building"></i>О кафедре</a>
+        <a href="{{ url_for('dept_head.teachers') }}"        class="nav-link-card"><i class="bi bi-people"></i>{{ term.teachers }}</a>
+        <a href="{{ url_for('dept_head.workload') }}"        class="nav-link-card"><i class="bi bi-graph-up"></i>Нагрузка</a>
+        <a href="{{ url_for('dept_head.gradesheets') }}"     class="nav-link-card"><i class="bi bi-file-earmark-text"></i>Ведомости</a>
+        <a href="{{ url_for('dept_head.plans') }}"           class="nav-link-card"><i class="bi bi-calendar3"></i>Учебные планы</a>
+        <a href="{{ url_for('dept_head.notifications') }}"   class="nav-link-card"><i class="bi bi-bell"></i>Уведомления</a>
+        <hr class="my-1">
+        <a href="{{ url_for('teacher.dashboard') }}"         class="nav-link-card"><i class="bi bi-person"></i>Мой кабинет</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Преподаватели -->
+  <div class="col-lg-9">
+    <div class="r-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Преподаватели кафедры</h6>
+        <a href="{{ url_for('dept_head.teachers') }}" class="text-primary small">Все →</a>
+      </div>
+      {% for t in teachers %}
+      {% set tw = teacher_workloads.get(t.id, {}) %}
+      {% set gs = teacher_gradesheets.get(t.id, []) %}
+      <div class="t-row">
+        <div class="t-avatar">{{ t.name[0] }}</div>
+        <div class="flex-grow-1 min-width-0">
+          <a href="{{ url_for('dept_head.teacher_detail', id=t.id) }}" class="fw-semibold text-decoration-none" style="font-size:.88rem">{{ t.name }}</a>
+          <div class="text-muted" style="font-size:.74rem">{{ t.email or '—' }}</div>
+        </div>
+        <div class="text-center" style="min-width:60px">
+          <div class="fw-bold text-primary small">{{ tw.get('total_hours', 0) }}<span class="text-muted fw-normal"> ч</span></div>
+          <div class="text-muted" style="font-size:.65rem">нагрузка</div>
+        </div>
+        <div class="text-center" style="min-width:50px">
+          <div class="fw-bold text-warning small">{{ gs|length }}</div>
+          <div class="text-muted" style="font-size:.65rem">ведомостей</div>
+        </div>
+      </div>
+      {% else %}
+      <div class="text-center py-3 text-muted small opacity-50">
+        <i class="bi bi-people d-block fs-3 mb-1"></i>Преподавателей нет
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

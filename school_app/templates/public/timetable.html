@@ -1,0 +1,232 @@
+{% extends 'public/base.html' %}
+{% block title %}Расписание занятий{% endblock %}
+
+{% block hero %}
+<div class="pub-hero">
+  <div style="max-width:1280px;margin:0 auto">
+    <h1><i class="bi bi-calendar-week me-2"></i>Расписание занятий</h1>
+    <p>Выберите группу или преподавателя, чтобы посмотреть расписание</p>
+    <div class="pub-filter-card">
+      <form method="GET" id="filterForm">
+        <div class="row g-3 align-items-end">
+          <div class="col-md-4">
+            <div class="pub-filter-label">Учебная группа</div>
+            <select name="group_id" class="pub-select" id="groupSelect">
+              <option value="">— Выберите группу —</option>
+              {% for g in groups %}
+              <option value="{{ g.id }}" {{ 'selected' if filters.group_id==g.id }}>{{ g.name }}{% if g.specialty %} · {{ g.specialty[:30] }}{% endif %}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <div class="pub-filter-label">{{ term.teacher }}</div>
+            <select name="teacher_id" class="pub-select" id="teacherSelect">
+              <option value="">— Выберите преподавателя —</option>
+              {% for t in teachers %}
+              <option value="{{ t.id }}" {{ 'selected' if filters.teacher_id==t.id }}>{{ t.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-2">
+            <div class="pub-filter-label">День недели</div>
+            <select name="day" class="pub-select">
+              <option value="">Все дни</option>
+              {% for d,n in [(1,'Понедельник'),(2,'Вторник'),(3,'Среда'),(4,'Четверг'),(5,'Пятница'),(6,'Суббота')] %}
+              <option value="{{ d }}" {{ 'selected' if filters.day==d }}>{{ n }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-2">
+            <button type="submit" class="btn btn-light fw-semibold w-100" style="border-radius:10px;padding:9px">
+              <i class="bi bi-search me-1"></i>Найти
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+{% set days_full = {1:'Понедельник',2:'Вторник',3:'Среда',4:'Четверг',5:'Пятница',6:'Суббота'} %}
+{% set days_short = {1:'Пн',2:'Вт',3:'Ср',4:'Чт',5:'Пт',6:'Сб'} %}
+
+{% if filters.group_id or filters.teacher_id %}
+
+  {# Определяем заголовок контекста #}
+  {% if filters.group_id %}
+    {% set ctx_obj = groups|selectattr('id','equalto',filters.group_id)|first %}
+    {% set ctx_label = 'Группа ' ~ ctx_obj.name if ctx_obj else '' %}
+    {% set ctx_sub   = ctx_obj.specialty or '' if ctx_obj else '' %}
+  {% else %}
+    {% set ctx_obj = teachers|selectattr('id','equalto',filters.teacher_id)|first %}
+    {% set ctx_label = ctx_obj.name if ctx_obj else '' %}
+    {% set ctx_sub   = (ctx_obj.department.name if ctx_obj and ctx_obj.department else '') %}
+  {% endif %}
+
+  <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+    <div>
+      <h2 class="h4 fw-bold mb-1">{{ ctx_label }}</h2>
+      {% if ctx_sub %}<p class="text-muted small mb-0">{{ ctx_sub }}</p>{% endif %}
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+      <span class="badge" style="background:#eff6ff;color:var(--blue);font-size:.8rem;padding:6px 12px">
+        <i class="bi bi-list-ul me-1"></i>{{ entries|length }} занятий
+      </span>
+      {% if filters.group_id %}
+      <a href="{{ url_for('dispatcher.public_timetable_by_group', group_id=filters.group_id) }}"
+         class="btn btn-sm btn-outline-primary" style="border-radius:8px">
+        <i class="bi bi-printer me-1"></i>Версия для печати
+      </a>
+      {% elif filters.teacher_id %}
+      <a href="{{ url_for('dispatcher.public_timetable_by_teacher', teacher_id=filters.teacher_id) }}"
+         class="btn btn-sm btn-outline-primary" style="border-radius:8px">
+        <i class="bi bi-printer me-1"></i>Версия для печати
+      </a>
+      {% endif %}
+      <a href="{{ url_for('dispatcher.public_timetable') }}" class="btn btn-sm btn-outline-secondary" style="border-radius:8px">
+        <i class="bi bi-x-lg me-1"></i>Сбросить
+      </a>
+    </div>
+  </div>
+
+  {% set grouped = entries | groupby('day_of_week') %}
+  {% if grouped %}
+  <div class="sched-grid">
+    {% for day_num, day_entries in grouped %}
+    <div class="day-card">
+      <div class="day-card-header">
+        <span class="day-name">
+          <span style="width:8px;height:8px;border-radius:50%;background:var(--blue);display:inline-block"></span>
+          {{ days_full.get(day_num, 'День ' ~ day_num) }}
+        </span>
+        <span class="day-badge">{{ day_entries|list|length }} пар</span>
+      </div>
+      {% for entry in day_entries|sort(attribute='lesson_number') %}
+      <div class="lesson-item">
+        <div class="lesson-num">{{ entry.lesson_number or '?' }}</div>
+        <div style="min-width:0">
+          <div class="lesson-time">{{ entry.time_display }}</div>
+          <div class="lesson-subject">{{ entry.subject.title if entry.subject else '—' }}</div>
+          <div class="lesson-meta">
+            {% if entry.teacher and not filters.teacher_id %}
+            <span><i class="bi bi-person me-1"></i>{{ entry.teacher.name }}</span>
+            {% endif %}
+            {% if entry.group and not filters.group_id %}
+            <span><i class="bi bi-people me-1"></i>{{ entry.group.name }}</span>
+            {% endif %}
+            {% if entry.auditorium %}
+            <span class="meta-chip room"><i class="bi bi-door-open"></i>ауд. {{ entry.auditorium.number }}</span>
+            {% endif %}
+            {% if entry.class_type %}
+            <span class="meta-chip type">{{ entry.class_type.name }}</span>
+            {% endif %}
+            {% if entry.week_type != 'both' %}
+            <span class="meta-chip week">{{ 'нечет.' if entry.week_type=='odd' else 'чёт.' }}</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-block">
+    <i class="bi bi-calendar-x" style="font-size:3rem;color:#cbd5e1;display:block;margin-bottom:16px"></i>
+    <h5 class="fw-bold mb-2" style="color:#374151">Расписание не найдено</h5>
+    <p class="text-muted small">Для выбранного фильтра записей нет</p>
+  </div>
+  {% endif %}
+
+{% elif request.args.get('view') == 'groups' %}
+  <!-- Список всех групп -->
+  <h2 class="h4 fw-bold mb-4">Все учебные группы</h2>
+  <div class="row g-3">
+    {% for g in groups %}
+    <div class="col-md-4 col-lg-3">
+      <a href="{{ url_for('dispatcher.public_timetable') }}?group_id={{ g.id }}"
+         class="d-block p-4 text-decoration-none" style="background:#fff;border-radius:14px;border:1px solid var(--border);transition:all .15s"
+         onmouseover="this.style.borderColor='#bfdbfe';this.style.background='#eff6ff'"
+         onmouseout="this.style.borderColor='var(--border)';this.style.background='#fff'">
+        <div class="fw-bold text-dark mb-1"><i class="bi bi-people me-2 text-primary"></i>{{ g.name }}</div>
+        {% if g.specialty %}<div class="text-muted small">{{ g.specialty[:40] }}</div>{% endif %}
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+
+{% elif request.args.get('view') == 'teachers' %}
+  <!-- Список всех преподавателей -->
+  <h2 class="h4 fw-bold mb-4">{{ term.teachers }}</h2>
+  <div class="row g-3">
+    {% for t in teachers %}
+    <div class="col-md-4 col-lg-3">
+      <a href="{{ url_for('dispatcher.public_timetable') }}?teacher_id={{ t.id }}"
+         class="d-block p-4 text-decoration-none" style="background:#fff;border-radius:14px;border:1px solid var(--border);transition:all .15s"
+         onmouseover="this.style.borderColor='#bfdbfe';this.style.background='#eff6ff'"
+         onmouseout="this.style.borderColor='var(--border)';this.style.background='#fff'">
+        <div class="d-flex align-items-center gap-3">
+          <div style="width:36px;height:36px;border-radius:10px;background:#eff6ff;color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0">
+            {{ t.name[0] }}
+          </div>
+          <div style="min-width:0">
+            <div class="fw-bold text-dark small">{{ t.name }}</div>
+            {% if t.department %}<div class="text-muted" style="font-size:.73rem">{{ t.department.name[:30] }}</div>{% endif %}
+          </div>
+        </div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+
+{% else %}
+  <!-- Начальный экран — подсказки -->
+  <div class="row g-4 mt-2">
+    <div class="col-md-4">
+      <div style="background:#fff;border-radius:16px;border:1px solid var(--border);padding:28px 24px;text-align:center">
+        <div style="width:56px;height:56px;border-radius:14px;background:#eff6ff;color:var(--blue);font-size:1.5rem;display:flex;align-items:center;justify-content:center;margin:0 auto 14px">
+          <i class="bi bi-people"></i>
+        </div>
+        <h6 class="fw-bold mb-2">По группам</h6>
+        <p class="text-muted small mb-3">Расписание для конкретной учебной группы</p>
+        <a href="?view=groups" class="btn btn-outline-primary btn-sm px-4" style="border-radius:8px">Выбрать группу</a>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div style="background:#fff;border-radius:16px;border:1px solid var(--border);padding:28px 24px;text-align:center">
+        <div style="width:56px;height:56px;border-radius:14px;background:#f0fdf4;color:var(--green);font-size:1.5rem;display:flex;align-items:center;justify-content:center;margin:0 auto 14px">
+          <i class="bi bi-person-video3"></i>
+        </div>
+        <h6 class="fw-bold mb-2">По преподавателям</h6>
+        <p class="text-muted small mb-3">Расписание конкретного преподавателя</p>
+        <a href="?view=teachers" class="btn btn-outline-success btn-sm px-4" style="border-radius:8px">Выбрать преподавателя</a>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div style="background:#fff;border-radius:16px;border:1px solid var(--border);padding:28px 24px;text-align:center">
+        <div style="width:56px;height:56px;border-radius:14px;background:#f5f3ff;color:var(--violet);font-size:1.5rem;display:flex;align-items:center;justify-content:center;margin:0 auto 14px">
+          <i class="bi bi-search"></i>
+        </div>
+        <h6 class="fw-bold mb-2">Быстрый поиск</h6>
+        <p class="text-muted small mb-3">Используйте форму выше для поиска</p>
+        <button onclick="document.getElementById('groupSelect').focus()"
+                class="btn btn-outline-secondary btn-sm px-4" style="border-radius:8px">Начать поиск</button>
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// При выборе группы — сбросить преподавателя и наоборот
+document.getElementById('groupSelect')?.addEventListener('change', function(){
+  if(this.value) document.getElementById('teacherSelect').value = '';
+});
+document.getElementById('teacherSelect')?.addEventListener('change', function(){
+  if(this.value) document.getElementById('groupSelect').value = '';
+});
+</script>
+{% endblock %}

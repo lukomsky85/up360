@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% block title %}Редактирование пользователя • Администратор{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+<div class="col-lg-7">
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <a href="{{ url_for('admin.admin_users') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+    <div>
+      <h1 class="h4 fw-bold mb-0">Редактировать пользователя</h1>
+      <p class="text-muted small mb-0">{{ user.username }}</p>
+    </div>
+  </div>
+  <div class="card border-0 shadow-sm" style="border-radius:16px">
+    <div class="card-body p-4">
+      <form method="POST" data-user-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3">
+          <div class="col-6">
+            <label class="form-label fw-semibold small">Логин <span class="text-danger">*</span></label>
+            <input type="text" name="username" class="form-control" value="{{ user.username }}" required style="border-radius:10px">
+          </div>
+          <div class="col-6">
+            <label class="form-label fw-semibold small">Новый пароль <span class="text-muted">(оставьте пустым)</span></label>
+            <input type="password" name="password" class="form-control" minlength="6" style="border-radius:10px" placeholder="••••••">
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-semibold small">ФИО</label>
+            <input type="text" name="full_name" class="form-control" value="{{ user.full_name or '' }}" style="border-radius:10px">
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-semibold small">Email</label>
+            <input type="email" name="email" class="form-control" value="{{ user.email or '' }}" style="border-radius:10px">
+            {% if user.email %}
+            <div class="small mt-1 {{ 'text-success' if user.email_confirmed_at else 'text-warning' }}">
+              {% if user.email_confirmed_at %}<i class="bi bi-check-circle-fill me-1"></i>Email подтверждён
+              {% else %}<i class="bi bi-exclamation-circle me-1"></i>Email не подтверждён — письма системы на него не уходят.
+                <button type="submit" form="sendConfirmForm" class="btn btn-link btn-sm p-0 align-baseline">Отправить письмо подтверждения</button>
+                · <button type="submit" form="markConfirmForm" class="btn btn-link btn-sm p-0 align-baseline">Отметить подтверждённым</button>{% endif %}
+            </div>
+            {% endif %}
+          </div>
+          <div class="col-6">
+            <label class="form-label fw-semibold small">Роль <span class="text-danger">*</span></label>
+            <select name="role" class="form-select" style="border-radius:10px">
+              {% for role in roles %}
+              <option value="{{ role.name }}" {% if user.role == role.name %}selected{% endif %}>{{ role.display_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label fw-semibold small">{{ term.teacher }}</label>
+            <select name="teacher_id" class="form-select" style="border-radius:10px">
+              <option value="">— не привязан —</option>
+              {% for t in teachers %}
+              <option value="{{ t.id }}" {% if user.teacher_id == t.id %}selected{% endif %}>{{ t.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% if branch_ctx and branch_ctx.on and not branch_ctx.locked %}
+          <div class="col-12">
+            <label class="form-label fw-semibold small" for="branchSel">Филиал</label>
+            <select name="branch_id" id="branchSel" class="form-select" style="border-radius:10px">
+              <option value="">Головная организация — видит все филиалы</option>
+              {% for b in branch_ctx.list if b.is_active != false or user.branch_id == b.id %}<option value="{{ b.id }}" {% if user.branch_id == b.id %}selected{% endif %}>{{ b.name }} — только этот филиал</option>{% endfor %}
+            </select>
+            <div class="form-text">Для преподавателей не важно: они видят свои группы во всех филиалах.</div>
+          </div>
+          {% endif %}
+            <div class="col-12" id="facultyBindWrap" data-role-bind="dean">
+            <label class="form-label fw-semibold small">{{ 'Какое отделение возглавляет' if institution_type == 'spo' else 'Декан факультета' }}</label>
+            <select name="faculty_dean_id" class="form-select" style="border-radius:10px">
+              <option value="">— не назначать —</option>
+              {% for f in faculties %}<option value="{{ f.id }}" {% if cur_faculty_id == f.id %}selected{% endif %}>{{ f.name }}{% if f.dean and f.dean.id != edit_teacher_id %} (сейчас: {{ f.dean.name }}){% endif %}</option>{% endfor %}
+            </select>
+            {% if not faculties %}<div class="form-text">{{ term.faculties }} ещё не созданы: <a href="{{ url_for_structure('faculties') }}">добавить</a>.</div>{% endif %}
+          </div>
+          {% if institution_type == 'vuz' or cur_department_id %}
+          <div class="col-12" id="departmentBindWrap" data-role-bind="department_head">
+            <label class="form-label fw-semibold small">{{ 'Какую кафедру возглавляет' if institution_type == 'vuz' else 'Какое подразделение возглавляет' }}</label>
+            <select name="department_head_id" class="form-select" style="border-radius:10px">
+              <option value="">— не назначать —</option>
+              {% for d in departments %}<option value="{{ d.id }}" {% if cur_department_id == d.id %}selected{% endif %}>{{ d.name }}{% if d.head and d.head.id != edit_teacher_id %} (сейчас: {{ d.head.name }}){% endif %}</option>{% endfor %}
+            </select>
+            {% if not departments %}<div class="form-text">{{ term.departments }} ещё не созданы: <a href="{{ url_for_structure('departments') }}">добавить</a>.</div>{% endif %}
+          </div>
+          {% endif %}
+        </div>
+        <div class="d-flex gap-2 mt-4">
+          <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Сохранить</button>
+          <a href="{{ url_for('admin.admin_users') }}" class="btn btn-light px-4">Отмена</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+(function () {
+  /* Поля привязки видны только для своей роли; скрытые не отправляются. */
+  document.querySelectorAll('form[data-user-form]').forEach(function (form) {
+    var role = form.querySelector('select[name="role"]');
+    function sync() {
+      form.querySelectorAll('[data-role-bind]').forEach(function (w) {
+        var on = w.getAttribute('data-role-bind').split(' ').indexOf(role.value) !== -1;
+        w.style.display = on ? '' : 'none';
+        w.querySelectorAll('select,input').forEach(function (el) { el.disabled = !on; });
+      });
+    }
+    role.addEventListener('change', sync); sync();
+  });
+})();
+</script>
+<form id="markConfirmForm" method="POST" action="{{ url_for('admin.admin_user_mark_confirmed', id=user.id) }}" hidden>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+</form>
+<form id="sendConfirmForm" method="POST" action="{{ url_for('admin.admin_user_send_confirm', id=user.id) }}" hidden>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+</form>
+{% endblock %}

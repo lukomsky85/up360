@@ -1,0 +1,12 @@
+{% if r.pages > 1 %}
+{% set ea = endpoint_args or {} %}
+<nav class="ss-pager" aria-label="Страницы">
+  {% if r.page > 1 %}<a href="{{ ss.page_url(endpoint, r.f, r.page - 1, **ea) }}" aria-label="Предыдущая">‹</a>{% endif %}
+  {% for p in range(1, r.pages + 1) %}
+    {% if p == 1 or p == r.pages or (p - r.page)|abs <= 2 %}
+      {% if p == r.page %}<span class="on" aria-current="page">{{ p }}</span>{% else %}<a href="{{ ss.page_url(endpoint, r.f, p, **ea) }}">{{ p }}</a>{% endif %}
+    {% elif (p - r.page)|abs == 3 %}<span class="gap">…</span>{% endif %}
+  {% endfor %}
+  {% if r.page < r.pages %}<a href="{{ ss.page_url(endpoint, r.f, r.page + 1, **ea) }}" aria-label="Следующая">›</a>{% endif %}
+</nav>
+{% endif %}

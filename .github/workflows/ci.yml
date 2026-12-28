@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Check repository contents
+        run: python3 scripts/check_repository.py
+
+      - name: Check Python and shell syntax
+        run: |
+          python3 -m compileall -q school_app license_server
+          find school_app license_server -name '*.sh' -print0 | xargs -0 -n1 bash -n
+
+      - name: Install dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -r school_app/requirements.txt -r license_server/requirements.txt
+
+      - name: Test School App
+        working-directory: school_app
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Test License Server
+        working-directory: license_server
+        run: python3 -m unittest discover -s tests -v

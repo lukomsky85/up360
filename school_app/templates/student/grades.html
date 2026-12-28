@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Оценки{% endblock %}
+{% block extra_css %}{% include 'student/_style.html' %}
+<style>.sj{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:14px 18px;border-top:1px solid #f1f5f9}
+.sj:first-child{border-top:0}.sj h3{font-size:.98rem;font-weight:600;margin:0;color:var(--ink_)}
+.sj .avg{font-weight:700;font-size:1.1rem;text-align:right;font-variant-numeric:tabular-nums}.sj .avg small{display:block;font-weight:400;font-size:.74rem;color:var(--mut)}
+.sj .avg.risk{color:#dc2626}.sj .mks{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px}
+.sj .ab{grid-column:1/-1;font-size:.82rem;color:var(--mut)}.legend{font-size:.8rem;color:var(--mut);margin:-6px 0 12px}</style>{% endblock %}
+{% block content %}
+<div class="stu">
+  <div class="stu-h"><h1>Оценки и пропуски</h1><p>{{ period_label }}</p></div>
+  <div class="tabs">{% for c, t in [('autumn', 'Осенний семестр'), ('spring', 'Весенний семестр'), ('year', 'Весь год')] %}<a href="{{ url_for('student.grades', period=c) }}" class="{{ 'on' if period == c }}">{{ t }}</a>{% endfor %}</div>
+  <div class="kpi">
+    <div><b>{{ ('%.2f'|format(m.avg)).replace('.', ',') if m.avg is not none else '—' }}</b><span>средний балл</span></div>
+    <div class="{{ 'bad' if m.absent >= 10 }}"><b>{{ m.absent }}</b><span>пропусков без причины</span></div>
+    <div><b>{{ m.excused }}</b><span>по уважительной{% if m.late %}, опозданий {{ m.late }}{% endif %}</span></div>
+  </div>
+  <p class="legend">Контрольные обведены и считаются в среднем вдвое. Наведите на оценку, чтобы увидеть дату.</p>
+  <div class="stu-card">
+    {% for r in m.rows %}
+    <div class="sj">
+      <h3>{{ r.title }}</h3>
+      <div class="avg {{ 'risk' if r.risk }}">{{ ('%.2f'|format(r.avg)).replace('.', ',') if r.avg is not none else '—' }}<small>средний</small></div>
+      {% if r.marks %}<div class="mks">{% for x in r.marks if x.value %}<span class="mk m{{ x.value }} {{ 'ctl' if x.control }}" title="{{ x.date.strftime('%d.%m') }}{{ ' · контрольная' if x.control }}{{ ' · ' ~ x.comment if x.comment }}">{{ x.value }}</span>{% endfor %}</div>{% endif %}
+      {% if r.absent or r.excused or r.late %}<div class="ab">Пропусков: {{ r.absent }}{% if r.excused %}, по уважительной {{ r.excused }}{% endif %}{% if r.late %}, опозданий {{ r.late }}{% endif %}</div>{% endif %}
+    </div>
+    {% else %}
+    <div class="stu-empty">Оценок за этот период пока нет.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

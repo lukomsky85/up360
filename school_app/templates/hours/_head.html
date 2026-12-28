@@ -1,0 +1,30 @@
+<style>
+.hr-wrap{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.hr-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.hr{border-collapse:separate;border-spacing:0;font-size:.84rem;min-width:100%}
+.hr th,.hr td{border-bottom:1px solid var(--line-soft);padding:7px 10px;white-space:nowrap}
+.hr thead th{background:var(--surface);color:var(--ink-muted);font-weight:600;position:sticky;top:0;z-index:1}
+.hr .num{text-align:right;font-variant-numeric:tabular-nums}
+.hr .d{text-align:center;padding:7px 2px;min-width:26px;font-variant-numeric:tabular-nums}
+.hr .we{background:#f8fafc;color:var(--ink-muted)}
+.hr tr.t th{background:#fbfcfe;font-weight:700;color:var(--ink);text-align:left;border-top:1px solid var(--line)}
+.hr tr.t th .num{float:right}
+.hr .sub{color:var(--ink-muted)}
+.hr .sticky{position:sticky;left:0;background:#fff;z-index:2}
+.hr thead .sticky{background:var(--surface);z-index:3}
+.bar{display:inline-block;width:90px;height:6px;border-radius:3px;background:#eef1f5;overflow:hidden;vertical-align:middle;margin-right:6px}
+.bar>span{display:block;height:100%;background:var(--accent)}
+.bar.over>span{background:#7c3aed}
+.st-over{color:#7c3aed;font-weight:600}.st-left{color:#b45309}.st-none{color:var(--ink-muted)}
+.hr-tabs .btn{border-radius:9px}
+</style>
+<div class="d-flex align-items-end justify-content-between flex-wrap gap-3 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Вычитанные часы</h1>
+    <p class="text-muted small mb-0">По занятиям в электронном журнале: одна пара — 2 академических часа.</p>
+  </div>
+  <div class="btn-group btn-group-sm hr-tabs" role="group" aria-label="Отчёт">
+    <a class="btn {{ 'btn-primary' if tab == 'month' else 'btn-outline-secondary' }}" href="{{ url_for('hours.month', teacher_id=picked) }}">Табель за месяц</a>
+    <a class="btn {{ 'btn-primary' if tab == 'load' else 'btn-outline-secondary' }}" href="{{ url_for('hours.load', teacher_id=picked) }}">Выполнение нагрузки</a>
+  </div>
+</div>

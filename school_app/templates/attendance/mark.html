@@ -1,0 +1,263 @@
+{% extends 'base.html' %}
+{% block title %}Отметка посещаемости{% endblock %}
+{% block content %}
+<div class="container-fluid py-4">
+
+  <div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Посещаемость</h1>
+      <p class="text-muted small mb-0">Отметка присутствия на занятии</p>
+    </div>
+  </div>
+
+  <!-- Выбор даты и занятия -->
+  <div class="card border-0 shadow-sm mb-4" style="border-radius:16px">
+    <div class="card-body p-4">
+      <form method="GET" class="row g-3 align-items-end">
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small">Дата</label>
+          <input type="text" name="date" id="attendanceDate"
+                 class="form-control"
+                 value="{{ lesson_date.isoformat() }}"
+                 style="border-radius:10px">
+        </div>
+        <div class="col-md-5">
+          <label class="form-label fw-semibold small">Занятие</label>
+          <select name="entry_id" class="form-select">
+            <option value="">— Выберите занятие —</option>
+            {% for e in day_entries %}
+            <option value="{{ e.id }}"
+                    {{ 'selected' if selected_entry and selected_entry.id == e.id }}>
+              {{ e.lesson_number }}-{{ term.lesson_ordinal }} {{ term.lesson|lower }} · {{ e.subject.title }}
+              · гр. {{ e.group.name }}
+              {% if e.auditorium %} · {{ e.auditorium.name }}{% endif %}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <button class="btn btn-primary w-100">
+            <i class="bi bi-search me-1"></i>Загрузить
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {% if selected_entry and students %}
+  <!-- Журнал -->
+  <div class="card border-0 shadow-sm" style="border-radius:16px">
+    <div class="card-header bg-white border-0 px-4 pt-4 pb-2 d-flex
+                align-items-center justify-content-between">
+      <div>
+        <h5 class="fw-bold mb-0">{{ selected_entry.subject.title }}</h5>
+        <p class="text-muted small mb-0">
+          {{ term.group }} {{ selected_entry.group.name }} ·
+          {{ lesson_date.strftime('%d.%m.%Y') }} ·
+          {{ selected_entry.lesson_number }}-{{ term.lesson_ordinal }} {{ term.lesson|lower }}
+        </p>
+      </div>
+      <span class="badge bg-primary">{{ students|length }} {{ term.students_of }}</span>
+    </div>
+
+    <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="entry_id" value="{{ selected_entry.id }}">
+      <input type="hidden" name="lesson_date" value="{{ lesson_date.isoformat() }}">
+
+      <div class="card-body px-4 pt-0 pb-3">
+        <!-- Тема урока и домашнее задание -->
+        <div class="row g-3 mb-3 pt-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold mb-1">
+              <i class="bi bi-journal-text me-1"></i>Тема урока
+            </label>
+            <input type="text" class="form-control form-control-sm" name="topic"
+                   value="{{ lesson_record.topic if lesson_record else '' }}"
+                   placeholder="Например: Имя прилагательное. Разряды прилагательных">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold mb-1">
+              <i class="bi bi-pencil-square me-1"></i>Домашнее задание
+            </label>
+            <input type="text" class="form-control form-control-sm" name="homework"
+                   value="{{ lesson_record.homework if lesson_record else '' }}"
+                   placeholder="Например: §12, упр. 45 (письменно)">
+          </div>
+        </div>
+
+        <!-- Быстрые кнопки + счётчик -->
+        <div class="d-flex gap-2 mb-3 align-items-center flex-wrap">
+          <button type="button" class="btn btn-sm btn-outline-success"
+                  onclick="setAll('present')">
+            <i class="bi bi-check-all me-1"></i>Все присутствуют
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-danger"
+                  onclick="setAll('absent')">
+            <i class="bi bi-x-circle me-1"></i>Все отсутствуют
+          </button>
+          <div class="ms-auto d-flex gap-3 small">
+            <span class="text-success fw-semibold">
+              ✓ <span id="cnt-present">0</span>
+            </span>
+            <span class="text-danger fw-semibold">
+              ✗ <span id="cnt-absent">0</span>
+            </span>
+            <span class="text-warning fw-semibold">
+              ~ <span id="cnt-late">0</span>
+            </span>
+            <span class="text-info fw-semibold">
+              У <span id="cnt-excused">0</span>
+            </span>
+          </div>
+        </div>
+
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-0" style="width:40px">#</th>
+              <th>{{ term.student }}</th>
+              <th style="width:280px">Статус</th>
+              <th>Примечание</th>
+            </tr>
+          </thead>
+          <tbody>
+          {% for st in students %}
+          {% set rec = existing.get(st.id) %}
+          {% set cur_status = rec.status if rec else 'present' %}
+          <tr>
+            <td class="ps-0 text-muted small">{{ loop.index }}</td>
+            <td>
+              <div class="fw-semibold">{{ st.full_name }}</div>
+              {% if st.email %}
+              <div class="text-muted" style="font-size:.75rem">{{ st.email }}</div>
+              {% endif %}
+            </td>
+            <td>
+              <div class="btn-group" role="group">
+                {% for val, label, cls in [
+                  ('present','Присутствует','success'),
+                  ('absent', 'Отсутствует', 'danger'),
+                  ('late',   'Опоздал',     'warning'),
+                  ('excused','Уважит.',     'info'),
+                ] %}
+                <input type="radio" class="btn-check status-radio"
+                       name="status_{{ st.id }}" id="s{{ st.id }}_{{ val }}"
+                       value="{{ val }}"
+                       data-student="{{ st.id }}"
+                       {{ 'checked' if cur_status == val }}>
+                <label class="btn btn-sm btn-outline-{{ cls }}"
+                       for="s{{ st.id }}_{{ val }}">{{ label }}</label>
+                {% endfor %}
+              </div>
+            </td>
+            <td>
+              <input type="text" class="form-control form-control-sm"
+                     name="note_{{ st.id }}"
+                     value="{{ rec.note or '' if rec else '' }}"
+                     placeholder="Причина / комментарий">
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card-footer bg-white border-0 px-4 pb-4">
+        <button type="submit" class="btn btn-primary px-4">
+          <i class="bi bi-floppy me-1"></i>Сохранить посещаемость
+        </button>
+      </div>
+    </form>
+  </div>
+
+  {% elif selected_entry %}
+  <div class="alert alert-info">В группе нет активных {{ term.students_of }}</div>
+  {% elif day_entries %}
+  <div class="alert alert-secondary">Выберите занятие из списка</div>
+  {% else %}
+  <div class="card border-0 shadow-sm p-4 text-center" style="border-radius:16px">
+    <i class="bi bi-calendar-x text-muted" style="font-size:3rem;opacity:.3"></i>
+    <p class="mt-3 text-muted">На {{ lesson_date.strftime('%d.%m.%Y') }} занятий не найдено</p>
+  </div>
+  {% endif %}
+
+</div>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<style>
+.flatpickr-day.has-attendance { position: relative; }
+.flatpickr-day.has-attendance::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #16a34a;
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/ru.js"></script>
+<script>
+function updateCounters() {
+  ['present','absent','late','excused'].forEach(function(s) {
+    var cnt = document.querySelectorAll('.status-radio[value="'+s+'"]:checked').length;
+    var el  = document.getElementById('cnt-' + s);
+    if (el) el.textContent = cnt;
+  });
+}
+
+function setAll(status) {
+  document.querySelectorAll('.status-radio[value="' + status + '"]')
+    .forEach(r => r.checked = true);
+  updateCounters();
+}
+
+document.addEventListener('change', function(e) {
+  if (e.target.classList.contains('status-radio')) updateCounters();
+});
+
+// Подсветка строки при выборе статуса
+document.addEventListener('change', function(e) {
+  if (!e.target.classList.contains('status-radio')) return;
+  var row = e.target.closest('tr');
+  if (!row) return;
+  var colors = {present:'#f0fdf4', absent:'#fff1f2', late:'#fffbeb', excused:'#eff6ff'};
+  row.style.background = colors[e.target.value] || '';
+});
+
+// Инициализация счётчиков
+updateCounters();
+
+// Подсвечиваем строки с уже отмеченными статусами
+document.querySelectorAll('.status-radio:checked').forEach(function(r) {
+  var row = r.closest('tr');
+  if (!row) return;
+  var colors = {present:'#f0fdf4', absent:'#fff1f2', late:'#fffbeb', excused:'#eff6ff'};
+  row.style.background = colors[r.value] || '';
+});
+// ── Flatpickr: красивый календарь с подсветкой отмеченных дней ──
+var MARKED = {{ marked_dates | tojson }};
+flatpickr("#attendanceDate", {
+  locale: "ru",
+  dateFormat: "Y-m-d",
+  altInput: true,
+  altFormat: "d.m.Y",
+  altInputClass: "form-control",
+  maxDate: "{{ today.isoformat() }}",
+  defaultDate: "{{ lesson_date.isoformat() }}",
+  onDayCreate: function(dObj, dStr, fp, dayElem) {
+    var iso = fp.formatDate(dayElem.dateObj, "Y-m-d");
+    if (MARKED.indexOf(iso) >= 0) {
+      dayElem.classList.add("has-attendance");
+    }
+  },
+  onChange: function(selectedDates, dateStr) {
+    document.getElementById('attendanceDate').form.submit();
+  }
+});
+</script>
+{% endblock %}

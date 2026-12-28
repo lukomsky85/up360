@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% block title %}Управление релизом{% endblock %}
+{% block page_title %}Система обновлений{% endblock %}
+{% block content %}
+{% set history_url %}/admin/updates/instances{% endset %}
+{% set files, total = rel_files_v2(release) %}
+{% set cur = files|selectattr('current')|first %}
+{% set cv = (release.get('version') or '').lstrip('v') %}
+{% set on, cloud_n = rel_cloud_on(cv) %}
+{% set pv = cv.split('.') %}
+{% set next_name = 'school_app_v' ~ (pv[0] ~ '.' ~ pv[1] ~ '.' ~ ((pv[2]|int) + 1) if pv|length == 3 else 'X.Y.Z') ~ '.tar.gz' %}
+<style>
+.rl *,.rl *::before,.rl *::after{box-sizing:border-box}
+.rl{--ink:#0f172a;--mut:#64748b;--ln:#e2e8f0;--acc:#1a56db;--ok:#15803d;--warn:#b45309;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start;max-width:1320px}
+.rl-card{background:#fff;border:1px solid var(--ln);border-radius:14px;margin-bottom:18px}
+.rl-pad{padding:18px 20px}
+.rl h2{font-size:1rem;font-weight:700;margin:0 0 12px;color:var(--ink)}
+.rl-cur{display:grid;grid-template-columns:auto 1fr;gap:6px 24px;align-items:center}
+.rl-v{font-size:2.1rem;font-weight:800;letter-spacing:-.02em;color:var(--ink);line-height:1;grid-row:span 2}
+.rl-meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:.88rem;color:#334155}
+.pill{font-size:.76rem;font-weight:600;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.pill.ok{background:#dcfce7;color:var(--ok)}.pill.req{background:#fee2e2;color:#b91c1c}.pill.mut{background:#f1f5f9;color:var(--mut)}.pill.warn{background:#fef3c7;color:var(--warn)}
+.rl-bar{margin-top:16px;padding-top:14px;border-top:1px solid #f1f5f9;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:.88rem;color:#334155}
+.rl-prog{flex:1;min-width:180px;height:8px;background:#f1f5f9;border-radius:99px;overflow:hidden}.rl-prog i{display:block;height:100%;background:#22c55e}
+.rl-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:9px;border:1px solid var(--ln);background:#fff;color:var(--ink);font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
+.rl-btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.rl-btn.sm{padding:5px 10px;font-size:.8rem}
+.rl-btn:disabled{opacity:.5;cursor:not-allowed}
+.rl form.rl-pad label,.rl .lbl{display:block;font-size:.8rem;font-weight:600;color:#334155;margin:14px 0 5px}
+.rl-2 label{margin-top:0!important}
+.rl form.rl-pad label.rl-chk{display:flex;font-weight:400;font-size:.9rem;color:var(--ink);margin-top:16px}
+.rl-menu form{margin:0}
+.rl input[type=text],.rl input[type=date],.rl textarea{width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;font-size:.9rem;background:#fff}
+.rl textarea{min-height:150px;line-height:1.5}.rl textarea.mono,.rl input.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.84rem}
+.rl textarea.mono{min-height:70px}
+.rl input:focus,.rl textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(26,86,219,.12)}
+.rl-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.rl .hint{font-size:.78rem;color:var(--mut);margin:5px 0 0}
+.rl-chk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:.9rem}.rl-chk span{display:block;font-size:.78rem;color:var(--mut)}
+.rl-drop{display:block;border:2px dashed #cbd5e1;border-radius:12px;padding:22px;text-align:center;cursor:pointer;color:#334155;font-size:.9rem}
+.rl-drop.on{border-color:var(--acc);background:#eff6ff}
+.rl-drop input{position:absolute;opacity:0;width:1px;height:1px}
+.rl-drop b{display:block;font-size:.95rem;margin-bottom:4px;word-break:break-all}
+.rl code{font-size:.8rem;background:#f1f5f9;padding:1px 6px;border-radius:5px;color:#334155}
+.rl-fh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--ln);flex-wrap:wrap}
+.rl-fh h2{margin:0}.rl-fh span{font-size:.82rem;color:var(--mut)}
+.rl-fh input{padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-size:.85rem;width:150px}
+.rl-f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 18px;border-top:1px solid #f1f5f9}
+.rl-f:first-child{border-top:0}
+.rl-f.cur{background:#f0fdf4}
+.rl-fn b{font-variant-numeric:tabular-nums;color:var(--ink)}.rl-fn small{display:block;color:var(--mut);font-size:.76rem;margin-top:1px}
+.rl-fa{display:flex;gap:6px;align-items:center}
+.rl-more{position:relative}.rl-more summary{list-style:none}.rl-more summary::-webkit-details-marker{display:none}
+.rl-menu{position:absolute;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--ln);border-radius:10px;box-shadow:0 8px 24px rgba(15,23,42,.12);padding:6px;z-index:5;min-width:230px}
+.rl-menu button,.rl-menu a{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:7px;font:inherit;font-size:.85rem;cursor:pointer;color:var(--ink);text-decoration:none}
+.rl-menu button:hover,.rl-menu a:hover{background:#f1f5f9}.rl-menu small{display:block;color:var(--mut);font-size:.75rem}
+.rl-old summary{cursor:pointer;padding:12px 18px;border-top:1px solid var(--ln);font-size:.86rem;color:var(--acc);font-weight:600}
+@media (max-width:1100px){.rl{grid-template-columns:1fr}}
+@media (max-width:600px){.rl-2{grid-template-columns:1fr}.rl-cur{grid-template-columns:1fr}.rl-v{grid-row:auto}}
+</style>
+<div class="rl">
+  <div>
+    <section class="rl-card rl-pad" aria-labelledby="rlCur">
+      <h2 id="rlCur">Текущий выпуск</h2>
+      <div class="rl-cur">
+        <div class="rl-v">{{ 'v' ~ cv if cv else '—' }}</div>
+        <div class="rl-meta">
+          <span>{{ release.get('release_date') or 'дата не указана' }}</span>
+          {% if release.get('required') %}<span class="pill req">обязательное</span>{% else %}<span class="pill ok">рекомендуемое</span>{% endif %}
+          {% if cur %}<span class="pill {{ 'ok' if cur.signed else 'warn' }}">{{ 'подписан' if cur.signed else 'не подписан' }}</span>{% else %}<span class="pill warn">архива нет в releases/</span>{% endif %}
+        </div>
+        <div class="rl-meta">{% if cur %}<a href="{{ cur.url }}">{{ cur.name }}</a> · {{ cur.size_h }}{% endif %}</div>
+      </div>
+      <div class="rl-bar">
+        <span>Облако: <b>{{ on }} из {{ cloud_n }}</b> на этой версии</span>
+        <span class="rl-prog" aria-hidden="true"><i style="width:{{ (on * 100 / cloud_n)|round if cloud_n else 0 }}%"></i></span>
+        <a class="rl-btn sm" href="{{ url_for('admin.admin_update_instances') }}">Обновление инстансов</a>
+      </div>
+    </section>
+
+    <form class="rl-card rl-pad" method="POST" action="{{ url_for('admin.admin_updates_release') }}">
+      <input type="hidden" name="csrf_token" value="{{ rel_csrf() }}">
+      <input type="hidden" name="action" value="save">
+      <h2>Описание выпуска <span style="font-weight:400;color:var(--mut);font-size:.84rem">— это видят клиенты в окне обновления</span></h2>
+      <div class="rl-2">
+        <div><label for="rlVer">Версия</label>
+          <input id="rlVer" class="mono" type="text" name="version" value="{{ cv }}" required pattern="\d+\.\d+\.\d+" title="Формат X.Y.Z, например 3.7.35">
+          <p class="hint">X.Y.Z — клиент сравнивает со своей версией</p></div>
+        <div><label for="rlDate">Дата выпуска</label>
+          <input id="rlDate" type="date" name="release_date" value="{{ release.get('release_date') or '' }}"></div>
+      </div>
+      <label for="rlNotes">Что нового</label>
+      <textarea id="rlNotes" name="release_notes" placeholder="По строке на изменение, начиная с «- »">{{ release.get('release_notes') or '' }}</textarea>
+      <label for="rlMig">Файлы миграций <span style="font-weight:400;color:var(--mut)">— по одному в строке; пусто, если в выпуске их нет</span></label>
+      <textarea id="rlMig" class="mono" name="migrations">{{ (release.get('migrations') or [])|join('\n') }}</textarea>
+      {% if release.get('migrations') %}<p class="hint">Список остаётся от прошлого сохранения. Если в этом выпуске миграций нет — очистите поле.</p>{% endif %}
+      <label class="rl-chk"><input type="checkbox" name="required" {{ 'checked' if release.get('required') }}>
+        <div>Обязательное обновление<span>Клиенты self-hosted увидят предупреждение, которое нельзя скрыть</span></div></label>
+      <button class="rl-btn pri" style="margin-top:16px"><i class="bi bi-save"></i> Сохранить описание</button>
+    </form>
+  </div>
+
+  <div>
+    <form class="rl-card rl-pad" method="POST" action="{{ url_for('admin.admin_updates_release') }}" enctype="multipart/form-data" id="rlUp">
+      <input type="hidden" name="csrf_token" value="{{ rel_csrf() }}">
+      <input type="hidden" name="action" value="upload">
+      <h2>Загрузить архив выпуска</h2>
+      <label class="rl-drop" id="rlDrop"><input type="file" name="release_file" accept=".tar.gz,.zip,.gz" required id="rlFile">
+        <b id="rlFn">Перетащите архив сюда или выберите файл</b>
+        <span>.tar.gz или .zip · следующий по счёту: <code>{{ next_name }}</code></span></label>
+      <p class="hint">Архив новее текущего сразу станет «последним» для клиентов и подпишется, если настроен ключ подписи. Обычно выпуск собирает скрипт <code>build_release.sh</code> — загружать вручную не нужно.</p>
+      <button class="rl-btn pri" style="margin-top:12px;width:100%;justify-content:center" id="rlUpBtn" disabled><i class="bi bi-upload"></i> Загрузить</button>
+    </form>
+
+    <section class="rl-card" aria-labelledby="rlFiles">
+      <div class="rl-fh"><div><h2 id="rlFiles">Архивы выпусков</h2><span>{{ files|length }} файлов · {{ '%.0f'|format(total / 1024 / 1024) }} МБ{% if history_url %} · <a href="{{ history_url }}">история обновлений</a>{% endif %}</span></div>
+        <input type="search" id="rlQ" placeholder="Найти версию" aria-label="Найти версию"></div>
+      {% macro row(f) %}
+      <div class="rl-f {{ 'cur' if f.current }}" data-q="{{ f.name }}">
+        <div class="rl-fn"><b>{{ 'v' ~ f.ver if f.ver else f.name }}</b>{% if f.current %} <span class="pill ok">текущий</span>{% endif %}
+          {% if not f.signed %} <span class="pill warn">не подписан</span>{% endif %}
+          <small>{{ f.name }} · {{ f.size_h }} · {{ f.mtime.strftime('%d.%m.%Y') }}</small></div>
+        <div class="rl-fa">
+          <a class="rl-btn sm" href="{{ f.url }}" title="Скачать {{ f.name }}" aria-label="Скачать {{ f.name }}"><i class="bi bi-download"></i></a>
+          {% if not f.current or not f.signed %}
+          <details class="rl-more"><summary class="rl-btn sm" aria-label="Действия с {{ f.name }}">⋯</summary>
+            <div class="rl-menu">
+              {% if not f.current %}
+              <form method="POST" action="{{ url_for('admin.admin_release_activate') }}" onsubmit="return confirm({{ (('Откатить клиентов на ' if f.older else 'Сделать текущим ') ~ 'v' ~ f.ver ~ '? Облачные инстансы перейдут на него при следующем обновлении, self-hosted увидят его как последний.')|tojson }})">
+                <input type="hidden" name="csrf_token" value="{{ rel_csrf() }}"><input type="hidden" name="filename" value="{{ f.name }}">
+                <button>{{ 'Откатиться на эту версию' if f.older else 'Сделать текущим' }}<small>{{ 'Клиенты получат более старую версию' if f.older else 'Станет последней версией для клиентов' }}</small></button></form>
+              {% endif %}
+              {% if not f.signed %}
+              <form method="POST" action="{{ url_for('admin.admin_sign_release') }}">
+                <input type="hidden" name="csrf_token" value="{{ rel_csrf() }}"><input type="hidden" name="filename" value="{{ f.name }}">
+                <button>Подписать<small>Клиенты проверяют подпись перед установкой</small></button></form>
+              {% endif %}
+            </div>
+          </details>
+          {% endif %}
+        </div>
+      </div>
+      {% endmacro %}
+      <div id="rlList">{% for f in files[:8] %}{{ row(f) }}{% endfor %}</div>
+      {% if files|length > 8 %}
+      <details class="rl-old" id="rlOld"><summary>Старые версии — {{ files|length - 8 }}</summary>
+        <div>{% for f in files[8:] %}{{ row(f) }}{% endfor %}</div></details>
+      {% endif %}
+    </section>
+  </div>
+</div>
+<script>
+(function () {
+  var f = document.getElementById('rlFile'), fn = document.getElementById('rlFn'), btn = document.getElementById('rlUpBtn'), drop = document.getElementById('rlDrop');
+  function pick() { var x = f.files[0]; fn.textContent = x ? x.name + ' — ' + (x.size / 1048576).toFixed(1).replace('.', ',') + ' МБ' : 'Перетащите архив сюда или выберите файл'; btn.disabled = !x; }
+  f.addEventListener('change', pick);
+  ['dragenter', 'dragover'].forEach(function (e) { drop.addEventListener(e, function (ev) { ev.preventDefault(); drop.classList.add('on'); }); });
+  ['dragleave', 'drop'].forEach(function (e) { drop.addEventListener(e, function (ev) { ev.preventDefault(); drop.classList.remove('on'); }); });
+  drop.addEventListener('drop', function (ev) { if (ev.dataTransfer.files.length) { f.files = ev.dataTransfer.files; pick(); } });
+  document.getElementById('rlUp').addEventListener('submit', function () { btn.disabled = true; btn.textContent = 'Загружается…'; });
+  var q = document.getElementById('rlQ'), old = document.getElementById('rlOld');
+  q.addEventListener('input', function () {
+    var s = q.value.trim().toLowerCase();
+    document.querySelectorAll('.rl-f').forEach(function (r) { r.hidden = s && r.dataset.q.toLowerCase().indexOf(s) < 0; });
+    if (old && s) old.open = true;
+  });
+})();
+</script>
+
+{% endblock %}

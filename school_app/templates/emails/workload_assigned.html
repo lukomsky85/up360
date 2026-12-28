@@ -1,0 +1,24 @@
+{% extends 'email/base_email.html' %}
+
+{% block header_bg %}#3b82f6{% endblock %}
+
+{% block subject %}📚 Новая учебная нагрузка{% endblock %}
+
+{% block content %}
+    <h2 style="color: #2c3e50; margin: 10px 0 20px;">📚 Новая учебная нагрузка</h2>
+
+    <p><strong>Здравствуйте, {{ teacher.name }}!</strong></p>
+
+    <div style="background: #eff6ff; border: 1px solid #3b82f6; padding: 15px; border-radius: 6px; margin: 20px 0;">
+        <p><strong>Предмет:</strong> {{ workload.subject.title if workload.subject else 'Без предмета' }}</p>
+        <p><strong>Семестр:</strong> {{ semester }}</p>
+        <p><strong>Часов:</strong> {{ hours }}</p>
+        <p><strong>Группа:</strong> {{ workload.group.name if workload.group else '—' }}</p>
+    </div>
+
+    <p>Вам назначена новая учебная нагрузка. Пожалуйста, проверьте расписание и подтвердите.</p>
+
+    <p style="text-align: center; margin-top: 25px;">
+        <a href="{{ url_for('teacher.workload', id=teacher.id, _external=True) }}" class="button">Перейти к нагрузке →</a>
+    </p>
+{% endblock %}

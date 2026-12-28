@@ -1,0 +1,404 @@
+{% extends 'base.html' %}
+{% set editing = request.args.get('edit') == '1' %}
+{% block title %}Время пар{% endblock %}
+{% block extra_css %}
+<style>
+.lt{--ln:var(--line,#e2e8f0);--mut:var(--ink-muted,#64748b);--ink_:var(--ink,#0f172a);--pair:#2563eb;--pair-bg:#dbeafe;--big:#d97706;--big-bg:#fef3c7}
+.lt-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.lt-head h1{font-size:1.6rem;font-weight:700;margin:0}
+.lt-head p{color:var(--mut);margin:4px 0 0;font-size:.9rem;max-width:72ch}
+.lt-tools{display:flex;gap:8px;flex-wrap:wrap}
+.lt-card{background:#fff;border:1px solid var(--ln);border-radius:14px;margin-bottom:14px}
+/* лента дня */
+.lt-day{padding:16px 18px 14px}
+.lt-now{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px;min-height:1.6em}
+.lt-now b{font-size:1.15rem;color:var(--ink_)}
+.lt-now span{color:var(--mut);font-size:.9rem}
+.lt-now .live{width:8px;height:8px;border-radius:50%;background:#16a34a;align-self:center;flex:none}
+.lt-now .live.off{background:#cbd5e1}
+.lt-rib{position:relative;height:58px;margin:0 2px}
+.lt-rib .blk{position:absolute;top:0;height:40px;border-radius:8px;background:var(--pair-bg);color:#1d4ed8;font-size:.78rem;font-weight:700;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;border:1px solid #bfdbfe}
+.lt-rib .blk.past{background:#f1f5f9;color:#94a3b8;border-color:#e2e8f0}
+.lt-rib .blk.cur{background:var(--pair);color:#fff;border-color:var(--pair)}
+.lt-rib .blk.bad{background:#fee2e2;color:#b91c1c;border-color:#fecaca}
+.lt-rib .gap{position:absolute;top:40px;height:18px;transform:translateX(-50%);font-size:.68rem;color:var(--mut);text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lt-rib .gap.big{color:var(--big);font-weight:700}
+.lt-rib .needle{position:absolute;top:-6px;bottom:12px;width:2px;background:var(--ink_);border-radius:1px}
+.lt-rib .needle::before{content:'';position:absolute;top:-3px;left:-3px;width:8px;height:8px;border-radius:50%;background:var(--ink_)}
+.lt-ticks{position:relative;height:16px;margin:2px 2px 0;border-top:1px solid #f1f5f9}
+.lt-ticks span{position:absolute;top:2px;font-size:.68rem;color:#94a3b8;transform:translateX(-50%);font-variant-numeric:tabular-nums}
+.lt-facts{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:.84rem;color:var(--mut)}
+.lt-facts b{color:var(--ink_);font-variant-numeric:tabular-nums}
+/* проблемы */
+.lt-prob{list-style:none;margin:0 0 14px;padding:0;border-radius:12px;overflow:hidden;border:1px solid var(--ln)}
+.lt-prob li{padding:9px 14px;font-size:.88rem;display:flex;gap:10px;align-items:flex-start;background:#fff;border-bottom:1px solid #f1f5f9}
+.lt-prob li:last-child{border-bottom:0}
+.lt-prob li.fail{background:#fef2f2;color:#991b1b}
+.lt-prob li.warn{background:#fffbeb;color:#92400e}
+/* таблица */
+.lt-tbl{width:100%;border-collapse:collapse}
+.lt-tbl th{font-size:.76rem;font-weight:600;color:var(--mut);text-align:left;padding:10px 14px;border-bottom:1px solid var(--ln);background:#f8fafc;white-space:nowrap}
+.lt-tbl td{padding:11px 14px;border-bottom:1px solid #f1f5f9;vertical-align:middle;font-variant-numeric:tabular-nums}
+.lt-tbl tr:last-child td{border-bottom:0}
+.lt-tbl .n{font-weight:700;color:var(--ink_);white-space:nowrap;width:1%}
+.lt-tbl .tm{font-size:1.12rem;font-weight:700;color:var(--ink_);white-space:nowrap}
+.lt-tbl .mut{color:var(--mut)}
+.lt-tbl td.mut{white-space:nowrap}
+.lt-tbl tr.off td{color:#94a3b8}.lt-tbl tr.off .tm{color:#94a3b8;font-weight:500}
+.lt-tbl tr.now td{background:#eff6ff}
+.lt-tbl tr.now .n::after{content:'сейчас';margin-left:8px;font-size:.68rem;font-weight:700;color:#fff;background:var(--pair);border-radius:5px;padding:1px 6px;vertical-align:2px}
+.lt-tag{font-size:.72rem;font-weight:600;border-radius:6px;padding:2px 8px;white-space:nowrap;margin-left:6px}
+.lt-tag.big{background:var(--big-bg);color:#92400e}.lt-tag.off{background:#f1f5f9;color:#475569}
+.lt-iss{display:block;font-size:.78rem;font-weight:500;margin-top:2px}
+.lt-iss.fail{color:#b91c1c}.lt-iss.warn{color:#b45309}
+.lt-act{text-align:right;white-space:nowrap;width:1%}
+.lt-act .btn{padding:3px 8px}
+.lt-del{color:#94a3b8;border:1px solid transparent;background:none}.lt-del:hover,.lt-del:focus-visible{color:#dc2626;border-color:#fecaca;background:#fef2f2}
+.lt-empty{padding:40px 20px;text-align:center;color:var(--mut)}
+.lt-empty b{display:block;color:var(--ink_);font-size:1.05rem;margin-bottom:6px}
+/* правка */
+.lt-ed input[type=time],.lt-ed input[type=number]{border:1px solid var(--ln);border-radius:8px;padding:5px 8px;font-variant-numeric:tabular-nums;background:#fff}
+.lt-ed input[type=number]{width:62px}
+.lt-ed input.err{border-color:#ef4444;background:#fef2f2}
+.lt-ed td{padding:7px 14px}
+.lt-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 14px;border-top:1px solid var(--ln);background:#fbfcfe;border-radius:0 0 14px 14px}
+.lt-bar .sp{flex:1}
+.lt-shift{display:inline-flex;border:1px solid var(--ln);border-radius:9px;overflow:hidden;background:#fff;align-items:center}
+.lt-shift span{font-size:.8rem;color:var(--mut);padding:0 8px}
+.lt-shift button{border:0;border-left:1px solid var(--ln);background:#fff;padding:4px 9px;font-size:.8rem;font-variant-numeric:tabular-nums}
+.lt-shift button:hover{background:#f1f5f9}
+.lt-gen{padding:14px 18px;display:none}
+.lt-gen.open{display:block}
+.lt-gen h2{font-size:1rem;font-weight:700;margin:0 0 4px}
+.lt-gen p{font-size:.84rem;color:var(--mut);margin:0 0 12px}
+.lt-gen .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px 14px;margin-bottom:12px}
+.lt-gen label{font-size:.78rem;font-weight:600;color:#334155;display:block;margin-bottom:3px}
+.lt-gen .form-control,.lt-gen .form-select{border-radius:9px}
+.lt-br{padding:12px 18px}
+.lt-br h2{font-size:.95rem;font-weight:700;margin:0 0 8px}
+.lt-br-row{display:flex;gap:12px;align-items:center;padding:7px 0;border-top:1px solid #f1f5f9;font-size:.88rem;flex-wrap:wrap}
+.lt-br-row:first-of-type{border-top:0}
+.lt-br-row .nm{font-weight:600;min-width:180px}
+.lt-br-row .inf{color:var(--mut);flex:1;font-variant-numeric:tabular-nums}
+.lt-print-h{display:none}
+@media (max-width:760px){.lt-tbl .hide-sm{display:none}.lt-rib .blk{font-size:.68rem}.lt-tbl td,.lt-tbl th{padding:9px 10px}
+  .lt-tbl .tm{font-size:1rem}.lt-br-row .nm{min-width:0;flex-basis:100%}.lt-sheet,.lt-ed{overflow-x:auto}.lt-day{padding:14px 12px}}
+@media print{
+  body *{visibility:hidden}
+  .lt-sheet,.lt-sheet *{visibility:visible}
+  .lt-sheet{position:absolute;left:0;top:0;width:100%;border:0}
+  .lt-print-h{display:block;font-size:1.3rem;font-weight:700;margin:0 0 12px}
+  .lt-act,.lt-tbl .noprint,.lt-iss{display:none!important}
+  .lt-tbl tr.now td{background:none}.lt-tbl tr.now .n::after{display:none}
+  .lt-tbl td{font-size:14pt}
+}
+@media (prefers-reduced-motion:no-preference){.lt-rib .needle{transition:left .4s}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="lt">
+  <div class="lt-head">
+    <div>
+      <h1>Время пар</h1>
+      <p>Номер пары в расписании определяет её время. Перемены считаются сами — от конца пары до начала следующей.</p>
+      {% if branch_ctx and branch_ctx.on %}<p><i class="bi bi-buildings me-1"></i>{% if branch_ctx.scope == 'all' or branch_ctx.scope == 0 %}Звонки головной организации. У каждого филиала свои — выберите филиал в шапке.{% else %}Звонки филиала «{{ branch_ctx.label }}». Головная организация и другие филиалы не меняются.{% endif %}</p>{% endif %}
+    </div>
+    {% if not editing %}
+    <div class="lt-tools">
+      {% if rows %}<button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer me-1"></i>Печать</button>{% endif %}
+      <a href="?edit=1" class="btn btn-sm btn-primary px-3"><i class="bi bi-pencil me-1"></i>{{ 'Изменить звонки' if rows else 'Настроить звонки' }}</a>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="lt-card lt-day" id="ltDay" {% if not rows and not editing %}hidden{% endif %}>
+    <div class="lt-now" id="ltNow" aria-live="polite"></div>
+    <div class="lt-rib" id="ltRib" aria-hidden="true"></div>
+    <div class="lt-ticks" id="ltTicks" aria-hidden="true"></div>
+    <div class="lt-facts" id="ltFacts"></div>
+  </div>
+
+  {% if not editing %}
+  {% if problems %}
+  <ul class="lt-prob">
+    {% for st, t in problems %}<li class="{{ st }}"><i class="bi {{ 'bi-x-circle-fill' if st == 'fail' else 'bi-exclamation-circle-fill' }}"></i><span>{{ t }}</span></li>{% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if branches_panel and branches_panel.mode == 'branch' %}
+  <div class="lt-card lt-br">
+    {% if branches_panel.same %}
+    <div class="lt-br-row"><span class="inf"><i class="bi bi-check2 me-1 text-success"></i>Звонки филиала совпадают с головной организацией.</span></div>
+    {% elif branches_panel.head_count and copy_url %}
+    <form method="POST" action="{{ copy_url }}" class="lt-br-row">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <span class="inf">У головной организации другие звонки: {{ branches_panel.head_label }}, {{ branches_panel.head_range }}.</span>
+      <button class="btn btn-sm btn-outline-secondary" onclick="return confirm('Заменить звонки филиала звонками головной организации?')">Сделать как в головной</button>
+    </form>
+    {% endif %}
+  </div>
+  {% elif branches_panel and branches_panel.mode == 'head' %}
+  <div class="lt-card lt-br">
+    <h2>Звонки филиалов</h2>
+    {% for b in branches_panel['items'] %}
+    <form method="POST" action="{{ url_for('branches.switch') }}" class="lt-br-row">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="branch" value="{{ b.id }}"><input type="hidden" name="next" value="{{ request.path }}">
+      <span class="nm">{{ b.name }}</span>
+      <span class="inf">{% if not b.count %}не настроены{% elif b.same %}как в головной{% else %}свои: {{ b.label }}, {{ b.range }}{% endif %}</span>
+      <button class="btn btn-sm btn-light">Открыть</button>
+    </form>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="lt-card lt-sheet">
+    <div class="lt-print-h">Расписание звонков{% if branch_ctx and branch_ctx.on and branch_ctx.branch %} — {{ branch_ctx.label }}{% endif %}</div>
+    {% if rows %}
+    <table class="lt-tbl">
+      <thead><tr><th>Пара</th><th>Время</th><th class="hide-sm">Длится</th><th>Перемена после</th><th class="hide-sm noprint" title="Занятия в расписании с сегодняшнего дня">Занятий впереди</th>{% if can_delete %}<th class="lt-act"></th>{% endif %}</tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr class="{{ '' if r.active else 'off' }}" data-s="{{ r.s if r.s is not none else '' }}" data-e="{{ r.e if r.e is not none else '' }}" data-n="{{ r.num }}" data-a="{{ 1 if r.active else 0 }}">
+        <td class="n">{{ r.num }} пара</td>
+        <td><span class="tm">{{ r.start }} – {{ r.end }}</span>{% if not r.active %}<span class="lt-tag off">выключена</span>{% endif %}
+          {% for t in r.issues %}<span class="lt-iss fail">{{ t }}</span>{% endfor %}{% for t in r.warns %}<span class="lt-iss warn">{{ t }}</span>{% endfor %}</td>
+        <td class="hide-sm mut">{{ (r.dur ~ ' мин') if r.dur and r.dur > 0 else '—' }}</td>
+        <td class="mut">{% if r.gap is not none and r.gap >= 0 %}{{ r.gap }} мин{% if 20 <= r.gap < 60 %}<span class="lt-tag big">большая</span>{% elif r.gap >= 60 %}<span class="lt-tag off">окно</span>{% endif %}{% else %}—{% endif %}</td>
+        <td class="hide-sm mut noprint">{{ r.used or '—' }}</td>
+        {% if can_delete %}
+        <td class="lt-act">
+          <form method="POST" action="{{ url_for('admin.delete_lesson_time', id=r.id) }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm lt-del" title="Удалить {{ r.num }} пару" aria-label="Удалить {{ r.num }} пару"
+              onclick="return confirm('Удалить {{ r.num }} пару ({{ r.start }}–{{ r.end }})?{% if r.used %} В расписании впереди {{ r.used }} занятий на эту пару — у них пропадёт время.{% endif %}')"><i class="bi bi-trash"></i></button>
+          </form>
+        </td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="lt-empty"><b>Звонки не настроены</b>Без них в расписании и журнале не видно время пар.
+      <div class="mt-3"><a href="?edit=1" class="btn btn-primary btn-sm px-3">Настроить звонки</a></div></div>
+    {% endif %}
+  </div>
+
+  {% else %}
+  {# ── Правка всей сетки ── #}
+  <div class="lt-card lt-gen" id="ltGen">
+    <h2>Заполнить по шаблону</h2>
+    <p>Таблица ниже заполнится заново. Ничего не сохранится, пока не нажмёте «Сохранить звонки».</p>
+    <div class="g">
+      <div><label for="gStart">Начало первой пары</label><input type="time" id="gStart" class="form-control form-control-sm" value="{{ summary.first if summary else '09:00' }}"></div>
+      <div><label for="gLen">Пара длится</label>
+        <select id="gLen" class="form-select form-select-sm">
+          {% set u = summary.usual if summary else 90 %}
+          {% for v, t in [(90, '90 мин'), (95, '2 × 45 мин с переменой 5 мин'), (80, '80 мин'), (45, '45 мин (урок)')] %}<option value="{{ v }}" {{ 'selected' if v == u }}>{{ t }}</option>{% endfor %}
+          {% if u not in [90, 95, 80, 45] %}<option value="{{ u }}" selected>{{ u }} мин</option>{% endif %}</select></div>
+      <div><label for="gBreak">Перемена, мин</label><input type="number" id="gBreak" class="form-control form-control-sm" value="10" min="0" max="60"></div>
+      <div><label for="gBigAfter">Большая перемена после</label>
+        {% set gaps = rows|selectattr('gap')|list %}{% set bigrow = (gaps|sort(attribute='gap')|last) if gaps else none %}{% set big_n = bigrow.num if bigrow and bigrow.gap >= 15 else (0 if rows else 2) %}
+        <select id="gBigAfter" class="form-select form-select-sm"><option value="0">не нужна</option>{% for n in range(1, 8) %}<option value="{{ n }}" {{ 'selected' if n == big_n }}>{{ n }} пары</option>{% endfor %}</select></div>
+      <div><label for="gBig">Большая перемена, мин</label><input type="number" id="gBig" class="form-control form-control-sm" value="{{ bigrow.gap if bigrow and bigrow.gap >= 15 else 30 }}" min="0" max="120"></div>
+      <div><label for="gCount">Пар в день</label><input type="number" id="gCount" class="form-control form-control-sm" value="{{ summary.count if summary else 6 }}" min="1" max="{{ max_pairs }}"></div>
+    </div>
+    <button type="button" class="btn btn-sm btn-primary" id="gGo">Заполнить таблицу</button>
+    <button type="button" class="btn btn-sm btn-light" onclick="document.getElementById('ltGen').classList.remove('open')">Закрыть</button>
+  </div>
+
+  <form method="POST" action="{{ save_url }}" class="lt-card lt-ed" id="ltForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <table class="lt-tbl">
+      <thead><tr><th>Пара</th><th>Начало</th><th>Конец</th><th class="hide-sm">Длится</th><th>Перемена после</th><th title="Выключенная пара не предлагается в расписании">Вкл.</th><th class="lt-act"></th></tr></thead>
+      <tbody id="ltRows">
+      {% for r in items %}
+      <tr>
+        <td><input type="number" name="num" value="{{ r.num }}" min="1" max="{{ max_pairs }}" aria-label="Номер пары"></td>
+        <td><input type="time" name="start" value="{{ r.start }}" aria-label="Начало"></td>
+        <td><input type="time" name="end" value="{{ r.end }}" aria-label="Конец"></td>
+        <td class="hide-sm mut" data-k="dur"></td>
+        <td class="mut" data-k="gap"></td>
+        <td><input type="hidden" name="active" value="{{ 1 if r.active else 0 }}"><input type="checkbox" class="form-check-input" {{ 'checked' if r.active }} aria-label="Пара включена"></td>
+        <td class="lt-act"><button type="button" class="btn btn-sm btn-light" data-del aria-label="Убрать строку"><i class="bi bi-x-lg"></i></button></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="lt-bar">
+      <button type="button" class="btn btn-sm btn-outline-secondary" id="ltAdd"><i class="bi bi-plus-lg me-1"></i>Пара</button>
+      <span class="lt-shift"><span>Сдвинуть все</span><button type="button" data-shift="-10">−10</button><button type="button" data-shift="-5">−5</button><button type="button" data-shift="5">+5</button><button type="button" data-shift="10">+10</button></span>
+      <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('ltGen').classList.add('open');document.getElementById('gStart').focus()"><i class="bi bi-magic me-1"></i>По шаблону</button>
+      <span class="sp"></span>
+      <a href="{{ request.path }}" class="btn btn-sm btn-light">Отмена</a>
+      <button class="btn btn-sm btn-primary px-3" id="ltSave">Сохранить звонки</button>
+    </div>
+  </form>
+  <ul class="lt-prob" id="ltErr" hidden></ul>
+  <template id="ltRowTpl"><tr>
+    <td><input type="number" name="num" min="1" max="{{ max_pairs }}" aria-label="Номер пары"></td>
+    <td><input type="time" name="start" aria-label="Начало"></td>
+    <td><input type="time" name="end" aria-label="Конец"></td>
+    <td class="hide-sm mut" data-k="dur"></td><td class="mut" data-k="gap"></td>
+    <td><input type="hidden" name="active" value="1"><input type="checkbox" class="form-check-input" checked aria-label="Пара включена"></td>
+    <td class="lt-act"><button type="button" class="btn btn-sm btn-light" data-del aria-label="Убрать строку"><i class="bi bi-x-lg"></i></button></td>
+  </tr></template>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function(){
+  const EDIT = {{ 'true' if editing else 'false' }};
+  const pad = n => String(n).padStart(2, '0');
+  const fmt = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+  const toMin = v => { const p = /^(\d{1,2}):(\d{2})/.exec(v || ''); return p ? (+p[1]) * 60 + (+p[2]) : null; };
+  const plural = (n, a, b, c) => { n = Math.abs(n) % 100; const d = n % 10; return (n > 10 && n < 20) ? c : d === 1 ? a : (d >= 2 && d <= 4) ? b : c; };
+  const mins = m => m < 60 ? m + ' мин' : Math.floor(m / 60) + ' ч' + (m % 60 ? ' ' + (m % 60) + ' мин' : '');
+
+  // Пары: из таблицы просмотра или из полей правки
+  function viewRows(){
+    return [...document.querySelectorAll('.lt-sheet tbody tr')].map(tr => ({n: +tr.dataset.n, s: tr.dataset.s === '' ? null : +tr.dataset.s,
+      e: tr.dataset.e === '' ? null : +tr.dataset.e, a: tr.dataset.a === '1', tr}));
+  }
+  function editRows(){
+    return [...document.querySelectorAll('#ltRows tr')].map(tr => {
+      const q = n => tr.querySelector('[name="' + n + '"]');
+      return {n: parseInt(q('num').value, 10), s: toMin(q('start').value), e: toMin(q('end').value), a: q('active').value !== '0', tr};
+    });
+  }
+  const rows = () => EDIT ? editRows() : viewRows();
+  const usable = rs => rs.filter(r => r.a && r.s != null && r.e != null && r.e > r.s).sort((x, y) => x.n - y.n || x.s - y.s);
+
+  // ── Лента дня ──
+  function ribbon(){
+    const day = document.getElementById('ltDay');
+    const rs = usable(rows());
+    const rib = document.getElementById('ltRib'), ticks = document.getElementById('ltTicks'), facts = document.getElementById('ltFacts'), now = document.getElementById('ltNow');
+    rib.innerHTML = ''; ticks.innerHTML = ''; facts.innerHTML = '';
+    if (!rs.length){ now.innerHTML = '<span>Добавьте пары — здесь появится лента дня.</span>'; return; }
+    day.hidden = false;
+    const t0 = Math.floor(Math.min(...rs.map(r => r.s)) / 60) * 60, t1 = Math.ceil(Math.max(...rs.map(r => r.e)) / 60) * 60;
+    const W = Math.max(t1 - t0, 60), X = m => ((m - t0) / W * 100) + '%';
+    const d = new Date(), cur = d.getHours() * 60 + d.getMinutes();
+    const nums = rs.map(r => r.n), dup = new Set(nums.filter((n, i) => nums.indexOf(n) !== i));
+    rs.forEach((r, i) => {
+      const b = document.createElement('div');
+      const bad = dup.has(r.n) || (i && r.s < rs[i - 1].e);
+      b.className = 'blk' + (bad ? ' bad' : (!EDIT && cur >= r.e ? ' past' : '') + (!EDIT && cur >= r.s && cur < r.e ? ' cur' : ''));
+      b.style.left = X(r.s); b.style.width = 'calc(' + ((r.e - r.s) / W * 100) + '% - 2px)';
+      b.textContent = (r.e - r.s) / W > .045 ? r.n + ' пара' : r.n;
+      b.title = r.n + ' пара: ' + fmt(r.s) + '–' + fmt(r.e);
+      rib.appendChild(b);
+      const nx = rs[i + 1];
+      if (nx && nx.s > r.e){
+        const g = document.createElement('div'), gm = nx.s - r.e;
+        g.className = 'gap' + (gm >= 20 && gm < 60 ? ' big' : '');
+        g.style.left = X(r.e + gm / 2);
+        g.textContent = gm; g.title = 'перемена ' + gm + ' мин';
+        rib.appendChild(g);
+      }
+    });
+    const fit = Math.max(Math.floor((rib.clientWidth || 600) / 56), 2), step = [60, 120, 180, 240].find(st => W / st <= fit) || 240;
+    for (let m = t0; m <= t1; m += step){ const s = document.createElement('span'); s.style.left = X(m); s.textContent = pad(m / 60 % 24) + ':00'; ticks.appendChild(s); }
+    const cls = rs.reduce((a, r) => a + r.e - r.s, 0), first = Math.min(...rs.map(r => r.s)), last = Math.max(...rs.map(r => r.e));
+    facts.innerHTML = '<span>Занятия <b>' + fmt(first) + '–' + fmt(last) + '</b></span><span><b>' + rs.length + '</b> ' + plural(rs.length, 'пара', 'пары', 'пар') +
+      '</span><span>На парах <b>' + mins(cls) + '</b>, на переменах <b>' + mins(Math.max(last - first - cls, 0)) + '</b></span>';
+    // сейчас
+    document.querySelectorAll('.lt-sheet tr.now').forEach(t => t.classList.remove('now'));
+    if (EDIT){ now.innerHTML = '<b>Так будет после сохранения</b><span>лента меняется вместе с таблицей</span>'; return; }
+    const wd = d.getDay();
+    let html;
+    const on = rs.find(r => cur >= r.s && cur < r.e), nxt = rs.find(r => r.s > cur);
+    if (cur >= t0 && cur <= t1){
+      const n = document.createElement('div'); n.className = 'needle'; n.style.left = X(cur); n.title = 'сейчас ' + fmt(cur); rib.appendChild(n);
+    }
+    if (wd === 0) html = '<i class="live off"></i><b>Воскресенье</b><span>первая пара завтра в ' + fmt(first) + '</span>';
+    else if (on){ html = '<i class="live"></i><b>Идёт ' + on.n + ' пара</b><span>до звонка ' + mins(on.e - cur) + ', конец в ' + fmt(on.e) + '</span>'; on.tr && on.tr.classList.add('now'); }
+    else if (nxt && cur >= first) html = '<i class="live"></i><b>Перемена</b><span>' + nxt.n + ' пара через ' + mins(nxt.s - cur) + ', в ' + fmt(nxt.s) + '</span>';
+    else if (nxt) html = '<i class="live off"></i><b>Занятия ещё не начались</b><span>' + nxt.n + ' пара в ' + fmt(nxt.s) + '</span>';
+    else html = '<i class="live off"></i><b>Занятия закончились</b><span>последний звонок был в ' + fmt(last) + '</span>';
+    now.innerHTML = html;
+  }
+
+  // ── Правка ──
+  function recalc(){
+    const rs = editRows(), ok = usable(rs), errs = [];
+    const cnt = {}; rs.forEach(r => { if (!isNaN(r.n)) cnt[r.n] = (cnt[r.n] || 0) + 1; });
+    rs.forEach(r => {
+      const q = n => r.tr.querySelector('[name="' + n + '"]');
+      const empty = !q('num').value && !q('start').value && !q('end').value;
+      const badN = !empty && (isNaN(r.n) || r.n < 1 || r.n > {{ max_pairs }} || cnt[r.n] > 1);
+      const badT = !empty && (r.s == null || r.e == null || r.e <= r.s);
+      q('num').classList.toggle('err', badN); q('start').classList.toggle('err', badT && r.s == null || (r.s != null && r.e != null && r.e <= r.s));
+      q('end').classList.toggle('err', badT);
+      if (badN) errs.push(isNaN(r.n) ? 'укажите номер пары' : (cnt[r.n] > 1 ? 'номер ' + r.n + ' повторяется' : 'номер пары от 1 до {{ max_pairs }}'));
+      if (badT) errs.push((isNaN(r.n) ? 'пара' : r.n + ' пара') + ': конец должен быть позже начала');
+      r.tr.querySelector('[data-k="dur"]').textContent = (r.s != null && r.e != null && r.e > r.s) ? (r.e - r.s) + ' мин' : '—';
+      r.tr.querySelector('[data-k="gap"]').textContent = '—';
+      r.tr.style.opacity = r.a ? '' : '.55';
+    });
+    ok.forEach((r, i) => {
+      const nx = ok[i + 1]; if (!nx) return;
+      const g = nx.s - r.e, td = r.tr.querySelector('[data-k="gap"]');
+      td.innerHTML = g < 0 ? '<span class="text-danger fw-semibold">пересекается с ' + nx.n + ' парой</span>' : g + ' мин' + (g >= 20 && g < 60 ? '<span class="lt-tag big">большая</span>' : g >= 60 ? '<span class="lt-tag off">окно</span>' : '');
+      if (g < 0) errs.push(nx.n + ' пара начинается раньше, чем заканчивается ' + r.n);
+    });
+    const box = document.getElementById('ltErr');
+    box.hidden = !errs.length;
+    box.innerHTML = [...new Set(errs)].map(t => '<li class="fail"><i class="bi bi-x-circle-fill"></i><span>' + t + '</span></li>').join('');
+    document.getElementById('ltSave').disabled = !!errs.length || !ok.length;
+    ribbon();
+  }
+  function addRow(n, s, e){
+    const tr = document.getElementById('ltRowTpl').content.firstElementChild.cloneNode(true);
+    if (n != null) tr.querySelector('[name="num"]').value = n;
+    if (s != null) tr.querySelector('[name="start"]').value = fmt(s);
+    if (e != null) tr.querySelector('[name="end"]').value = fmt(e);
+    document.getElementById('ltRows').appendChild(tr); return tr;
+  }
+  if (EDIT){
+    const body = document.getElementById('ltRows');
+    body.addEventListener('input', recalc);
+    body.addEventListener('change', ev => {
+      if (ev.target.type === 'checkbox'){ ev.target.previousElementSibling.value = ev.target.checked ? '1' : '0'; }
+      recalc();
+    });
+    body.addEventListener('click', ev => { const b = ev.target.closest('[data-del]'); if (b){ b.closest('tr').remove(); recalc(); } });
+    document.getElementById('ltAdd').addEventListener('click', () => {
+      const rs = editRows().filter(r => !isNaN(r.n)), last = usable(rs).slice(-1)[0];
+      const n = rs.length ? Math.max(...rs.map(r => r.n)) + 1 : 1;
+      if (n > {{ max_pairs }}) return;
+      const len = last ? last.e - last.s : 90, s = last ? last.e + 10 : 540;
+      const tr = addRow(n, s < 1440 - len ? s : null, s < 1440 - len ? s + len : null);
+      tr.querySelector('[name="start"]').focus(); recalc();
+    });
+    document.querySelectorAll('[data-shift]').forEach(b => b.addEventListener('click', () => {
+      const d = +b.dataset.shift;
+      document.querySelectorAll('#ltRows input[type=time]').forEach(i => { const m = toMin(i.value); if (m != null) i.value = fmt(Math.min(Math.max(m + d, 0), 1439)); });
+      recalc();
+    }));
+    document.getElementById('gGo').addEventListener('click', () => {
+      let t = toMin(document.getElementById('gStart').value); if (t == null) t = 540;
+      const len = +document.getElementById('gLen').value, br = Math.max(+document.getElementById('gBreak').value || 0, 0);
+      const bigAfter = +document.getElementById('gBigAfter').value, big = Math.max(+document.getElementById('gBig').value || 0, 0);
+      const cnt = Math.min(Math.max(+document.getElementById('gCount').value || 1, 1), {{ max_pairs }});
+      document.getElementById('ltRows').innerHTML = '';
+      for (let n = 1; n <= cnt && t + len < 1440; n++){ addRow(n, t, t + len); t += len + (n === bigAfter ? big : br); }
+      document.getElementById('ltGen').classList.remove('open');
+      recalc();
+    });
+    document.getElementById('ltForm').addEventListener('submit', ev => {
+      editRows().forEach(r => { const q = n => r.tr.querySelector('[name="' + n + '"]'); if (!q('num').value && !q('start').value && !q('end').value) r.tr.remove(); });
+    });
+    if (!document.querySelector('#ltRows tr')) document.getElementById('ltGen').classList.add('open');
+    recalc();
+  } else {
+    ribbon();
+    setInterval(ribbon, 30000);
+  }
+})();
+</script>
+{% endblock %}

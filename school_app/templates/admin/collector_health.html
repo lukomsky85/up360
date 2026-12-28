@@ -1,0 +1,243 @@
+{% extends 'base.html' %}
+{% block title %}🔗 Статус Коллектор Server{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="h4 mb-1">
+            <i class="bi bi-link-45deg me-2 text-primary"></i>Статус Коллектор Server
+        </h2>
+        <button class="btn btn-primary" onclick="forceCheck()">
+            <i class="bi bi-arrow-clockwise me-1"></i>Проверить сейчас
+        </button>
+    </div>
+
+    <!-- Статус карточка -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h5 class="card-title mb-1">📡 {{ status.url }}</h5>
+                    <p class="text-muted mb-0 small">
+                        {% if status.enabled %}
+                            ✅ Мониторинг включён • Проверка каждые {{ status.check_interval_sec // 60 }} мин
+                        {% else %}
+                            ⚪ Мониторинг отключён
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    {% if status.is_connected %}
+                        <span class="badge bg-success fs-6">🟢 Подключено</span>
+                    {% elif status.last_status == 'error' %}
+                        <span class="badge bg-danger fs-6">🔴 Ошибка</span>
+                    {% else %}
+                        <span class="badge bg-secondary fs-6">⚪ Неизвестно</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Результаты последней проверки -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">📋 Последняя проверка</h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="p-3 bg-light rounded">
+                        <small class="text-muted d-block">Статус</small>
+                        <strong class="text-{{ 'success' if check_result.status == 'ok' else 'danger' }}">
+                            {{ check_result.status.upper() }}
+                        </strong>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="p-3 bg-light rounded">
+                        <small class="text-muted d-block">Время ответа</small>
+                        <strong>{{ check_result.response_time_ms }} мс</strong>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="p-3 bg-light rounded">
+                        <small class="text-muted d-block">Время проверки</small>
+                        <strong>{{ check_result.timestamp }}</strong>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="p-3 bg-light rounded">
+                        <small class="text-muted d-block">Сервис</small>
+                        <strong>{{ check_result.service or 'N/A' }}</strong>
+                    </div>
+                </div>
+            </div>
+            
+            {% if check_result.error %}
+            <div class="alert alert-danger mt-3">
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                <strong>Ошибка:</strong> {{ check_result.error }}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Детали статуса -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">📊 Детали подключения</h5>
+        </div>
+        <div class="card-body">
+            <table class="table table-borderless">
+                <tbody>
+                    <tr>
+                        <th style="width: 200px">URL сервера</th>
+                        <td><code>{{ status.url }}</code></td>
+                    </tr>
+                    <tr>
+                        <th>Мониторинг</th>
+                        <td>
+                            {% if status.enabled %}
+                                <span class="badge bg-success">Включён</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Отключён</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Интервал проверки</th>
+                        <td>{{ status.check_interval_sec }} сек ({{ status.check_interval_sec // 60 }} мин)</td>
+                    </tr>
+                    <tr>
+                        <th>Последняя проверка</th>
+                        <td>{{ status.last_check or 'Не выполнялась' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Последний статус</th>
+                        <td>
+                            <span class="badge bg-{{ 'success' if status.last_status == 'ok' else 'danger' if status.last_status == 'error' else 'secondary' }}">
+                                {{ status.last_status or 'unknown' }}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Последняя ошибка</th>
+                        <td>{{ status.last_error or '—' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Последовательные сбои</th>
+                        <td>
+                            {% if status.consecutive_failures > 0 %}
+                                <span class="badge bg-warning text-dark">⚠️ {{ status.consecutive_failures }}</span>
+                            {% else %}
+                                <span class="badge bg-success">✓ 0</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Настройки (для админа) -->
+    {% if current_user.role_name == 'admin' %}
+    <div class="card shadow-sm mt-4">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">⚙️ Настройки</h5>
+        </div>
+        <div class="card-body">
+            <p class="text-muted small mb-3">
+                Измените эти значения в <code>.env</code> или <code>config.py</code>:
+            </p>
+            <ul class="small">
+                <li><code>COLLECTOR_ENABLED=true/false</code> — включить/отключить интеграцию</li>
+                <li><code>COLLECTOR_URL=http://...</code> — адрес Коллектор Server</li>
+                <li><code>COLLECTOR_API_KEY=...</code> — API-ключ для аутентификации</li>
+                <li><code>COLLECTOR_HEALTH_INTERVAL=300</code> — интервал проверки в секундах</li>
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Toast для уведомлений -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="healthToast" class="toast" role="alert">
+        <div class="toast-header">
+            <i class="bi bi-link-45deg me-2"></i>
+            <strong class="me-auto">Проверка подключения</strong>
+            <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+        </div>
+        <div class="toast-body" id="healthToastMessage"></div>
+    </div>
+</div>
+
+<script>
+// Принудительная проверка
+async function forceCheck() {
+    const btn = event.target;
+    const originalHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Проверка...';
+    
+    try {
+        const response = await fetch('/admin/api/collector/health', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': document.querySelector('[name=csrf_token]')?.value || '' }
+        });
+        const data = await response.json();
+        
+        const toast = document.getElementById('healthToast');
+        const message = document.getElementById('healthToastMessage');
+        
+        if (data.check.status === 'ok') {
+            message.innerHTML = `✅ Подключение успешно! Время ответа: ${data.check.response_time_ms} мс`;
+            toast.classList.remove('text-bg-danger');
+            toast.classList.add('text-bg-success');
+        } else {
+            message.innerHTML = `❌ Ошибка: ${data.check.error}`;
+            toast.classList.remove('text-bg-success');
+            toast.classList.add('text-bg-danger');
+        }
+        
+        new bootstrap.Toast(toast).show();
+        
+        // Перезагрузка страницы через 2 сек для обновления статуса
+        setTimeout(() => location.reload(), 2000);
+        
+    } catch (err) {
+        console.error('Check error:', err);
+        alert('Ошибка при проверке: ' + err.message);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+    }
+}
+
+// Авто-обновление статуса каждые 30 сек (только если страница открыта)
+let autoRefreshInterval;
+document.addEventListener('DOMContentLoaded', function() {
+    autoRefreshInterval = setInterval(async () => {
+        try {
+            const response = await fetch('/admin/api/collector/status');
+            const status = await response.json();
+            
+            // Обновляем индикатор в navbar если есть
+            const indicator = document.querySelector('#collectorStatusIndicator');
+            if (indicator) {
+                indicator.className = `badge bg-${status.is_connected ? 'success' : 'danger'}`;
+                indicator.title = status.is_connected ? 'Коллектор: OK' : `Коллектор: ${status.last_error || 'Ошибка'}`;
+            }
+        } catch (e) {
+            console.debug('Auto-refresh status error:', e);
+        }
+    }, 30000);
+});
+
+// Очистка интервала при уходе со страницы
+window.addEventListener('beforeunload', () => {
+    if (autoRefreshInterval) clearInterval(autoRefreshInterval);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,199 @@
+{% extends 'base.html' %}
+{% block title %}Серверы филиалов • Администратор{% endblock %}
+{% block extra_css %}
+<style>
+.sy{--ln:var(--line,#e2e8f0);--mut:var(--ink-muted,#64748b);--ink_:var(--ink,#0f172a);max-width:1100px}
+.sy-head h1{font-size:1.6rem;font-weight:700;margin:0}
+.sy-head p{color:var(--mut);margin:4px 0 16px;font-size:.9rem;max-width:78ch}
+.sy-card{background:#fff;border:1px solid var(--ln);border-radius:14px;margin-bottom:14px}
+.sy-card>h2{font-size:1rem;font-weight:700;margin:0;padding:14px 18px;border-bottom:1px solid var(--ln)}
+.sy-pad{padding:16px 18px}
+.sy-t{width:100%;border-collapse:collapse}
+.sy-t th{font-size:.76rem;font-weight:600;color:var(--mut);text-align:left;padding:9px 16px;background:#f8fafc;border-bottom:1px solid var(--ln);white-space:nowrap}
+.sy-t td{padding:12px 16px;border-bottom:1px solid #f1f5f9;vertical-align:middle;font-size:.9rem}
+.sy-t tr:last-child td{border-bottom:0}
+.sy-t .act{text-align:right;white-space:nowrap}
+.sy-st{display:inline-flex;align-items:center;gap:6px;font-size:.84rem;font-weight:600}
+.sy-st::before{content:'';width:8px;height:8px;border-radius:50%;background:#cbd5e1}
+.sy-st.ok::before{background:#16a34a}.sy-st.wait::before{background:#f59e0b}.sy-st.bad::before{background:#dc2626}
+.sy-st small{font-weight:400;color:var(--mut)}
+.sy-key{background:#0f172a;color:#fff;border-radius:14px;padding:18px 20px;margin-bottom:14px}
+.sy-key h2{font-size:1.05rem;font-weight:700;margin:0 0 4px}
+.sy-key p{color:#cbd5e1;font-size:.88rem;margin:0 0 12px}
+.sy-key .row-k{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.sy-key code{background:#1e293b;color:#e2e8f0;border-radius:8px;padding:8px 12px;font-size:.95rem;word-break:break-all;flex:1;min-width:240px}
+.sy-key .lbl{width:100%;font-size:.76rem;color:#94a3b8;margin-bottom:-4px}
+.sy-key ol{color:#cbd5e1;font-size:.86rem;margin:10px 0 0;padding-left:18px}
+.sy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.sy-opt h3{font-size:1rem;font-weight:700;margin:0 0 4px}
+.sy-opt p{font-size:.86rem;color:var(--mut);margin:0 0 12px}
+.sy-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px 18px;margin-top:12px}
+.sy-facts div{font-size:.8rem;color:var(--mut)}
+.sy-facts b{display:block;font-size:.98rem;color:var(--ink_);font-weight:600;font-variant-numeric:tabular-nums}
+.sy-big{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.sy-big .ico{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:1.5rem;background:#dcfce7;color:#15803d}
+.sy-big .ico.bad{background:#fee2e2;color:#b91c1c}.sy-big .ico.wait{background:#fef3c7;color:#b45309}
+.sy-big h2{font-size:1.2rem;font-weight:700;margin:0}
+.sy-big p{margin:2px 0 0;color:var(--mut);font-size:.9rem}
+.sy-big form{margin-left:auto}
+.sy-err td{font-size:.84rem}
+.sy-err .m{color:#991b1b}
+.sy-rules{font-size:.86rem;color:#334155;margin:0;padding-left:18px}
+.sy-rules li{margin-bottom:4px}
+@media (max-width:760px){.sy-t .hide-sm{display:none}.sy-big form{margin-left:0;width:100%}}
+.sy-alone{scroll-margin-top:80px}
+.sy-alone h3{font-size:1rem;font-weight:700;margin:0 0 6px}
+.sy-alone p{font-size:.86rem;color:#475569;max-width:72ch}
+.sy-alone .sy-warn{color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:8px 12px}
+.sy-alone-f{display:grid;gap:8px;max-width:420px}
+.sy-alone-f .btn{justify-self:start}
+</style>
+{% endblock %}
+{% block content %}
+{% set role = st.role %}
+<div class="sy">
+  <div class="sy-head">
+    <h1>Серверы филиалов</h1>
+    <p>Филиал может работать на своём сервере — в нашем облаке или у себя. Данные ходят в обе стороны: правит владелец. Данные филиала правятся на его сервере, общие (планы, РПД, дисциплины, преподаватели) — там, где созданы. Без интернета изменения копятся и уходят, когда связь появится.</p>
+  </div>
+
+  {% if new_key %}
+  <div class="sy-key" role="status">
+    <h2>Ключ подключения филиала «{{ new_key_branch.name }}»</h2>
+    <p>Ключ показывается один раз. Передайте его администратору сервера филиала по защищённому каналу. Прежний ключ этого филиала больше не действует.</p>
+    <div class="row-k"><span class="lbl">Адрес головной</span><code id="kUrl">{{ head_url }}</code><button type="button" class="btn btn-sm btn-light" data-copy="kUrl">Копировать</button></div>
+    <div class="row-k"><span class="lbl">Ключ</span><code id="kKey">{{ new_key }}</code><button type="button" class="btn btn-sm btn-light" data-copy="kKey">Копировать</button></div>
+    <ol>
+      <li>На сервере филиала установите Учебный План 360° версии {{ version }} — такой же, как здесь.</li>
+      <li>Войдите администратором, откройте «Структура → Филиалы → Серверы филиалов».</li>
+      <li>В блоке «Это сервер филиала» вставьте адрес и ключ, нажмите «Подключить».</li>
+    </ol>
+  </div>
+  {% endif %}
+
+  {% if role == 'branch' %}
+  {% set bad = st.last_error %}
+  <div class="sy-card sy-pad">
+    <div class="sy-big">
+      <div class="ico {{ 'bad' if bad else ('wait' if st.unsent else '') }}"><i class="bi {{ 'bi-cloud-slash' if bad else 'bi-cloud-check' }}"></i></div>
+      <div>
+        <h2>Этот сервер — филиал «{{ branch_name or '—' }}»</h2>
+        <p>{% if bad %}Связи с головной нет: {{ st.last_error }}. Изменения сохраняются здесь и уйдут, когда связь появится.
+           {% elif st.last_ok %}Последний обмен с головной: {{ st.last_ok|replace('T', ' ') }} (UTC).{% else %}Обмена ещё не было.{% endif %}</p>
+      </div>
+      <form method="POST" action="{{ url_for('sync.now') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-primary"><i class="bi bi-arrow-repeat me-1"></i>Синхронизировать сейчас</button>
+      </form>
+    </div>
+    <div class="sy-facts">
+      <div>Головная<b>{{ st.head_url }}</b></div>
+      <div>Ждут отправки<b>{{ st.unsent }} {{ 'изменение' if st.unsent == 1 else 'изменений' }}</b></div>
+      {% if stats %}<div>Прошлый обмен<b>отправлено {{ stats.sent or 0 }}, получено {{ (stats.got or 0) + (stats.deleted or 0) }}</b></div>{% endif %}
+      <div>Версия<b>{{ version }}</b></div>
+    </div>
+  </div>
+  <div class="sy-card sy-pad">
+    <ul class="sy-rules">
+      <li>Здесь правятся данные этого филиала: его отделения, группы, студенты, журнал, оценки, ведомости, расписание, аудитории, звонки, приказы.</li>
+      <li>Общие данные головной (планы, РПД, дисциплины, преподаватели головной) здесь только для чтения — их меняет головная.</li>
+      <li>Обмен идёт сам каждые несколько минут, пока кто-то работает в системе.</li>
+    </ul>
+  </div>
+  <div class="sy-card sy-pad sy-alone" id="syAlone">
+    <h3>Работать самостоятельно</h3>
+    <p>Если филиал становится отдельной организацией: связь с головной разрывается, все данные этого сервера — свои отделения, группы, студенты, журналы, а также полученные из головной планы, РПД, дисциплины и преподаватели — остаются здесь и правятся здесь. Изменения больше не уходят в головную и не приходят из неё. Перед переводом сохраняется резервная копия базы.</p>
+    {% if st.unsent %}<p class="sy-warn">{{ st.unsent }} {{ 'изменение ещё не отправлено' if st.unsent == 1 else 'изменений ещё не отправлено' }} в головную — если они там нужны, сначала нажмите «Синхронизировать сейчас».</p>{% endif %}
+    <form method="POST" action="{{ url_for('sync.standalone') }}" class="sy-alone-f" onsubmit="return confirm('Перевести сервер в самостоятельную работу? Вернуть связь с головной можно будет только новым подключением с заменой данных.')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="form-label small fw-semibold" for="syTitle">Название организации</label>
+      <input id="syTitle" name="org_title" class="form-control form-control-sm" maxlength="300" value="{{ branch_name }}">
+      <label class="form-check small"><input type="checkbox" class="form-check-input" name="confirm" value="1" required> Понимаю, что сервер перестанет быть филиалом</label>
+      <label class="form-label small fw-semibold" for="syWord">Введите слово «самостоятельно»</label>
+      <input id="syWord" name="word" class="form-control form-control-sm" autocomplete="off" required>
+      <button class="btn btn-sm btn-outline-danger">Работать самостоятельно</button>
+    </form>
+  </div>
+
+  {% else %}
+  {% if branches %}
+  <div class="sy-card">
+    <h2>Филиалы</h2>
+    <table class="sy-t">
+      <thead><tr><th>Филиал</th><th>Сервер</th><th class="hide-sm">Последняя связь</th><th class="hide-sm">Адрес</th><th class="act"></th></tr></thead>
+      <tbody>
+      {% for b in branches %}{% set p = peers.get(b.id) %}
+      <tr>
+        <td class="fw-semibold">{{ b.name }}</td>
+        <td>{% if not p or p.status == 'revoked' %}<span class="sy-st">Общий с головной{% if p %} <small>(свой сервер отключён)</small>{% endif %}</span>
+            {% elif p.status == 'issued' %}<span class="sy-st wait">Ключ выдан <small>ждём подключения</small></span>
+            {% else %}<span class="sy-st {{ 'ok' if not p.last_error else 'bad' }}">Свой сервер{% if p.behind %} <small>не забрал {{ p.behind }} изм.</small>{% endif %}</span>{% endif %}</td>
+        <td class="hide-sm text-muted small">{{ (p.last_seen|replace('T', ' ')) ~ ' UTC' if p and p.last_seen else '—' }}</td>
+        <td class="hide-sm text-muted small">{{ p.address if p and p.address else '—' }}</td>
+        <td class="act">
+          <form method="POST" action="{{ url_for('sync.issue_key', id=b.id) }}" class="d-inline" {% if p and p.status == 'active' %}onsubmit="return confirm('Выдать новый ключ? Сервер филиала перестанет связываться, пока на нём не введут новый ключ.')"{% endif %}>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-outline-secondary">{{ 'Новый ключ' if p and p.status != 'revoked' else 'Выдать ключ' }}</button>
+          </form>
+          <a href="{{ url_for('branches.edit', id=b.id) }}#bfGone" class="btn btn-sm btn-link">Удалить или отделить…</a>
+          {% if p and p.status in ('active', 'issued') %}
+          <form method="POST" action="{{ url_for('sync.revoke', id=b.id) }}" class="d-inline" onsubmit="return confirm('Отключить сервер филиала «{{ b.name }}»? Его изменения перестанут приходить сюда, а данные филиала снова можно будет править здесь.')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-light">Отключить</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  {% if role != 'head' %}
+  <div class="sy-grid">
+    <div class="sy-card sy-pad sy-opt">
+      <h3>Это головная организация</h3>
+      <p>Добавьте филиалы и выдайте ключ подключения тому, у кого будет свой сервер. Пока ключей нет, ничего не меняется.</p>
+      <a href="{{ url_for('branches.index') }}" class="btn btn-sm btn-outline-secondary">К филиалам</a>
+    </div>
+    <div class="sy-card sy-pad sy-opt">
+      <h3>Это сервер филиала</h3>
+      <p>Введите адрес головной и ключ, выданный там. Этот сервер получит общие данные и данные своего филиала; то, что есть на нём сейчас, будет заменено (копия сохранится).</p>
+      <form method="POST" action="{{ url_for('sync.connect') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="form-label small fw-semibold" for="syUrl">Адрес головной</label>
+        <input type="text" id="syUrl" name="head_url" class="form-control form-control-sm mb-2" placeholder="https://college.up-360.ru" required>
+        <label class="form-label small fw-semibold" for="syKey">Ключ подключения</label>
+        <input type="text" id="syKey" name="key" class="form-control form-control-sm mb-2" required autocomplete="off">
+        <label class="form-check small mb-3"><input type="checkbox" class="form-check-input" name="confirm" value="1" required> Понимаю, что данные этого сервера заменятся данными из головной</label>
+        <button class="btn btn-sm btn-primary">Подключить</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+  {% endif %}
+
+  {% if errors %}
+  <div class="sy-card">
+    <h2 class="d-flex justify-content-between align-items-center">Не принято при обмене
+      <form method="POST" action="{{ url_for('sync.clear_errors') }}" class="m-0"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-light">Очистить</button></form></h2>
+    <table class="sy-t sy-err">
+      <thead><tr><th>Когда (UTC)</th><th>От кого</th><th class="hide-sm">Таблица</th><th>Причина</th></tr></thead>
+      <tbody>{% for e in errors %}<tr><td class="text-muted">{{ (e.ts or '')|replace('T', ' ') }}</td><td>{{ 'головная' if e.peer == 'h' else 'филиал ' ~ e.peer[1:] }}</td><td class="hide-sm text-muted">{{ e.tbl }}</td><td class="m">{{ e.message }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+{% if new_key %}try { history.replaceState(null, '', '{{ url_for('sync.index') }}'); } catch (e) {}   // 3.7.40: обновление страницы не выдаёт ключ заново
+{% endif %}document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => {
+  const t = document.getElementById(b.dataset.copy).textContent.trim();
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.textContent = 'Скопировано'; }, () => {
+    const r = document.createRange(); r.selectNodeContents(document.getElementById(b.dataset.copy)); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+  });
+}));
+</script>
+{% endblock %}

@@ -1,0 +1,10 @@
+{
+  "latest": "3.2.0",
+  "release_date": "2026-06-01",
+  "changelog": "- Исправлено отображение расписания\n- Новая страница статистики\n- Улучшена синхронизация с License Server",
+  "download_url": "https://updates.yourserver.ru/school_app_v3.2.0.tar.gz",
+  "checksum_sha256": "abc123...",
+  "min_version_to_update": "3.0.0",
+  "breaking_changes": false,
+  "migrations": ["add_feedback_messages.py"]
+}

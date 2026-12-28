@@ -1,0 +1,357 @@
+{% extends 'base.html' %}
+{% block title %}Обращение #{{ feedback.id }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.detail-card{background:#fff;border-radius:16px;border:1px solid #e8ecf0;padding:28px 32px;margin-bottom:16px}
+.meta-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.8rem;color:#64748b;margin-bottom:20px}
+.meta-sep{opacity:.3}
+.type-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.type-icon.bug{background:#fef2f2;color:#dc2626}
+.type-icon.feature{background:#f0fdf4;color:#16a34a}
+.type-icon.question{background:#eff6ff;color:#2563eb}
+.type-icon.other{background:#f5f3ff;color:#7c3aed}
+.status-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:20px;font-size:.75rem;font-weight:700}
+.status-pill.new{background:#eff6ff;color:#1a56db}
+.status-pill.viewed{background:#f1f5f9;color:#475569}
+.status-pill.in_progress{background:#fffbeb;color:#92400e}
+.status-pill.resolved{background:#f0fdf4;color:#16a34a}
+.status-pill.rejected{background:#fff1f2;color:#9f1239}
+.status-pill.closed{background:#f1f5f9;color:#64748b}
+.prio-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:20px;font-size:.75rem;font-weight:700}
+.prio-badge.low{background:#f8fafc;color:#64748b}
+.prio-badge.medium{background:#eff6ff;color:#1a56db}
+.prio-badge.high{background:#fff7ed;color:#c2410c}
+.prio-badge.critical{background:#fff1f2;color:#9f1239}
+.desc-block{background:#f8fafc;border-radius:10px;padding:16px 20px;font-size:.875rem;line-height:1.7;color:#374151;white-space:pre-wrap;word-break:break-word}
+.response-block{background:#f0fdf4;border-left:4px solid #16a34a;border-radius:0 10px 10px 0;padding:16px 20px;font-size:.875rem;line-height:1.7;color:#166534;white-space:pre-wrap;word-break:break-word}
+.msg-wrap{max-width:80%;min-width:0}
+.msg-bubble{padding:12px 16px;border-radius:12px;font-size:.845rem;line-height:1.5;margin-bottom:8px;max-width:100%;overflow-wrap:anywhere;white-space:pre-wrap}
+.msg-support{background:#eff6ff;color:#1e3a5f;margin-left:auto;border-bottom-right-radius:4px}
+.msg-client{background:#f1f5f9;color:#374151;border-bottom-left-radius:4px}
+.msg-system{background:#fffbeb;color:#92400e;text-align:center;font-size:.78rem;margin:0 auto;border-radius:8px;max-width:100%}
+.msg-sender{font-size:.72rem;color:#94a3b8;margin-bottom:3px}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4" style="max-width:860px">
+
+  <!-- Навигация -->
+  <div class="d-flex align-items-center gap-2 mb-3">
+    <a href="{{ url_for('feedback.admin_feedback_list') }}"
+       style="display:inline-flex;align-items:center;gap:5px;padding:6px 14px;border-radius:8px;border:0.5px solid #e8ecf0;font-size:.845rem;color:#374151;text-decoration:none;background:#fff">
+      <i class="bi bi-arrow-left" style="font-size:.85rem"></i>Все обращения
+    </a>
+    <span style="color:#cbd5e1;font-size:.8rem">/</span>
+    <span style="font-size:.845rem;color:#64748b">Обращение #{{ feedback.id }}</span>
+  </div>
+
+  <!-- Заголовок -->
+  <div class="detail-card">
+    <div style="display:flex;align-items:flex-start;gap:14px;margin-bottom:16px">
+      <div class="type-icon {{ feedback.type }}">
+        <i class="bi {{ {'bug':'bi-bug','feature':'bi-lightbulb','question':'bi-question-circle','other':'bi-chat-dots'}.get(feedback.type,'bi-chat-dots') }}"></i>
+      </div>
+      <div style="flex:1;min-width:0">
+        <h1 style="font-size:1.2rem;font-weight:700;margin:0 0 8px;line-height:1.3">{{ feedback.title }}</h1>
+        <div class="meta-row">
+          {% set _si = {
+            'new':         ('bi-circle','Новое'),
+            'viewed':      ('bi-eye','Просмотрено'),
+            'in_progress': ('bi-arrow-repeat','В работе'),
+            'resolved':    ('bi-check-circle','Решено'),
+            'rejected':    ('bi-x-circle','Отклонено'),
+            'closed':      ('bi-lock','Закрыто'),
+          } %}
+          <span class="status-pill {{ feedback.status }}">
+            <i class="bi {{ _si.get(feedback.status,('bi-circle',''))[0] }}"></i>
+            {{ _si.get(feedback.status,('',feedback.status))[1] }}
+          </span>
+          {% set _pl = {'low':'Низкий','medium':'Средний','high':'Высокий','critical':'Критичный'} %}
+          <span class="prio-badge {{ feedback.priority }}">
+            <i class="bi bi-flag"></i>{{ _pl.get(feedback.priority, feedback.priority) }}
+          </span>
+          <span class="meta-sep">·</span>
+          {% set _tl = {'bug':'Ошибка','feature':'Предложение','question':'Вопрос','other':'Другое'} %}
+          <span>{{ _tl.get(feedback.type, feedback.type) }}</span>
+          <span class="meta-sep">·</span>
+          {% if feedback.user %}
+          <i class="bi bi-person"></i><span>{{ feedback.user.username }}</span>
+          <span class="meta-sep">·</span>
+          {% endif %}
+          <i class="bi bi-clock"></i>
+          <span>{{ feedback.created_at.strftime('%d.%m.%Y %H:%M') if feedback.created_at else '—' }}</span>
+          {% if feedback.remote_id %}
+          <span class="meta-sep">·</span>
+          <span style="font-size:.72rem;background:#eff6ff;color:#1a56db;padding:2px 7px;border-radius:10px;font-weight:600">
+            <i class="bi bi-cloud-check"></i> LS #{{ feedback.remote_id }}
+          </span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Описание -->
+    <h6 style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#94a3b8;margin-bottom:8px">Описание</h6>
+    <div class="desc-block">{{ feedback.description or '—' }}</div>
+
+    {% if feedback.page_url %}
+    <div style="margin-top:10px;font-size:.78rem;color:#94a3b8">
+      <i class="bi bi-link-45deg me-1"></i>{{ feedback.page_url }}
+    </div>
+    {% endif %}
+  </div>
+
+
+
+  <!-- История сообщений -->
+  {% if feedback.messages %}
+  <div class="detail-card">
+    <h6 style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#94a3b8;margin-bottom:14px">
+      <i class="bi bi-chat-dots me-2"></i>Переписка
+    </h6>
+    <div id="messages-list" style="display:flex;flex-direction:column;gap:6px;max-height:500px;overflow-y:auto;overflow-x:hidden;padding-right:6px;scroll-behavior:smooth">
+      {% for msg in messages %}
+      {% if msg.sender_type == 'support' %}
+      <div style="display:flex;justify-content:flex-end"
+           data-msg-id="{{ msg.id }}" data-sender="support" data-read="{{ '1' if msg.is_read else '0' }}">
+        <div class="msg-wrap">
+          <div class="msg-sender" style="text-align:right">
+            {{ msg.sender_name or 'Поддержка' }} · {{ msg.created_at.strftime('%d.%m %H:%M') if msg.created_at else '' }}
+          </div>
+          <div class="msg-bubble msg-support">{{ msg.body | decrypt_body }}</div>
+          {% if msg.attachments.all() %}
+          <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end">
+            {% for att in msg.attachments %}
+            {% set _ext = att.filename.rsplit('.', 1)[-1].lower() if '.' in att.filename else '' %}
+            {% if _ext in ('png', 'jpg', 'jpeg', 'gif', 'webp') %}
+            <a href="{{ url_for('feedback.feedback_download_attachment', att_id=att.id) }}" target="_blank">
+              <img src="{{ url_for('feedback.feedback_download_attachment', att_id=att.id) }}"
+                   style="max-width:200px;max-height:150px;border-radius:8px;border:1px solid #e8ecf0;display:block;cursor:pointer">
+            </a>
+            {% else %}
+            <a href="{{ url_for('feedback.feedback_download_attachment', att_id=att.id) }}"
+               style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;background:#fff;border:1px solid #e8ecf0;border-radius:8px;font-size:.75rem;color:#1a56db;text-decoration:none">
+              <i class="bi bi-paperclip"></i>{{ att.filename }}
+            </a>
+            {% endif %}
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% elif msg.sender_type == 'system' %}
+      <div class="msg-bubble msg-system">{{ msg.body | decrypt_body }}</div>
+      {% else %}
+      <div class="msg-wrap">
+        <div class="msg-sender">
+          {{ msg.sender_name or 'Клиент' }} · {{ msg.created_at.strftime('%d.%m %H:%M') if msg.created_at else '' }}
+        </div>
+        <div class="msg-bubble msg-client">{{ msg.body | decrypt_body }}</div>
+        {% if msg.attachments.all() %}
+        <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">
+          {% for att in msg.attachments %}
+          {% set _ext = att.filename.rsplit('.', 1)[-1].lower() if '.' in att.filename else '' %}
+          {% if _ext in ('png', 'jpg', 'jpeg', 'gif', 'webp') %}
+          <a href="{{ url_for('feedback.feedback_download_attachment', att_id=att.id) }}" target="_blank">
+            <img src="{{ url_for('feedback.feedback_download_attachment', att_id=att.id) }}"
+                 style="max-width:200px;max-height:150px;border-radius:8px;border:1px solid #e8ecf0;display:block;cursor:pointer">
+          </a>
+          {% else %}
+          <a href="{{ url_for('feedback.feedback_download_attachment', att_id=att.id) }}"
+             style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;background:#fff;border:1px solid #e8ecf0;border-radius:8px;font-size:.75rem;color:#1a56db;text-decoration:none">
+            <i class="bi bi-paperclip"></i>{{ att.filename }}
+          </a>
+          {% endif %}
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if feedback.remote_id %}
+  <!-- Это обращение синхронизировано с License Server: администратор здесь -
+       клиент Up-360, форма "ответить" не нужна, только написать сообщение -->
+  <div class="detail-card">
+    <h6 style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#94a3b8;margin-bottom:14px">
+      <i class="bi bi-cloud me-2"></i>Написать сообщение в Up-360
+    </h6>
+    <form method="POST" enctype="multipart/form-data" action="{{ url_for('feedback.feedback_add_message', id=feedback.id) }}" id="msg-form-{{ feedback.id }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <textarea name="body" rows="4" maxlength="5000" placeholder="Введите сообщение... Скриншот можно вставить через Ctrl+V"
+                style="width:100%;border:1px solid #e8ecf0;border-radius:10px;padding:12px 16px;
+                       font-size:.875rem;resize:vertical;outline:none;font-family:inherit;
+                       transition:border-color .15s"
+                onfocus="this.style.borderColor='#1a56db'"
+                onblur="this.style.borderColor='#e8ecf0'"></textarea>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button type="submit"
+                style="padding:8px 20px;background:#1a56db;color:#fff;border:none;
+                       border-radius:9px;font-size:.845rem;font-weight:600;cursor:pointer">
+          <i class="bi bi-send me-1"></i>Отправить
+        </button>
+        <label style="cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border:1.5px solid #e8ecf0;border-radius:9px;font-size:.8rem;color:#64748b;background:#fff">
+          <i class="bi bi-paperclip"></i>Прикрепить файлы
+          <input type="file" name="attachment" id="attach-input-{{ feedback.id }}" multiple style="display:none"
+                 accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.txt,.log,.zip">
+        </label>
+        <span style="font-size:.72rem;color:#94a3b8">до 5 файлов, 10 МБ каждый; можно перетащить на форму</span>
+      </div>
+      <div id="attach-list-{{ feedback.id }}"></div>
+    </form>
+    <script src="{{ url_for('static', filename='js/feedback_attach.js') }}"></script>
+    <script>
+    (function(){
+      var inp = document.getElementById('attach-input-{{ feedback.id }}');
+      if (!inp) return;
+      FeedbackAttach.init({input: inp, list: document.getElementById('attach-list-{{ feedback.id }}'),
+                           targets: [inp.form.querySelector('textarea')], dropZone: inp.form});
+    })();
+    </script>
+  </div>
+  {% else %}
+  <!-- Форма ответа -->
+  <div class="detail-card">
+    <h6 style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#94a3b8;margin-bottom:14px">
+      <i class="bi bi-reply me-2"></i>Написать сообщение
+    </h6>
+    <form method="POST" action="{{ url_for('feedback.respond_to_feedback', id=feedback.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <textarea name="response" rows="4" placeholder="Введите сообщение..."
+                style="width:100%;border:1px solid #e8ecf0;border-radius:10px;padding:12px 16px;
+                       font-size:.875rem;resize:vertical;outline:none;font-family:inherit;
+                       transition:border-color .15s"
+                onfocus="this.style.borderColor='#1a56db'"
+                onblur="this.style.borderColor='#e8ecf0'"
+                required></textarea>
+      <div style="display:flex;justify-content:flex-end;margin-top:10px">
+        <button type="submit"
+                style="padding:8px 20px;background:#1a56db;color:#fff;border:none;
+                       border-radius:9px;font-size:.845rem;font-weight:600;cursor:pointer">
+          <i class="bi bi-send me-1"></i>Отправить
+        </button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+
+</div>
+
+{% endblock %}
+{% block extra_js %}
+<script>
+(function() {
+  var feedbackId = {{ feedback.id }};
+  var lastId = {{ last_message_id }};
+  var container = document.getElementById('messages-list');
+  if (!container) return;
+
+  function senderClass(type) {
+    return (type === 'support') ? 'row-reverse' : 'row';
+  }
+  function bubbleStyle(type) {
+    if (type === 'support') return 'background:linear-gradient(135deg,#f0fdf4,#ecfdf5);border-radius:10px 0 10px 10px;padding:12px 16px;font-size:.875rem;line-height:1.6;color:#166534;white-space:pre-wrap;border:1px solid #bbf7d0';
+    if (type === 'system') return 'background:#f1f5f9;color:#64748b;padding:4px 12px;border-radius:20px;font-size:.73rem;text-align:center';
+    return 'background:#f7f9fb;border-radius:0 10px 10px 10px;padding:12px 16px;font-size:.875rem;line-height:1.6;color:#374151;white-space:pre-wrap;border:1px solid #e8ecf0';
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function attsHtml(msg, right) {
+    if (!msg.attachments || !msg.attachments.length) return '';
+    var h = '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px' + (right ? ';justify-content:flex-end' : '') + '">';
+    msg.attachments.forEach(function(att) {
+      var url = att.url || ('/feedback/attachment/' + att.id);
+      if (att.is_image) {
+        h += '<a href="' + esc(url) + '" target="_blank"><img src="' + esc(url) + '" style="max-width:200px;max-height:150px;border-radius:8px;border:1px solid #e8ecf0;display:block;cursor:pointer"></a>';
+      } else {
+        h += '<a href="' + esc(url) + '" style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;background:#fff;border:1px solid #e8ecf0;border-radius:8px;font-size:.75rem;color:#1a56db;text-decoration:none"><i class="bi bi-paperclip"></i>' + esc(att.filename) + '</a>';
+      }
+    });
+    return h + '</div>';
+  }
+  function addMessage(msg) {
+    var div = document.createElement('div');
+    if (msg.sender_type === 'system') {
+      div.innerHTML = '<div class="msg-bubble msg-system">' + esc(msg.body) + '</div>';
+    } else {
+      var support = msg.sender_type === 'support';
+      div.dataset.msgId = msg.id;
+      div.dataset.sender = msg.sender_type;
+      div.dataset.read = msg.is_read ? '1' : '0';
+      if (support) div.style.cssText = 'display:flex;justify-content:flex-end';
+      var who = esc(msg.sender_name || (support ? 'Поддержка' : 'Клиент')) + ' · ' + esc(msg.created_at);
+      div.innerHTML = '<div class="msg-wrap"><div class="msg-sender"' + (support ? ' style="text-align:right"' : '') + '>' + who + '</div>' +
+                      '<div class="msg-bubble ' + (support ? 'msg-support' : 'msg-client') + '">' + esc(msg.body) + '</div>' + attsHtml(msg, support) + '</div>';
+    }
+    container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+  }
+
+  setInterval(function() {
+    fetch('/feedback/api/' + feedbackId + '/messages?since=' + lastId, {
+      headers: {'X-Requested-With': 'XMLHttpRequest'}
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.status === 'ok' && data.messages.length > 0) {
+        data.messages.forEach(function(msg) {
+          addMessage(msg);
+          lastId = msg.id;
+          if (window._onNewMessage) window._onNewMessage(msg);
+        });
+      }
+    })
+    .catch(function() {});
+  }, 5000);
+})();
+</script>
+
+<script>
+(function() {
+  var feedbackId = {{ feedback.id }};
+  var csrf = document.querySelector('[name=csrf_token]') ?
+             document.querySelector('[name=csrf_token]').value : '';
+
+  function markRead(msgId) {
+    var fd = new FormData();
+    fd.append('csrf_token', csrf);
+    fetch('/feedback/api/' + feedbackId + '/messages/' + msgId + '/read', {
+      method: 'POST',
+      headers: {'X-Requested-With': 'XMLHttpRequest'},
+      body: fd
+    }).then(function(r){ return r.json(); })
+      .then(function(d){
+        if (d.ok) {
+          // Обновляем иконку галочки
+          var el = document.querySelector('[data-msg-id="' + msgId + '"]');
+          if (el) el.dataset.read = '1';
+        }
+      })
+      .catch(function(){});
+  }
+
+  // Отмечаем все непрочитанные сообщения от поддержки при загрузке
+  document.querySelectorAll('[data-msg-id][data-sender="support"][data-read="0"]').forEach(function(el) {
+    markRead(el.dataset.msgId);
+  });
+
+  // При получении новых сообщений через polling
+  window._onNewMessage = function(msg) {
+    console.log('_onNewMessage', msg.id, msg.sender_type, 'is_read='+msg.is_read);
+    if (msg.sender_type === 'support' && !msg.is_read) {
+      console.log('calling markRead for', msg.id);
+      markRead(msg.id);
+    }
+  };
+})();
+</script>
+{% endblock %}
+

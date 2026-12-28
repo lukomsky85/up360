@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Расписание{% endblock %}
+{% block extra_css %}{% include 'student/_style.html' %}
+<style>.wk-nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.wk-nav b{font-size:1rem;margin:0 6px}
+.day-h{display:flex;align-items:baseline;gap:8px;padding:14px 18px 2px}.day-h h2{font-size:1rem;font-weight:700;margin:0}.day-h span{color:var(--mut);font-size:.86rem}
+.stu-card.today{border-color:#93c5fd;box-shadow:0 0 0 3px #dbeafe}</style>{% endblock %}
+{% block content %}
+<div class="stu">
+  <div class="stu-h"><h1>Расписание</h1><p>Группа {{ group.name if group else '—' }}</p></div>
+  <div class="wk-nav">
+    <a class="btn btn-sm btn-light" href="{{ url_for('student.schedule', w=wk.offset - 1) }}" aria-label="Предыдущая неделя"><i class="bi bi-chevron-left"></i></a>
+    <b>{{ wk.title }}</b>
+    <a class="btn btn-sm btn-light" href="{{ url_for('student.schedule', w=wk.offset + 1) }}" aria-label="Следующая неделя"><i class="bi bi-chevron-right"></i></a>
+    {% if wk.offset != 0 %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('student.schedule') }}">Эта неделя</a>{% endif %}
+  </div>
+  {% if not wk.count %}<div class="stu-card"><div class="stu-empty">На этой неделе занятий нет.</div></div>{% endif %}
+  {% for day in wk.days if day.lessons %}
+  <div class="stu-card {{ 'today' if day.today }}">
+    <div class="day-h"><h2>{{ day.name }}</h2><span>{{ day.label }}{% if day.today %} · сегодня{% endif %}</span></div>
+    <ul class="ls">
+      {% for l in day.lessons %}
+      <li class="{{ l.status if day.today else '' }}">
+        <div class="tm">{{ l.start or (l.number ~ ' пара') }}<small>{{ l.end }}</small></div>
+        <div>
+          <div class="sb">{{ l.subject }}{% if day.today and l.status == 'now' %}<span class="pill now">идёт</span>{% endif %}{% if l.kind %}<span class="pill kind">{{ l.kind|lower }}</span>{% endif %}</div>
+          <div class="mt">{{ l.teacher }}{% if l.room %} · ауд. {{ l.room }}{% endif %}</div>
+          {% if l.homework %}<div class="hw"><b>Задано:</b> {{ l.homework }}</div>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

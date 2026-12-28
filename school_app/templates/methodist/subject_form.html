@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Редактировать' if is_edit else 'Добавить' }} предмет • Методист{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+<div class="col-lg-5">
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <a href="{{ url_for('methodist.subjects') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+    <h1 class="h4 fw-bold mb-0">{{ 'Редактировать предмет' if is_edit else 'Новый предмет' }}</h1>
+  </div>
+  <div class="card border-0 shadow-sm" style="border-radius:16px">
+    <div class="card-body p-4">
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Название <span class="text-danger">*</span></label>
+          <input type="text" name="title" class="form-control" value="{{ subject.title if subject else '' }}" required style="border-radius:10px">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">{{ term.department }}</label>
+          <select name="department_id" class="form-select" style="border-radius:10px">
+            <option value="">— не указана —</option>
+            {% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if subject and subject.department_id == d.id }}>{{ d.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="mb-4">
+          <label class="form-label fw-semibold small">{{ term.faculty }}</label>
+          <select name="faculty_id" class="form-select" style="border-radius:10px">
+            <option value="">— не указан —</option>
+            {% for f in faculties %}<option value="{{ f.id }}" {{ 'selected' if subject and subject.faculty_id == f.id }}>{{ f.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Сохранить</button>
+          <a href="{{ url_for('methodist.subjects') }}" class="btn btn-light px-4">Отмена</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+</div>
+{% endblock %}

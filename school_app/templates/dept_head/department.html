@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}О кафедре • {{ department.name }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-4">
+  <a href="{{ url_for('dept_head.dashboard') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+  <h1 class="h4 fw-bold mb-0">{{ department.name }}</h1>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm p-4 h-100" style="border-radius:16px">
+      <h6 class="fw-bold mb-3">Информация</h6>
+      <table class="table table-sm table-borderless mb-0">
+        <tr><td class="text-muted small fw-semibold" style="width:45%">Аббревиатура</td><td class="small">{{ department.short_name or '—' }}</td></tr>
+        <tr><td class="text-muted small fw-semibold">{{ term.faculty }}</td><td class="small">{{ department.faculty.name if department.faculty else '—' }}</td></tr>
+        <tr><td class="text-muted small fw-semibold">Аудитория</td><td class="small">{{ department.room or '—' }}</td></tr>
+        <tr><td class="text-muted small fw-semibold">Телефон</td><td class="small">{{ department.phone or '—' }}</td></tr>
+        <tr><td class="text-muted small fw-semibold">Email</td><td class="small">{{ department.email or '—' }}</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="col-md-8">
+    <div class="row g-3 h-100">
+      {% for label, val, icon, bg, clr in [
+        ('Преподавателей', stats.teachers_count, 'bi-people', '#eff6ff','#2563eb'),
+        ('Всего часов', stats.total_hours, 'bi-clock', '#f0fdf4','#16a34a'),
+        ('Ведомостей', stats.gradesheets_count, 'bi-file-text', '#fffbeb','#d97706'),
+      ] %}
+      <div class="col-4">
+        <div class="card border-0 shadow-sm p-3 text-center h-100" style="border-radius:14px">
+          <div style="width:40px;height:40px;border-radius:10px;background:{{ bg }};color:{{ clr }};display:flex;align-items:center;justify-content:center;font-size:1rem;margin:0 auto 8px">
+            <i class="bi {{ icon }}"></i>
+          </div>
+          <div class="fw-bold fs-4" style="color:#0f172a">{{ val }}</div>
+          <div class="text-muted" style="font-size:.74rem">{{ label }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{% if teachers %}
+<div class="card border-0 shadow-sm" style="border-radius:16px;overflow:hidden">
+  <div class="card-header bg-white border-0 px-4 pt-4 pb-2"><h6 class="fw-bold mb-0">Состав кафедры</h6></div>
+  <table class="table table-hover mb-0">
+    <thead style="background:#f8fafc">
+      <tr>
+        <th class="ps-4 py-2 small text-muted fw-semibold">{{ term.teacher }}</th>
+        <th class="py-2 small text-muted fw-semibold">Email</th>
+        <th class="py-2 small text-muted fw-semibold">Телефон</th>
+        <th class="pe-4 py-2 small text-muted fw-semibold">Нагрузка</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in teachers %}
+      <tr>
+        <td class="ps-4 py-2">
+          <div class="fw-semibold small">{{ t.name }}</div>
+          {% if t.is_department_head %}<span class="badge bg-warning text-dark" style="font-size:.65rem">Зав. кафедрой</span>{% endif %}
+        </td>
+        <td class="py-2 small text-muted">{{ t.email or '—' }}</td>
+        <td class="py-2 small text-muted">{{ t.phone or '—' }}</td>
+        <td class="pe-4 py-2"><span class="badge bg-primary bg-opacity-10 text-primary">{{ t.workloads|sum(attribute='total_hours') }} ч</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

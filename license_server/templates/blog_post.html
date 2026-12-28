@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ post.meta_title or post.title }} — Учебный План 360°</title>
+{% if logo_url %}
+<link rel="icon" type="image/png" href="{{ logo_url }}">
+{% else %}
+<link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+{% endif %}
+<meta name="description" content="{{ post.meta_description or post.excerpt }}">
+{% if post.keywords %}<meta name="keywords" content="{{ post.keywords }}">{% endif %}
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://up-360.ru/blog/{{ post.slug }}">
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="{{ post.meta_title or post.title }}">
+<meta property="og:description" content="{{ post.meta_description or post.excerpt }}">
+<meta property="og:url" content="https://up-360.ru/blog/{{ post.slug }}">
+{% if post.cover_image %}<meta property="og:image" content="https://up-360.ru{{ post.cover_image }}">{% endif %}
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": {{ post.title | tojson }},
+  "description": {{ (post.meta_description or post.excerpt or '') | tojson }},
+  "datePublished": "{{ post.created_at.strftime('%Y-%m-%d') if post.created_at else '' }}",
+  "dateModified": "{{ post.updated_at.strftime('%Y-%m-%d') if post.updated_at else '' }}",
+  "author": {"@type": "Organization", "name": "Учебный План 360°"},
+  "publisher": {"@type": "Organization", "name": "Учебный План 360°"}
+}
+</script>
+
+<link href="/static/vendor/bootstrap-icons.min.css" rel="stylesheet">
+<link href="/static/fonts/golos/golos.css?v=1" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--blue:#1a56db;--ink:#0d1117;--muted:#64748b;--line:#e8ecf0;--surface:#f7f9fb}
+body{font-family:'Golos Text',system-ui,sans-serif;color:var(--ink);background:#fff}
+a{text-decoration:none;color:var(--blue)}
+.nav{background:#fff;border-bottom:1px solid var(--line);padding:0 24px;height:64px;display:flex;align-items:center;justify-content:space-between;max-width:760px;margin:0 auto}
+.nav-brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:1rem;color:var(--ink)}
+.nav-icon{width:38px;height:38px;border-radius:11px;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.15rem}
+.nav-back{font-size:.84rem;font-weight:600}
+.wrap{max-width:760px;margin:0 auto;padding:48px 24px}
+.cover{font-size:4rem;text-align:center;margin-bottom:24px}
+.cover-image{margin:0 -24px 32px;border-radius:16px;overflow:hidden;max-height:360px}
+.cover-image img{width:100%;height:100%;object-fit:cover;display:block}
+@media(min-width:520px){.cover-image{margin:0 0 32px}}
+h1{font-size:2.1rem;font-weight:900;letter-spacing:-1px;line-height:1.25;margin-bottom:16px}
+.meta{color:var(--muted);font-size:.85rem;margin-bottom:36px;display:flex;gap:16px;border-bottom:1px solid var(--line);padding-bottom:24px}
+.meta i{margin-right:5px}
+.content{font-size:1.02rem;line-height:1.85;color:#1e293b}
+.content h2{font-size:1.45rem;font-weight:800;margin:36px 0 16px;letter-spacing:-.3px}
+.content h3{font-size:1.2rem;font-weight:700;margin:28px 0 12px}
+.content p{margin-bottom:18px}
+.content ul,.content ol{margin:0 0 18px 24px}
+.content li{margin-bottom:8px}
+.content strong{font-weight:700}
+.content blockquote{border-left:3px solid var(--blue);padding-left:18px;color:var(--muted);font-style:italic;margin:24px 0}
+.content code{background:var(--surface);padding:2px 6px;border-radius:4px;font-size:.88em}
+.cta{margin-top:48px;padding:28px;background:var(--surface);border-radius:16px;text-align:center}
+.cta-title{font-weight:800;font-size:1.1rem;margin-bottom:8px}
+.cta-text{color:var(--muted);font-size:.88rem;margin-bottom:18px}
+.cta-btn{display:inline-block;background:var(--blue);color:#fff;font-weight:700;padding:12px 28px;border-radius:10px;font-size:.9rem}
+.related{margin-top:48px;border-top:1px solid var(--line);padding-top:32px}
+.related-title{font-weight:800;font-size:1.1rem;margin-bottom:18px}
+.related-item{display:flex;align-items:center;gap:12px;padding:10px 0;color:var(--ink)}
+.related-emoji{font-size:1.5rem}
+.related-name{font-weight:600;font-size:.92rem}
+</style>
+{% include '_metrika.html' %}
+{% include '_newyear_head.html' %}
+</head>
+<body>
+<div class="nav">
+  <a href="/" class="nav-brand">
+    <span class="nav-icon"><i class="bi bi-mortarboard-fill"></i></span>
+    Учебный План 360°
+  </a>
+  <a href="/blog" class="nav-back"><i class="bi bi-arrow-left me-1"></i>Все статьи</a>
+</div>
+
+<div class="wrap">
+  {% if post.cover_image %}
+  <div class="cover-image"><img src="{{ post.cover_image }}" alt="{{ post.title }}"></div>
+  {% else %}
+  <div class="cover">{{ post.cover_emoji }}</div>
+  {% endif %}
+  <h1>{{ post.title }}</h1>
+  <div class="meta">
+    <span><i class="bi bi-clock me-1"></i>{{ post.reading_time }} мин чтения</span>
+    <span><i class="bi bi-calendar3 me-1"></i>{{ post.created_at.strftime('%d.%m.%Y') if post.created_at else '' }}</span>
+    <span><i class="bi bi-eye me-1"></i>{{ post.views }}</span>
+  </div>
+
+  <div class="content">
+    {{ post.content | safe }}
+  </div>
+
+  <div class="cta">
+    <div class="cta-title">Готовы перейти на цифровое управление учебным процессом?</div>
+    <div class="cta-text">Бесплатно для колледжей, техникумов и вузов в период бета-тестирования</div>
+    <a href="/register" class="cta-btn">Попробовать бесплатно</a>
+  </div>
+
+  {% if related %}
+  <div class="related">
+    <div class="related-title">Читайте также</div>
+    {% for r in related %}
+    <a href="/blog/{{ r.slug }}" class="related-item">
+      <span class="related-emoji">{{ r.cover_emoji }}</span>
+      <span class="related-name">{{ r.title }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% include '_newyear.html' %}
+</body>
+</html>

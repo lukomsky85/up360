@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}Администраторы{% endblock %}
+{% block content %}
+{% set rows = au_rows(users) %}
+{% set me = session.get('admin_username') %}
+{% set no_totp = rows|rejectattr('totp')|selectattr('active')|list %}
+<style>
+.au *,.au *::before,.au *::after{box-sizing:border-box}
+.au{--ink:#0f172a;--mut:#64748b;--ln:#e2e8f0;--acc:#1a56db;max-width:1180px}
+.au-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.au h1{font-size:1.5rem;font-weight:700;margin:0;color:var(--ink)}
+.au .lead{color:var(--mut);margin:4px 0 0;font-size:.9rem}
+.au-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:9px;border:1px solid var(--ln);background:#fff;color:var(--ink);font:inherit;font-size:.86rem;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
+.au-btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.au-btn.sm{padding:5px 10px;font-size:.8rem}
+.au-btn.bad{color:#b91c1c}
+.au-alert{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px 16px;margin-bottom:14px;font-size:.9rem;color:#78350f}
+.au-alert.ok{background:#f0fdf4;border-color:#bbf7d0;color:#14532d}
+.au-card{background:#fff;border:1px solid var(--ln);border-radius:14px;overflow-x:auto}
+.au table{width:100%;border-collapse:collapse;font-size:.88rem}
+.au th{text-align:left;font-size:.76rem;font-weight:600;color:var(--mut);padding:11px 16px;border-bottom:1px solid var(--ln);white-space:nowrap}
+.au td{padding:13px 16px;border-top:1px solid #f1f5f9;vertical-align:middle}
+.au tr:first-child td{border-top:0}
+.au tr.off td{opacity:.55}
+.au-u b{color:var(--ink);font-size:.95rem}.au-u span{display:block;color:var(--mut);font-size:.8rem;margin-top:2px}
+.au-me{font-size:.7rem;font-weight:700;background:#e0e7ff;color:#3730a3;border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.pill{display:inline-block;font-size:.74rem;font-weight:600;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.pill.su{background:#fef3c7;color:#92400e}.pill.ad{background:#f1f5f9;color:#334155}
+.pill.on{background:#dcfce7;color:#15803d}.pill.no{background:#fee2e2;color:#b91c1c}.pill.dis{background:#f1f5f9;color:var(--mut)}
+.au-t span{display:block;color:var(--mut);font-size:.78rem}
+.au-act{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.au-act form{margin:0}
+.au-note{font-size:.82rem;color:var(--mut);margin-top:14px;max-width:90ch;line-height:1.5}
+.au-note b{color:#334155}
+</style>
+<div class="au">
+  <div class="au-head">
+    <div><h1>Администраторы</h1>
+      <p class="lead">{{ rows|length }} {{ 'учётная запись' if rows|length == 1 else ('учётные записи' if rows|length < 5 else 'учётных записей') }} · вход с кодом у {{ rows|selectattr('totp')|list|length }} из {{ rows|length }}{% if au_required() %} · <b>обязателен для всех</b>{% endif %}</p></div>
+    <a class="au-btn pri" href="{{ url_for('admin.admin_user_create') }}"><i class="bi bi-plus-lg"></i> Добавить администратора</a>
+  </div>
+
+  {% if no_totp %}
+  <div class="au-alert"><span><b>Без кода из приложения:</b> {{ no_totp|map(attribute='user')|join(', ') }}. При утечке пароля такую учётную запись можно открыть с любого компьютера.</span>
+    <a class="au-btn sm" href="{{ url_for('admin.admin_totp') }}">{{ 'Включить для себя' if me in no_totp|map(attribute='user')|list else 'Настройки входа с кодом' }}</a></div>
+  {% else %}
+  <div class="au-alert ok"><span>У всех администраторов включён вход с кодом из приложения.</span>
+    {% if not au_required() %}<a class="au-btn sm" href="{{ url_for('admin.admin_totp') }}">Сделать обязательным</a>{% endif %}</div>
+  {% endif %}
+
+  <div class="au-card">
+    <table>
+      <thead><tr><th>Учётная запись</th><th>Почта</th><th>Роль</th><th>Вход с кодом</th><th>Последний вход</th><th></th></tr></thead>
+      <tbody>{% for r in rows %}
+        <tr class="{{ '' if r.active else 'off' }}">
+          <td class="au-u"><b>{{ r.user }}</b>{% if r.user == me %}<span class="au-me" style="display:inline">вы</span>{% endif %}<span>{{ r.name or '—' }}</span></td>
+          <td>{{ r.email or '—' }}</td>
+          <td>{% if r.super %}<span class="pill su">суперадмин</span>{% else %}<span class="pill ad">администратор</span>{% endif %}
+            {% if not r.active %}<span class="pill dis">отключён</span>{% endif %}</td>
+          <td>{% if r.totp %}<span class="pill on">включён</span>{% else %}<span class="pill no">нет</span>{% endif %}</td>
+          <td class="au-t">{% if r.last %}{{ r.last.ago }}<span>{{ r.last.exact }}</span>{% else %}<span>{{ 'не отслеживался' if r.env else 'ещё не входил' }}</span>{% endif %}</td>
+          <td><div class="au-act">
+            {% if r.user == me and not r.totp %}<a class="au-btn sm pri" href="{{ url_for('admin.admin_totp') }}">Включить код</a>{% endif %}
+            {% if r.totp and r.user != me %}
+              <form method="POST" action="{{ url_for('admin.admin_totp_confirm') }}" onsubmit="return confirm('Сбросить вход с кодом для {{ r.user }}? Он войдёт по паролю и настроит код заново.')">
+                <input type="hidden" name="csrf_token" value="{{ au_csrf() }}"><input type="hidden" name="act" value="reset_other"><input type="hidden" name="user" value="{{ r.user }}">
+                <button class="au-btn sm" title="Если потерян телефон">Сбросить код</button></form>
+            {% endif %}
+            {% if not r.env %}
+              <a class="au-btn sm" href="{{ url_for('admin.admin_user_edit', uid=r.id) }}">Изменить</a>
+              {% if r.user != me %}
+              <form method="POST" action="{{ url_for('admin.admin_user_toggle', uid=r.id) }}"><input type="hidden" name="csrf_token" value="{{ au_csrf() }}">
+                <button class="au-btn sm">{{ 'Отключить' if r.active else 'Включить' }}</button></form>
+              <form method="POST" action="{{ url_for('admin.admin_user_delete', uid=r.id) }}" onsubmit="return confirm('Удалить администратора {{ r.user }}? Это нельзя отменить.')"><input type="hidden" name="csrf_token" value="{{ au_csrf() }}">
+                <button class="au-btn sm bad">Удалить</button></form>
+              {% endif %}
+            {% endif %}
+          </div></td>
+        </tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if rows and rows[0].env %}
+  <p class="au-note"><b>{{ rows[0].user }} — резервный вход из файла .env.</b> Он работает, даже если в базе не осталось администраторов, поэтому пароль от него равен ключу от всех клиентов. Вход с кодом для него включается так же: войдите как {{ rows[0].user }} и откройте «Вход с кодом». Пароль меняется только в файле .env сервера лицензий (строка <code>ADMIN_PASSWORD</code>). Если этот вход не нужен — уберите строку и перезапустите службу: останутся только учётные записи из списка.</p>
+  {% endif %}
+</div>
+
+{% endblock %}

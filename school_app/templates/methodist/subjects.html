@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% block title %}Предметы • Методист{% endblock %}
+{% block extra_css %}
+<style>
+.m-card{background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.07),0 4px 16px rgba(0,0,0,.05);border:1px solid #f1f5f9;}
+.m-btn{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.8rem;text-decoration:none;border:1.5px solid transparent;transition:all .15s;}
+.m-btn.edit{background:#eff6ff;border-color:#bfdbfe;color:#2563eb;}.m-btn.edit:hover{background:#dbeafe;}
+.m-btn.del{background:#fff1f2;border-color:#fecdd3;color:#e11d48;}.m-btn.del:hover{background:#ffe4e6;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Предметы</h1>
+    <p class="text-muted small mb-0">{{ subjects|length }} дисциплин</p>
+  </div>
+  <button class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#addSubjectModal">
+    <i class="bi bi-plus-lg me-2"></i>Добавить предмет
+  </button>
+</div>
+
+<div class="m-card p-3 mb-3 d-flex gap-3 align-items-center flex-wrap">
+  <input type="text" id="sSearch" class="form-control" style="max-width:240px;border-radius:10px" placeholder="🔍 Поиск…" oninput="filterSubjects()">
+  <select id="dFilter" class="form-select" style="max-width:200px;border-radius:10px" onchange="filterSubjects()">
+    <option value="">Все {{ term.departments|lower }}</option>
+    {% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+  </select>
+  <span class="ms-auto text-muted small" id="sCount">{{ subjects|length }} предметов</span>
+</div>
+
+<div class="m-card overflow-hidden">
+  <table class="table table-hover mb-0" id="sTable">
+    <thead style="background:#f8fafc">
+      <tr>
+        <th class="ps-4 py-3 small text-muted fw-semibold">Предмет</th>
+        <th class="py-3 small text-muted fw-semibold">{{ term.department }}</th>
+        <th class="py-3 small text-muted fw-semibold">{{ term.faculty }}</th>
+        <th class="py-3 small text-muted fw-semibold">В планах</th>
+        <th class="pe-4 py-3 small text-muted fw-semibold">Действия</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for subject in subjects %}
+      <tr data-title="{{ subject.title|lower }}" data-dept="{{ subject.department_id or '' }}">
+        <td class="ps-4 py-3 fw-semibold small">{{ subject.title }}</td>
+        <td class="py-3 small text-muted">{{ subject.department.name if subject.department else '—' }}</td>
+        <td class="py-3 small text-muted">{{ subject.faculty.name if subject.faculty else '—' }}</td>
+        <td class="py-3"><span class="badge bg-secondary bg-opacity-10 text-secondary">{{ subject.plan_subjects|length }}</span></td>
+        <td class="pe-4 py-3">
+          <div class="d-flex gap-1">
+            <a href="{{ url_for('methodist.edit_subject', id=subject.id) }}" class="m-btn edit" title="Редактировать"><i class="bi bi-pencil"></i></a>
+            <a href="{{ url_for('methodist.delete_subject', id=subject.id) }}" class="m-btn del" title="Удалить"
+               onclick="return confirm('Удалить предмет «{{ subject.title }}»?')"><i class="bi bi-trash"></i></a>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="text-center py-5 text-muted">
+        <i class="bi bi-book fs-1 d-block mb-2 opacity-25"></i>Предметы не найдены
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Модальное окно -->
+<div class="modal fade" id="addSubjectModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:16px;border:none">
+      <div class="modal-header border-0 pt-4 px-4 pb-0">
+        <h5 class="modal-title fw-bold"><i class="bi bi-book me-2 text-primary"></i>Новый предмет</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{{ url_for('methodist.subjects') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body px-4 py-3">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Название <span class="text-danger">*</span></label>
+            <input type="text" name="title" class="form-control" required style="border-radius:10px" placeholder="Высшая математика">
+          </div>
+          {% if term.department != term.faculty %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ term.department }}</label>
+            <select name="department_id" class="form-select" style="border-radius:10px">
+              <option value="">— не указана —</option>
+              {% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+            </select>
+          </div>
+          {% endif %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ term.faculty }}</label>
+            <select name="faculty_id" class="form-select" style="border-radius:10px">
+              <option value="">— не указан —</option>
+              {% for f in faculties %}<option value="{{ f.id }}">{{ f.name }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer border-0 px-4 pb-4 pt-0">
+          <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Отмена</button>
+          <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Добавить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function filterSubjects() {
+  const q = document.getElementById('sSearch').value.toLowerCase();
+  const d = document.getElementById('dFilter').value;
+  let shown = 0;
+  document.querySelectorAll('#sTable tbody tr[data-title]').forEach(r => {
+    const ok = (!q || r.dataset.title.includes(q)) && (!d || r.dataset.dept === d);
+    r.style.display = ok ? '' : 'none';
+    if (ok) shown++;
+  });
+  document.getElementById('sCount').textContent = shown + ' предметов';
+}
+</script>
+{% endblock %}

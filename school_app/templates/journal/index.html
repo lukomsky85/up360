@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+{% block title %}Журналы{% endblock %}
+{% block extra_css %}
+<style>
+.jl{--mut:var(--ink-muted,#64748b);--ln:var(--line,#e2e8f0)}
+.jl-head{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px}
+.jl-head h1{font-size:1.6rem;font-weight:700;margin:0}
+.jl-head p{color:var(--mut);font-size:.88rem;margin:2px 0 0}
+.jl-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:18px}
+.jl-search{position:relative;flex:1;min-width:220px;max-width:420px}
+.jl-search input{padding-left:34px;border-radius:10px}
+.jl-search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--mut)}
+.jl-sum{font-size:.86rem;color:var(--mut)}
+.jl-sum b{color:var(--ink);font-variant-numeric:tabular-nums}
+.jl-sum .warn{color:#b45309}
+.jl-sec{font-size:.95rem;font-weight:700;margin:0 0 8px;display:flex;align-items:baseline;gap:8px}
+.jl-sec small{font-weight:500;color:var(--mut);font-size:.8rem}
+/* сегодня */
+.jl-today{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:10px;margin-bottom:26px}
+.jt{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--ln);border-radius:12px;padding:12px 14px;text-decoration:none;color:var(--ink)}
+.jt:hover{border-color:var(--accent);color:var(--ink)}
+.jt .n{flex-shrink:0;width:46px;text-align:center;border-radius:10px;background:#eef4ff;color:#1d4ed8;padding:6px 0;line-height:1.1}
+.jt .n b{display:block;font-size:1.15rem}
+.jt .n small{font-size:.66rem}
+.jt .t{min-width:0}
+.jt .t b{display:block;font-size:.92rem;line-height:1.25}
+.jt .t span{font-size:.78rem;color:var(--mut)}
+.jt .go{margin-left:auto;font-size:.78rem;font-weight:600;color:var(--accent);white-space:nowrap}
+/* по группам */
+.jg-blk{background:#fff;border:1px solid var(--ln);border-radius:14px;margin-bottom:14px;overflow:hidden}
+.jg-blk>h2{font-size:.9rem;font-weight:700;margin:0;padding:10px 16px;background:#f8fafc;border-bottom:1px solid var(--ln);display:flex;justify-content:space-between;gap:8px}
+.jg-blk>h2 small{font-weight:500;color:var(--mut)}
+.jr{display:grid;grid-template-columns:minmax(0,1fr) 190px 140px 70px 190px;gap:12px;align-items:center;padding:10px 16px;
+  border-top:1px solid #f1f5f9;text-decoration:none;color:var(--ink)}
+.jr:first-of-type{border-top:0}
+.jr:hover{background:#f8fbff;color:var(--ink)}
+.jr .s b{font-size:.95rem;font-weight:600;line-height:1.3}
+.jr .k{display:inline-flex;gap:4px;margin-left:6px;vertical-align:1px}
+.jr .k i{font-style:normal;font-size:.68rem;font-weight:600;color:#475569;background:#f1f5f9;border-radius:5px;padding:1px 5px}
+.jr .c{font-size:.8rem;color:var(--mut);font-variant-numeric:tabular-nums}
+.jr .c b{color:var(--ink);font-weight:600}
+.jr .miss{display:inline-block;font-size:.76rem;font-weight:600;color:#9a3412;background:#fff7ed;border:1px solid #fed7aa;border-radius:999px;padding:1px 8px}
+.jr .ok{font-size:.78rem;color:#15803d}
+.jr .nx{font-size:.8rem;color:var(--ink)}
+.jr .nx.today{color:#1d4ed8;font-weight:600}
+.jr .nx.none{color:var(--mut)}
+.jl-other{margin-top:22px}
+.jl-other summary{cursor:pointer;font-size:.88rem;color:var(--mut)}
+.jl-other ul{columns:2 320px;list-style:none;padding:10px 0 0;margin:0;font-size:.86rem}
+.jl-other li{padding:3px 0;break-inside:avoid}
+.jl-other li span{color:var(--mut)}
+.jl-pick{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:16px}
+.jl-view{display:inline-flex;background:#f1f5f9;border-radius:10px;padding:3px}
+.jl-view a{padding:6px 14px;border-radius:8px;font-size:.88rem;color:#334155;text-decoration:none;white-space:nowrap}
+.jl-view a.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(15,23,42,.12)}
+.jl-view a:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
+.jl-gf{flex:0 1 340px;min-width:220px}
+.jl-hid{flex-basis:100%;margin:-4px 0 0;font-size:.8rem;color:var(--mut)}
+.jl-empty{background:#fff;border:1px dashed var(--ln);border-radius:14px;padding:40px 20px;text-align:center;color:var(--mut)}
+.jl-none{display:none;color:var(--mut);padding:20px 0}
+@media (max-width:900px){.jr{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}.jr .c.hide-m{display:none}.jr .s{grid-column:1/-1}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="jl">
+  <div class="jl-head">
+    <div>
+      <h1>Журналы</h1>
+      <p>{{ period_label }}</p>
+    </div>
+    <div class="btn-group btn-group-sm" role="group" aria-label="Период">
+      {% for code, label in [('autumn','Осень'),('spring','Весна'),('year','Год')] %}
+      <a class="btn {{ 'btn-primary' if period == code else 'btn-outline-secondary' }}" {% if period == code %}aria-current="page"{% endif %}
+         href="{{ url_for('journal.index', period=code, group_id=group_filter) }}">{{ label }}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if can_pick_group %}
+  {% set gw = 'группу' if term.group == 'Группа' else term.group|lower %}
+  <div class="jl-pick">
+    {% if has_mine %}
+    <nav class="jl-view" aria-label="Какие журналы показать">
+      <a href="{{ url_for('journal.index', period=period) }}" class="{{ 'on' if view == 'mine' }}"{% if view == 'mine' %} aria-current="page"{% endif %}>Мои журналы</a>
+      <a href="{{ url_for('journal.index', period=period, view='all') }}" class="{{ 'on' if view == 'all' }}"{% if view == 'all' %} aria-current="page"{% endif %}>Все {{ term.groups|lower }}</a>
+    </nav>
+    {% endif %}
+    {% if view == 'all' or not has_mine %}
+    <form method="get" class="jl-gf">
+      <input type="hidden" name="period" value="{{ period }}"><input type="hidden" name="view" value="all">
+      <label class="visually-hidden" for="groupSel">{{ term.group }}</label>
+      <select id="groupSel" name="group_id" class="form-select" onchange="this.form.submit()">
+        <option value="">— выберите {{ gw }} —</option>
+        {% if my_groups %}<optgroup label="Где я веду занятия">{% for g in my_groups %}<option value="{{ g.id }}" {{ 'selected' if group_filter == g.id }}>{{ g.name }}</option>{% endfor %}</optgroup>
+        <optgroup label="Остальные">{% endif %}
+        {% for g in groups %}<option value="{{ g.id }}" {{ 'selected' if group_filter == g.id }}>{{ g.name }}</option>{% endfor %}
+        {% if my_groups %}</optgroup>{% endif %}
+      </select>
+    </form>
+    {% if hidden_groups %}<p class="jl-hid">Без расписания и нагрузки не показаны: {{ hidden_groups }} — у них пока нет журналов.</p>{% endif %}
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if L.total %}
+  <div class="jl-bar">
+    {% if L.total > 6 %}
+    <div class="jl-search" role="search">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <label for="jq" class="visually-hidden">Найти журнал</label>
+      <input id="jq" type="search" class="form-control" placeholder="Группа или дисциплина" autocomplete="off">
+    </div>
+    {% endif %}
+    <span class="jl-sum">Журналов: <b>{{ L.total }}</b>{% if L.missing %} · <span class="warn">не заполнено занятий: <b>{{ L.missing }}</b></span>{% endif %}</span>
+  </div>
+
+  {% if L.today %}
+  <h2 class="jl-sec">Сегодня <small>{{ L.today|length }} {{ 'пара' if L.today|length == 1 else ('пары' if L.today|length < 5 else 'пар') }}</small></h2>
+  <div class="jl-today">
+    {% for x in L.today %}
+    <a class="jt" href="{{ url_for('journal.grid', group_id=x.j.group_id, subject_id=x.j.subject_id, focus=today.isoformat() ~ '.' ~ x.pair) }}">
+      <span class="n"><b>{{ x.pair }}</b><small>{{ x.time.split('–')[0] if x.time else 'пара' }}</small></span>
+      <span class="t"><b>{{ x.j.title }}</b><span>{{ x.j.group.name }}{% if x.time %} · {{ x.time }}{% endif %}</span></span>
+      <span class="go">Журнал пары</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <h2 class="jl-sec">По группам <small>сначала с ближайшими парами</small></h2>
+  <div id="jlist">
+  {% for g, js in L.groups %}
+  <section class="jg-blk" data-g>
+    <h2><span>{{ g.name }}</span><small>{{ js|length }} {{ 'журнал' if js|length == 1 else ('журнала' if js|length < 5 else 'журналов') }}</small></h2>
+    {% for j in js %}
+    <a class="jr" data-s="{{ j.search }}" href="{{ url_for('journal.grid', group_id=j.group_id, subject_id=j.subject_id, period=period) }}">
+      <span class="s"><b>{{ j.title }}</b>{% if j.kinds %}<span class="k">{% for k in j.kinds %}<i>{{ k }}</i>{% endfor %}</span>{% endif %}</span>
+      <span class="c">{% if j.done %}проведено <b>{{ j.done }}</b>{% if j.topics < j.done %}, без темы {{ j.done - j.topics }}{% endif %}{% else %}занятий ещё нет{% endif %}</span>
+      <span>{% if j.missing %}<span class="miss" title="Пары по расписанию уже прошли, а в журнале их нет">не заполнено {{ j.missing }}</span>{% elif j.done %}<span class="ok">✓ всё заполнено</span>{% endif %}</span>
+      <span class="c hide-m" title="Средний балл">{% if j.avg is not none %}ср. <b>{{ '%.2f'|format(j.avg) }}</b>{% endif %}</span>
+      <span class="nx {{ 'today' if j.next and j.next[0] == today else ('none' if not j.next) }}">{{ j.next_label or 'пар в ближайшие 2 недели нет' }}</span>
+    </a>
+    {% endfor %}
+  </section>
+  {% endfor %}
+  </div>
+  <p class="jl-none" id="jnone">Ничего не нашлось — проверьте написание.</p>
+  {% endif %}
+
+  {% if L.other %}
+  <details class="jl-other">
+    <summary>Не аудиторная нагрузка — журнал по ней не ведётся ({{ L.other|length }}): руководство ВКР, комиссии, НИР, практики</summary>
+    <ul>{% for j in L.other %}<li><a href="{{ url_for('journal.grid', group_id=j.group_id, subject_id=j.subject_id, period=period) }}">{{ j.title }}</a> <span>· {{ j.group.name }}</span></li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+
+  {% if not L.total and not L.other %}
+    {% if can_pick_group and not group_filter and view != 'mine' %}
+    <div class="jl-empty"><i class="bi bi-journal-text fs-2 d-block mb-2"></i>Выберите {{ 'группу' if term.group == 'Группа' else term.group|lower }}, чтобы увидеть журналы по дисциплинам.</div>
+    {% else %}
+    <div class="jl-empty"><i class="bi bi-journal-x fs-2 d-block mb-2"></i>Журналов пока нет. Они появляются сами для групп и дисциплин из расписания и нагрузки преподавателя.</div>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+  var q = document.getElementById('jq'); if (!q) return;
+  var rows = document.querySelectorAll('#jlist .jr'), blks = document.querySelectorAll('#jlist [data-g]'), none = document.getElementById('jnone');
+  q.addEventListener('input', function () {
+    var v = q.value.toLowerCase().replace(/ё/g, 'е').trim(), words = v.split(/\s+/).filter(Boolean), any = false;
+    rows.forEach(function (r) { var ok = words.every(function (w) { return r.dataset.s.indexOf(w) !== -1; }); r.style.display = ok ? '' : 'none'; if (ok) any = true; });
+    blks.forEach(function (b) { b.style.display = b.querySelector('.jr:not([style*="none"])') ? '' : 'none'; });
+    none.style.display = any ? 'none' : 'block';
+  });
+})();
+</script>
+{% endblock %}

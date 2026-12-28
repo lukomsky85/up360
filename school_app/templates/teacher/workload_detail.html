@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Детали нагрузки • {{ teacher.name }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-4">
+  <a href="{{ url_for('teacher.workload') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+  <div>
+    <h1 class="h4 fw-bold mb-0">{{ workload.subject.title if workload.subject else 'Нагрузка' }}</h1>
+    <p class="text-muted small mb-0">{{ workload.semester }} · {{ workload.group.name if workload.group else '—' }}</p>
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm p-4 text-center" style="border-radius:16px">
+      <div class="fw-bold" style="font-size:2.5rem;color:#2563eb">{{ workload.total_hours }}</div>
+      <div class="text-muted small">Всего часов</div>
+      <hr>
+      <div class="row g-2">
+        <div class="col-6 text-center"><div class="fw-bold">{{ workload.auditory_hours }}</div><div class="text-muted" style="font-size:.72rem">Аудит.</div></div>
+        <div class="col-6 text-center"><div class="fw-bold">{{ workload.other_hours }}</div><div class="text-muted" style="font-size:.72rem">Прочих</div></div>
+        <div class="col-6 text-center"><div class="fw-bold text-success">{{ workload.zet|round(1) }}</div><div class="text-muted" style="font-size:.72rem">ЗЕТ</div></div>
+        <div class="col-6 text-center"><div class="fw-bold text-warning">{{ workload.hours_per_week|round(1) }}</div><div class="text-muted" style="font-size:.72rem">ч/нед.</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-8">
+    <div class="card border-0 shadow-sm p-4 h-100" style="border-radius:16px">
+      <h6 class="fw-bold mb-3">Параметры</h6>
+      <table class="table table-sm table-borderless mb-0">
+        <tr><td class="text-muted small fw-semibold" style="width:40%">Предмет</td><td class="small">{{ workload.subject.title if workload.subject else '—' }}</td></tr>
+        <tr><td class="text-muted small fw-semibold">{{ term.group }}</td><td class="small">{{ workload.group.name if workload.group else '—' }}</td></tr>
+        <tr><td class="text-muted small fw-semibold">{{ term.semester }}</td><td class="small">{{ workload.semester or '—' }}</td></tr>
+        <tr><td class="text-muted small fw-semibold">Курс</td><td class="small">{{ workload.course or '—' }}</td></tr>
+        <tr><td class="text-muted small fw-semibold">Вид занятия</td><td class="small">{{ workload.class_type.name if workload.class_type else '—' }}</td></tr>
+        <tr><td class="text-muted small fw-semibold">{{ term.students }}</td><td class="small">{{ workload.student_count }}</td></tr>
+        <tr><td class="text-muted small fw-semibold">Недель</td><td class="small">{{ workload.weeks_count }}</td></tr>
+        {% if workload.control_types %}<tr><td class="text-muted small fw-semibold">Контроль</td><td class="small">{{ workload.control_types }}</td></tr>{% endif %}
+        {% if workload.notes %}<tr><td class="text-muted small fw-semibold">Примечание</td><td class="small">{{ workload.notes }}</td></tr>{% endif %}
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

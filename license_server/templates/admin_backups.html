@@ -1,0 +1,520 @@
+{% extends 'base.html' %}
+{% block title %}Бэкапы{% endblock %}
+{% block page_title %}Система бэкапов{% endblock %}
+
+{% block content %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for cat, msg in messages %}
+  <div style="padding:10px 16px;border-radius:10px;margin-bottom:16px;font-size:.875rem;
+              background:{{ '#f0fdf4' if cat=='success' else '#fff1f2' }};
+              color:{{ '#166534' if cat=='success' else '#9f1239' }};
+              border:1px solid {{ '#bbf7d0' if cat=='success' else '#fecdd3' }}">
+    {{ msg }}
+  </div>
+  {% endfor %}
+{% endwith %}
+
+<!-- ── Статистика ── -->
+{% set ls_backups   = backup_files | selectattr('is_ls') | list %}
+{% set inst_backups = backup_files | rejectattr('is_ls') | list %}
+{% set total_mb     = backup_files | sum(attribute='size_b') / 1024 / 1024 %}
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:24px">
+  {% for val, label, icon, bg, clr in [
+    (backup_files|length, 'Всего бэкапов',   'bi-archive',     '#eff6ff','#1a56db'),
+    (ls_backups|length,   'License Server',  'bi-shield',      '#f5f3ff','#7c3aed'),
+    (inst_backups|length, 'Инстансы',        'bi-hdd',         '#f0fdf4','#16a34a'),
+    ('%.1f МБ'|format(total_mb), 'Занято места', 'bi-pie-chart','#fff7ed','#d97706'),
+  ] %}
+  <div style="background:#fff;border-radius:12px;border:1px solid #e8ecf0;
+              padding:14px 16px;display:flex;align-items:center;gap:12px">
+    <div style="width:38px;height:38px;border-radius:10px;background:{{ bg }};
+                color:{{ clr }};display:flex;align-items:center;justify-content:center;
+                font-size:1rem;flex-shrink:0">
+      <i class="bi {{ icon }}"></i>
+    </div>
+    <div>
+      <div style="font-size:1.3rem;font-weight:800;color:#0d1117;line-height:1">{{ val }}</div>
+      <div style="font-size:.72rem;color:#64748b;margin-top:2px">{{ label }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div style="display:grid;grid-template-columns:320px 1fr;gap:20px;align-items:start">
+
+  <!-- ── Левая колонка ── -->
+  <div>
+
+    <!-- Создать бэкап -->
+    <div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;overflow:hidden;margin-bottom:16px">
+      <div style="padding:12px 18px;border-bottom:1px solid #f1f5f9;font-weight:700;font-size:.875rem">
+        <i class="bi bi-plus-circle me-2 text-primary"></i>Создать бэкап
+      </div>
+      <div style="padding:16px">
+        <form method="POST" action="/admin/backups/create">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="instance" value="">
+
+          <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;
+                      letter-spacing:.4px;color:#94a3b8;margin-bottom:8px">License Server</div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">
+            <button type="submit" name="target" value="license_server"
+                    style="padding:9px 14px;border:1.5px solid #bfdbfe;background:#eff6ff;
+                           color:#1a56db;border-radius:9px;font-size:.845rem;font-weight:600;
+                           cursor:pointer;display:flex;align-items:center;gap:8px;text-align:left">
+              <i class="bi bi-database" style="font-size:1rem"></i>
+              <div>
+                <div>БД + конфиг + шаблоны</div>
+                <div style="font-size:.72rem;opacity:.7">~0.5–2 МБ</div>
+              </div>
+            </button>
+            <button type="submit" name="target" value="all"
+                    style="padding:9px 14px;border:1.5px solid #bbf7d0;background:#f0fdf4;
+                           color:#16a34a;border-radius:9px;font-size:.845rem;font-weight:600;
+                           cursor:pointer;display:flex;align-items:center;gap:8px;text-align:left">
+              <i class="bi bi-archive" style="font-size:1rem"></i>
+              <div>
+                <div>Всё (LS + все инстансы)</div>
+                <div style="font-size:.72rem;opacity:.7">Полный снапшот</div>
+              </div>
+            </button>
+          </div>
+
+          {% if instances %}
+          <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;
+                      letter-spacing:.4px;color:#94a3b8;margin-bottom:8px">Отдельный инстанс</div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            {% for reg in instances %}
+            <button type="submit" name="target" value="instance"
+                    onclick="this.form.querySelector('[name=instance]').value='{{ reg.subdomain }}'"
+                    style="padding:8px 12px;border:1.5px solid #e8ecf0;background:#f8fafc;
+                           color:#374151;border-radius:9px;font-size:.8rem;font-weight:600;
+                           cursor:pointer;display:flex;align-items:center;gap:8px;text-align:left">
+              <i class="bi bi-hdd" style="color:#64748b"></i>
+              <div>
+                <div>{{ reg.subdomain }}</div>
+                <div style="font-size:.72rem;color:#94a3b8">{{ reg.org_name }} · {{ reg.plan }}</div>
+              </div>
+            </button>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </form>
+
+          <!-- Куда сохраняется бэкап -->
+          <div style="margin-top:12px;background:#f8fafc;border-radius:9px;
+                      padding:10px 14px;font-size:.78rem;color:#64748b;border:1px solid #e8ecf0">
+            <div style="font-weight:700;margin-bottom:6px;color:#374151">
+              <i class="bi bi-hdd-network me-1"></i>Куда сохраняется
+            </div>
+            <div style="display:flex;flex-direction:column;gap:4px">
+              <div>
+                <i class="bi bi-hdd me-1 text-primary"></i>
+                <span>Локально: <code style="font-size:.75rem">/opt/up360/license-server/backups/</code></span>
+              </div>
+              {% if s and s.get('backup_sftp_enabled') == 'true' %}
+              <div>
+                <i class="bi bi-server me-1 text-success"></i>
+                SFTP: {{ s.get('backup_sftp_user','') }}@{{ s.get('backup_sftp_host','') }}:{{ s.get('backup_sftp_path','/backups/') }}
+              </div>
+              {% endif %}
+              {% if s and s.get('backup_yadisk_enabled') == 'true' %}
+              <div>
+                <i class="bi bi-cloud me-1" style="color:#f4451a"></i>
+                Яндекс.Диск: {{ s.get('backup_yadisk_path','/Backups/') }}
+              </div>
+              {% endif %}
+              {% if s and s.get('backup_mailcloud_enabled') == 'true' %}
+              <div>
+                <i class="bi bi-cloud me-1" style="color:#005ff9"></i>
+                Mail.ru Облако: {{ s.get('backup_mailcloud_path','/Backups/') }}
+              </div>
+              {% endif %}
+              {% if s and s.get('backup_sftp_enabled') != 'true' and s.get('backup_yadisk_enabled') != 'true' and s.get('backup_mailcloud_enabled') != 'true' %}
+              <div style="color:#94a3b8">
+                Внешние хранилища не настроены.
+                <a href="/admin/settings" style="color:#1a56db">Настроить</a>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+
+      </div>
+    </div>
+
+    <!-- Автоочистка -->
+    <div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;overflow:hidden;margin-bottom:16px">
+      <div style="padding:12px 18px;border-bottom:1px solid #f1f5f9;font-weight:700;font-size:.875rem">
+        <i class="bi bi-scissors me-2 text-warning"></i>Автоочистка
+      </div>
+      <div style="padding:16px">
+        <form method="POST" action="/admin/backups/cleanup">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div style="margin-bottom:12px">
+            <label style="font-size:.78rem;color:#64748b;display:block;margin-bottom:5px">
+              Хранить не более (дней)
+            </label>
+            <input type="number" name="days" value="30" min="1" max="365"
+                   style="width:100%;padding:7px 10px;border:1.5px solid #e8ecf0;
+                          border-radius:8px;font-size:.845rem;font-family:inherit">
+          </div>
+          <div style="margin-bottom:12px">
+            <label style="font-size:.78rem;color:#64748b;display:block;margin-bottom:5px">
+              Макс. кол-во бэкапов на инстанс
+            </label>
+            <input type="number" name="max_per_instance" value="10" min="1" max="100"
+                   style="width:100%;padding:7px 10px;border:1.5px solid #e8ecf0;
+                          border-radius:8px;font-size:.845rem;font-family:inherit">
+          </div>
+          <button type="submit"
+                  style="width:100%;padding:8px;background:#fff7ed;color:#92400e;
+                         border:1.5px solid #fde68a;border-radius:8px;font-size:.845rem;
+                         font-weight:600;cursor:pointer"
+                  onclick="return confirm('Удалить старые бэкапы?')">
+            <i class="bi bi-trash me-1"></i>Очистить старые бэкапы
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Восстановление -->
+    <div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;overflow:hidden">
+      <div style="padding:12px 18px;border-bottom:1px solid #f1f5f9;font-weight:700;font-size:.875rem">
+        <i class="bi bi-life-preserver me-2 text-primary"></i>Восстановление
+      </div>
+      <div style="padding:16px;font-size:.8rem;line-height:1.8;color:#374151">
+        <div style="margin-bottom:10px;font-weight:600;color:#64748b;font-size:.72rem;
+                    text-transform:uppercase;letter-spacing:.4px">Полная миграция на новый сервер</div>
+        <ol style="margin:0 0 12px 16px;padding:0;color:#64748b;font-size:.78rem">
+          <li>Создать бэкап LS (кнопка выше) — включает код, БД, nginx, systemd, инстансы</li>
+          <li>Скачать бэкап через кнопку <b>Скачать</b></li>
+          <li>На новом сервере: <code style="background:#f1f5f9;padding:1px 4px;border-radius:3px">bash restore.sh backup.tar.gz</code></li>
+          <li>Обновить DNS A-запись на новый IP</li>
+          <li>Получить SSL: <code style="background:#f1f5f9;padding:1px 4px;border-radius:3px">certbot --nginx -d up-360.ru</code></li>
+          <li>Обновить инстансы через <a href="/admin/updates" style="color:#1a56db">/admin/updates</a></li>
+        </ol>
+        <div style="margin-bottom:10px;font-weight:600;color:#64748b;font-size:.72rem;
+                    text-transform:uppercase;letter-spacing:.4px">Что входит в бэкап LS</div>
+        <ul style="margin:0 0 14px 16px;padding:0;color:#64748b;font-size:.78rem">
+          <li>Код License Server + БД</li>
+          <li>nginx конфиги всех инстансов</li>
+          <li>systemd сервисы</li>
+          <li>app_source_dir (исходники приложения)</li>
+          <li>БД всех инстансов SchoolPlan</li>
+          <li>Python requirements</li>
+        </ul>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a href="/admin/backups/migration-script"
+             style="display:flex;align-items:center;gap:6px;padding:7px 12px;
+                    border:1.5px solid #1a56db;background:#eff6ff;color:#1a56db;
+                    border-radius:8px;font-size:.78rem;font-weight:600;text-decoration:none">
+            <i class="bi bi-file-code"></i>Скачать restore.sh
+          </a>
+          <a href="/admin/backups/create-full" onclick="return confirm('Создать полный бэкап для миграции?')"
+             style="display:flex;align-items:center;gap:6px;padding:7px 12px;
+                    border:1.5px solid #16a34a;background:#f0fdf4;color:#16a34a;
+                    border-radius:8px;font-size:.78rem;font-weight:600;text-decoration:none">
+            <i class="bi bi-download"></i>Полный бэкап сейчас
+          </a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── Правая колонка: список бэкапов ── -->
+  <div>
+
+    <!-- Фильтры -->
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+      <button onclick="filterBackups('all')" id="f-all"
+              style="padding:5px 14px;border-radius:20px;border:1.5px solid #1a56db;
+                     background:#1a56db;color:#fff;font-size:.78rem;font-weight:600;cursor:pointer">
+        Все <span style="opacity:.7">({{ backup_files|length }})</span>
+      </button>
+      <button onclick="filterBackups('ls')" id="f-ls"
+              style="padding:5px 14px;border-radius:20px;border:1.5px solid #e8ecf0;
+                     background:#f8fafc;color:#64748b;font-size:.78rem;font-weight:600;cursor:pointer">
+        License Server <span style="opacity:.7">({{ ls_backups|length }})</span>
+      </button>
+      <button onclick="filterBackups('inst')" id="f-inst"
+              style="padding:5px 14px;border-radius:20px;border:1.5px solid #e8ecf0;
+                     background:#f8fafc;color:#64748b;font-size:.78rem;font-weight:600;cursor:pointer">
+        Инстансы <span style="opacity:.7">({{ inst_backups|length }})</span>
+      </button>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:6px">
+        <input type="text" id="backupSearch" placeholder="Поиск..."
+               oninput="searchBackups(this.value)"
+               style="padding:5px 10px;border:1.5px solid #e8ecf0;border-radius:8px;
+                      font-size:.78rem;font-family:inherit;width:160px">
+      </div>
+    </div>
+
+    <!-- Список -->
+    <div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;overflow:hidden">
+
+      {% if backup_files %}
+      <div id="backupList">
+      {% for f in backup_files %}
+      {% set is_ls = f.is_ls %}
+
+      <div class="backup-row"
+           data-type="{{ 'ls' if is_ls else 'inst' }}"
+           data-name="{{ f.name }}"
+           style="display:flex;align-items:center;gap:12px;padding:11px 18px;
+                  border-bottom:1px solid #f3f6f9;transition:background .1s"
+           onmouseover="this.style.background='#f7f9fb'"
+           onmouseout="this.style.background=''">
+
+        <!-- Иконка -->
+        <div style="width:36px;height:36px;border-radius:9px;flex-shrink:0;
+                    display:flex;align-items:center;justify-content:center;font-size:.9rem;
+                    background:{{ '#f5f3ff' if is_ls else '#f0fdf4' }};
+                    color:{{ '#7c3aed' if is_ls else '#16a34a' }}">
+          <i class="bi bi-{{ 'shield-check' if is_ls else 'hdd' }}"></i>
+        </div>
+
+        <!-- Инфо -->
+        <div style="flex:1;min-width:0">
+          <div style="font-size:.82rem;font-weight:600;font-family:monospace;
+                      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+                      color:#0d1117">{{ f.name }}</div>
+          <div style="font-size:.72rem;color:#94a3b8;margin-top:1px;display:flex;gap:10px">
+            <span><i class="bi bi-clock me-1"></i>{{ f.created }}</span>
+            <span><i class="bi bi-hdd me-1"></i>{{ f.size }}</span>
+            {% if not is_ls %}
+            <span style="background:#eff6ff;color:#1a56db;padding:0 5px;border-radius:3px;
+                         font-size:.68rem;font-weight:700">{{ f.name.split('_')[1] if '_' in f.name }}</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Действия -->
+        <div style="display:flex;gap:5px;flex-shrink:0">
+          <a href="/admin/backups/download/{{ f.name }}"
+             style="padding:5px 10px;border:1.5px solid #bfdbfe;background:#eff6ff;
+                    color:#1a56db;border-radius:7px;font-size:.72rem;font-weight:600;
+                    text-decoration:none;display:inline-flex;align-items:center;gap:3px"
+             title="Скачать">
+            <i class="bi bi-download"></i><span class="d-none d-xl-inline ms-1">Скачать</span>
+          </a>
+          <form method="POST" action="/admin/backups/delete/{{ f.name }}" style="margin:0"
+                onsubmit="return confirm('Удалить {{ f.name }}?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button style="padding:5px 9px;border:1.5px solid #fecdd3;background:#fff1f2;
+                           color:#e11d48;border-radius:7px;font-size:.72rem;
+                           cursor:pointer" title="Удалить">
+              <i class="bi bi-trash"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+      </div>
+
+      <!-- Итого -->
+      <div style="padding:10px 18px;background:#f7f9fb;font-size:.75rem;color:#64748b;
+                  display:flex;justify-content:space-between;align-items:center">
+        <span id="backupCount">{{ backup_files|length }} файлов</span>
+        <span>{{ '%.1f'|format(total_mb) }} МБ · {{ backup_dir }}</span>
+      </div>
+
+      {% else %}
+      <div style="padding:56px;text-align:center;color:#94a3b8">
+        <i class="bi bi-archive d-block mb-3" style="font-size:3rem;opacity:.2"></i>
+        <p class="mb-0 small">Бэкапов нет — создайте первый</p>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+
+</div>
+
+<!-- Автоматические бэкапы по расписанию -->
+<div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;margin-top:20px;overflow:hidden">
+  <div style="padding:16px 20px;border-bottom:1px solid #e8ecf0;display:flex;align-items:center;gap:10px;background:#f8fafc">
+    <div style="width:34px;height:34px;border-radius:9px;background:#eff6ff;color:#1a56db;display:flex;align-items:center;justify-content:center;font-size:.95rem;flex-shrink:0">
+      <i class="bi bi-clock-history"></i>
+    </div>
+    <div>
+      <div style="font-weight:700;font-size:.95rem;color:#0d1117">Автоматические бэкапы</div>
+      <div style="font-size:.75rem;color:#64748b">Расписание и параметры</div>
+    </div>
+    {% if s.get('auto_backup_enabled','false') == 'true' %}
+    <div style="margin-left:auto;background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0;border-radius:20px;padding:3px 12px;font-size:.75rem;font-weight:600">
+      <i class="bi bi-check-circle me-1"></i>Активен
+    </div>
+    {% else %}
+    <div style="margin-left:auto;background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0;border-radius:20px;padding:3px 12px;font-size:.75rem;font-weight:600">
+      <i class="bi bi-pause-circle me-1"></i>Выключен
+    </div>
+    {% endif %}
+  </div>
+  <form method="POST" action="{{ url_for('admin.admin_backup_settings_save') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div style="padding:20px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px">
+
+      <!-- Включить/выключить -->
+      <div>
+        <div style="font-size:.78rem;font-weight:600;color:#64748b;margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em">Режим</div>
+        <div style="display:flex;gap:6px">
+          <label style="flex:1;cursor:pointer">
+            <input type="radio" name="auto_backup_enabled" value="true" style="display:none"
+                   {{ 'checked' if s.get('auto_backup_enabled','false') == 'true' }}
+                   onchange="document.getElementById('scheduleBlock').style.opacity='1'">
+            <div class="backup-radio-btn" style="text-align:center;padding:8px 4px;border-radius:9px;border:2px solid {{ '#1a56db' if s.get('auto_backup_enabled','false') == 'true' else '#e8ecf0' }};background:{{ '#eff6ff' if s.get('auto_backup_enabled','false') == 'true' else '#f8fafc' }};font-size:.82rem;font-weight:600;color:{{ '#1a56db' if s.get('auto_backup_enabled','false') == 'true' else '#64748b' }}">
+              <i class="bi bi-play-circle d-block mb-1" style="font-size:1.1rem"></i>Включить
+            </div>
+          </label>
+          <label style="flex:1;cursor:pointer">
+            <input type="radio" name="auto_backup_enabled" value="false" style="display:none"
+                   {{ 'checked' if s.get('auto_backup_enabled','false') != 'true' }}
+                   onchange="document.getElementById('scheduleBlock').style.opacity='.4'">
+            <div class="backup-radio-btn" style="text-align:center;padding:8px 4px;border-radius:9px;border:2px solid {{ '#e8ecf0' if s.get('auto_backup_enabled','false') == 'true' else '#64748b' }};background:{{ '#f8fafc' if s.get('auto_backup_enabled','false') == 'true' else '#f1f5f9' }};font-size:.82rem;font-weight:600;color:{{ '#64748b' if s.get('auto_backup_enabled','false') == 'true' else '#334155' }}">
+              <i class="bi bi-pause-circle d-block mb-1" style="font-size:1.1rem"></i>Выключить
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Время запуска -->
+      <div id="scheduleBlock" style="opacity:{{ '1' if s.get('auto_backup_enabled','false') == 'true' else '.4' }}">
+        <div style="font-size:.78rem;font-weight:600;color:#64748b;margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em">Время запуска</div>
+        <input type="time" name="auto_backup_time"
+               value="{{ s.get('auto_backup_time','02:00') }}"
+               style="width:100%;border:1.5px solid #e8ecf0;border-radius:9px;padding:9px 12px;font-size:.9rem;font-weight:600;color:#0d1117;background:#f8fafc;outline:none">
+        <div style="font-size:.72rem;color:#64748b;margin-top:6px">
+          <i class="bi bi-info-circle me-1"></i>Ежедневно в указанное время
+        </div>
+
+        <!-- Дни недели -->
+        <div style="font-size:.78rem;font-weight:600;color:#64748b;margin-top:14px;margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em">Дни недели</div>
+        <div style="display:flex;gap:4px">
+          {% set days = s.get('auto_backup_days','1,2,3,4,5,6,7').split(',') %}
+          {% for d, label in [('1','Пн'),('2','Вт'),('3','Ср'),('4','Чт'),('5','Пт'),('6','Сб'),('7','Вс')] %}
+          <label style="cursor:pointer;flex:1">
+            <input type="checkbox" name="auto_backup_days" value="{{ d }}" style="display:none"
+                   {{ 'checked' if d in days }}>
+            <div style="text-align:center;padding:5px 2px;border-radius:7px;font-size:.72rem;font-weight:700;
+                        border:1.5px solid {{ '#1a56db' if d in days else '#e8ecf0' }};
+                        background:{{ '#eff6ff' if d in days else '#f8fafc' }};
+                        color:{{ '#1a56db' if d in days else '#94a3b8' }}">{{ label }}</div>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Хранение -->
+      <div>
+        <div style="font-size:.78rem;font-weight:600;color:#64748b;margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em">Хранить бэкапов</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          {% for val, label in [('7','7 дней'),('14','14 дней'),('30','30 дней'),('0','Без лимита')] %}
+          <label style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;border:1.5px solid {{ '#1a56db' if s.get('auto_backup_retention','14') == val else '#e8ecf0' }};background:{{ '#eff6ff' if s.get('auto_backup_retention','14') == val else '#f8fafc' }}">
+            <input type="radio" name="auto_backup_retention" value="{{ val }}"
+                   {{ 'checked' if s.get('auto_backup_retention','14') == val }}
+                   style="accent-color:#1a56db">
+            <span style="font-size:.82rem;font-weight:600;color:{{ '#1a56db' if s.get('auto_backup_retention','14') == val else '#64748b' }}">{{ label }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Следующий запуск -->
+    {% if s.get('auto_backup_enabled','false') == 'true' %}
+    <div style="margin:0 20px;padding:10px 14px;background:#f0fdf4;border-radius:9px;border:1px solid #bbf7d0;font-size:.82rem;color:#166534;margin-bottom:16px">
+      <i class="bi bi-calendar-check me-2"></i>
+      Следующий бэкап: <strong>{{ s.get('auto_backup_time','02:00') }}</strong>
+      — хранить последние <strong>{{ s.get('auto_backup_retention','14') }}</strong> бэкапов
+    </div>
+    {% endif %}
+
+    <div style="padding:0 20px 20px">
+      <button type="submit" style="background:#1a56db;color:#fff;border:none;border-radius:9px;padding:10px 24px;font-weight:600;font-size:.9rem;cursor:pointer">
+        <i class="bi bi-save me-2"></i>Сохранить расписание
+      </button>
+    </div>
+  </form>
+</div>
+<script>
+// Подсветка radio кнопок при выборе
+document.querySelectorAll('input[name="auto_backup_enabled"]').forEach(function(radio) {
+  radio.addEventListener('change', function() {
+    document.querySelectorAll('input[name="auto_backup_enabled"]').forEach(function(r) {
+      var btn = r.nextElementSibling;
+      var active = r.checked;
+      btn.style.borderColor = active ? '#1a56db' : '#e8ecf0';
+      btn.style.background  = active ? '#eff6ff' : '#f8fafc';
+      btn.style.color       = active ? '#1a56db' : '#64748b';
+    });
+  });
+});
+// Подсветка дней недели
+document.querySelectorAll('input[name="auto_backup_days"]').forEach(function(cb) {
+  cb.addEventListener('change', function() {
+    var btn = cb.nextElementSibling;
+    btn.style.borderColor = cb.checked ? '#1a56db' : '#e8ecf0';
+    btn.style.background  = cb.checked ? '#eff6ff' : '#f8fafc';
+    btn.style.color       = cb.checked ? '#1a56db' : '#94a3b8';
+  });
+});
+// Подсветка retention radio
+document.querySelectorAll('input[name="auto_backup_retention"]').forEach(function(radio) {
+  radio.addEventListener('change', function() {
+    document.querySelectorAll('input[name="auto_backup_retention"]').forEach(function(r) {
+      var label = r.closest('label');
+      label.style.borderColor = r.checked ? '#1a56db' : '#e8ecf0';
+      label.style.background  = r.checked ? '#eff6ff' : '#f8fafc';
+      label.querySelector('span').style.color = r.checked ? '#1a56db' : '#64748b';
+    });
+  });
+});
+</script>
+
+<script>
+var currentFilter = 'all';
+
+function filterBackups(type) {
+  currentFilter = type;
+  var btns = ['all','ls','inst'];
+  btns.forEach(function(b) {
+    var el = document.getElementById('f-' + b);
+    if (!el) return;
+    if (b === type) {
+      el.style.background = '#1a56db';
+      el.style.color = '#fff';
+      el.style.borderColor = '#1a56db';
+    } else {
+      el.style.background = '#f8fafc';
+      el.style.color = '#64748b';
+      el.style.borderColor = '#e8ecf0';
+    }
+  });
+  applyFilters();
+}
+
+function searchBackups(q) {
+  applyFilters(q);
+}
+
+function applyFilters(q) {
+  q = (q || document.getElementById('backupSearch').value || '').toLowerCase();
+  var rows = document.querySelectorAll('.backup-row');
+  var visible = 0;
+  rows.forEach(function(row) {
+    var typeMatch = currentFilter === 'all' || row.dataset.type === currentFilter;
+    var nameMatch = !q || row.dataset.name.toLowerCase().includes(q);
+    var show = typeMatch && nameMatch;
+    row.style.display = show ? 'flex' : 'none';
+    if (show) visible++;
+  });
+  var cnt = document.getElementById('backupCount');
+  if (cnt) cnt.textContent = visible + ' файлов';
+}
+</script>
+
+{% endblock %}

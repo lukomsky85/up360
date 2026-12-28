@@ -1,0 +1,414 @@
+{% extends 'base.html' %}
+
+{% block title %}Нагрузка • Учебный План{% endblock %}
+
+{% block content %}
+<!-- Заголовок -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">
+            <i class="fas fa-chart-line me-2"></i>Распределение нагрузки
+        </h1>
+        <p class="text-muted mb-0">Управление учебной нагрузкой преподавателей</p>
+    </div>
+    <div>
+        <button class="btn btn-outline-secondary me-2" onclick="exportTable()">
+            <i class="fas fa-download me-1"></i>Экспорт CSV
+        </button>
+        <a href="/plans" class="btn btn-primary">
+            <i class="fas fa-calendar-alt me-1"></i>Учебные планы
+        </a>
+    </div>
+</div>
+
+<!-- Статистика -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="mb-0">{{ loads|length }}</h3>
+                <small class="text-muted">Записей нагрузки</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="mb-0">{{ loads|sum(attribute='hours') }}</h3>
+                <small class="text-muted">Всего часов</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="mb-0">{{ teachers|length }}</h3>
+                <small class="text-muted">Преподавателей</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="mb-0">{{ plans|length }}</h3>
+                <small class="text-muted">Учебных планов</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Форма добавления -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-plus-circle me-2"></i>Добавление записи нагрузки</h5>
+    </div>
+    <div class="card-body">
+        <form method="POST">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Преподаватель *</label>
+                    <select name="teacher" class="form-select" required>
+                        <option value="">— Выберите —</option>
+                        {% for t in teachers %}
+                        <option value="{{ t.id }}">{{ t.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Предмет *</label>
+                    <select name="subject" class="form-select" required>
+                        <option value="">— Выберите —</option>
+                        {% for s in subjects %}
+                        <option value="{{ s.id }}">{{ s.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Вид занятия</label>
+                    <select name="class_type" class="form-select">
+                        <option value="">— Не указано —</option>
+                        {% for ct in class_types %}
+                        <option value="{{ ct.id }}">{{ ct.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Часов *</label>
+                    <input type="number" name="hours" class="form-control" min="1" max="100" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Семестр</label>
+                    <input type="text" name="semester" class="form-control" value="Осень 2023">
+                </div>
+                <div class="col-md-12">
+                    <label class="form-label">Из учебного плана</label>
+                    <select name="plan_id" class="form-select">
+                        <option value="">— Без плана —</option>
+                        {% for p in plans %}
+                        <option value="{{ p.id }}">{{ p.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-plus me-1"></i>Добавить запись
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Фильтры -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Фильтрация</h5>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">{{ term.teacher }}</label>
+                <input type="text" id="filterTeacher" class="form-control" placeholder="Введите фамилию...">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Предмет</label>
+                <input type="text" id="filterSubject" class="form-control" placeholder="Введите название...">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Семестр</label>
+                <select id="filterSemester" class="form-select">
+                    <option value="">Все</option>
+                    <option value="осень">Осень</option>
+                    <option value="весна">Весна</option>
+                    <option value="лето">Лето</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Часов</label>
+                <select id="filterHours" class="form-select">
+                    <option value="">Все</option>
+                    <option value="low">Менее 10</option>
+                    <option value="medium">10–20</option>
+                    <option value="high">Более 20</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button class="btn btn-outline-secondary w-100" onclick="resetFilters()">
+                    <i class="fas fa-undo me-1"></i>Сброс
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Таблица нагрузки -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fas fa-table me-2"></i>Список нагрузки</h5>
+        <span class="badge bg-secondary">{{ loads|length }} записей</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0" id="workloadTable">
+            <thead class="table-light">
+                <tr>
+                    <th>№</th>
+                    <th>{{ term.teacher }}</th>
+                    <th>Предмет</th>
+                    <th>Вид занятия</th>
+                    <th>Часов</th>
+                    <th>Семестр</th>
+                    <th>План</th>
+                    <th>Дата</th>
+                    <th>Статус</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for load in loads %}
+                <tr data-teacher="{{ load.teacher.name|lower }}" 
+                    data-subject="{{ load.subject.title|lower }}" 
+                    data-semester="{{ load.semester|lower }}"
+                    data-hours="{{ load.hours }}">
+                    <td class="text-muted">{{ loop.index }}</td>
+                    <td>
+                        <strong>{{ load.teacher.name }}</strong>
+                        {% if load.teacher.department %}
+                        <br><small class="text-muted">{{ load.teacher.department }}</small>
+                        {% endif %}
+                    </td>
+                    <td>{{ load.subject.title }}</td>
+                    <td>
+                        {% if load.class_type %}
+                        {{ load.class_type.icon }} {{ load.class_type.name }}
+                        {% else %}
+                        <span class="text-muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge {% if load.hours > 20 %}bg-danger{% elif load.hours > 10 %}bg-warning{% else %}bg-success{% endif %}">
+                            {{ load.hours }}
+                        </span>
+                    </td>
+                    <td>{{ load.semester }}</td>
+                    <td>
+                        {% if load.plan %}
+                        <a href="/plans/{{ load.plan.id }}" class="text-decoration-none">{{ load.plan.name }}</a>
+                        {% else %}
+                        <span class="text-muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ load.created_at.strftime('%d.%m.%Y') }}</td>
+                    <td>
+                        {% if load.hours > 20 %}
+                        <span class="badge bg-danger">Перегрузка</span>
+                        {% elif load.hours > 10 %}
+                        <span class="badge bg-warning text-dark">Норма</span>
+                        {% else %}
+                        <span class="badge bg-success">Легкая</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="btn-group btn-group-sm">
+                            <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editModal{{ load.id }}">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <a href="/workload/delete/{{ load.id }}" class="btn btn-outline-danger" onclick="return confirm('Удалить запись?')">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="10" class="text-center py-4 text-muted">
+                        <i class="fas fa-database fa-2x mb-2 d-block"></i>
+                        Нет данных о нагрузке<br>
+                        <small>Добавьте первую запись с помощью формы выше</small>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            {% if loads %}
+            <tfoot class="table-light">
+                <tr>
+                    <td colspan="4" class="text-end"><strong>Итого часов:</strong></td>
+                    <td colspan="6"><strong class="text-primary">{{ loads|sum(attribute='hours') }}</strong></td>
+                </tr>
+            </tfoot>
+            {% endif %}
+        </table>
+    </div>
+</div>
+
+<!-- Модальные окна редактирования -->
+{% for load in loads %}
+<div class="modal fade" id="editModal{{ load.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Редактирование нагрузки</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="/workload/edit/{{ load.id }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Преподаватель *</label>
+                        <select name="teacher" class="form-select" required>
+                            {% for t in teachers %}
+                            <option value="{{ t.id }}" {% if t.id == load.teacher_id %}selected{% endif %}>
+                                {{ t.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Предмет *</label>
+                        <select name="subject" class="form-select" required>
+                            {% for s in subjects %}
+                            <option value="{{ s.id }}" {% if s.id == load.subject_id %}selected{% endif %}>
+                                {{ s.title }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Вид занятия</label>
+                        <select name="class_type" class="form-select">
+                            <option value="">— Не указано —</option>
+                            {% for ct in class_types %}
+                            <option value="{{ ct.id }}" {% if ct.id == load.class_type_id %}selected{% endif %}>
+                                {{ ct.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Часов *</label>
+                        <input type="number" name="hours" class="form-control" value="{{ load.hours }}" min="1" max="100" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Семестр</label>
+                        <input type="text" name="semester" class="form-control" value="{{ load.semester }}">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- Скрипты для фильтрации и экспорта -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Навешиваем обработчики фильтров
+    document.getElementById('filterTeacher')?.addEventListener('input', filterTable);
+    document.getElementById('filterSubject')?.addEventListener('input', filterTable);
+    document.getElementById('filterSemester')?.addEventListener('change', filterTable);
+    document.getElementById('filterHours')?.addEventListener('change', filterTable);
+});
+
+function filterTable() {
+    const teacherFilter = document.getElementById('filterTeacher')?.value.toLowerCase() || '';
+    const subjectFilter = document.getElementById('filterSubject')?.value.toLowerCase() || '';
+    const semesterFilter = document.getElementById('filterSemester')?.value.toLowerCase() || '';
+    const hoursFilter = document.getElementById('filterHours')?.value || '';
+    
+    const rows = document.querySelectorAll('#workloadTable tbody tr');
+    
+    rows.forEach(row => {
+        if (row.querySelector('td[colspan]')) return; // Пропускаем строку "нет данных"
+        
+        const teacher = row.dataset.teacher || '';
+        const subject = row.dataset.subject || '';
+        const semester = row.dataset.semester || '';
+        const hours = parseInt(row.dataset.hours) || 0;
+        
+        let show = true;
+        
+        if (teacherFilter && !teacher.includes(teacherFilter)) show = false;
+        if (subjectFilter && !subject.includes(subjectFilter)) show = false;
+        if (semesterFilter && !semester.includes(semesterFilter)) show = false;
+        
+        if (hoursFilter) {
+            if (hoursFilter === 'low' && hours >= 10) show = false;
+            if (hoursFilter === 'medium' && (hours < 10 || hours > 20)) show = false;
+            if (hoursFilter === 'high' && hours <= 20) show = false;
+        }
+        
+        row.style.display = show ? '' : 'none';
+    });
+}
+
+function resetFilters() {
+    document.getElementById('filterTeacher').value = '';
+    document.getElementById('filterSubject').value = '';
+    document.getElementById('filterSemester').value = '';
+    document.getElementById('filterHours').value = '';
+    filterTable();
+}
+
+// Экспорт в CSV
+function exportTable() {
+    const rows = [];
+    const table = document.getElementById('workloadTable');
+    
+    // Заголовки
+    const headers = ['Преподаватель', 'Предмет', 'Вид занятия', 'Часов', 'Семестр', 'План', 'Дата', 'Статус'];
+    rows.push(headers.join(';'));
+    
+    // Данные
+    table.querySelectorAll('tbody tr').forEach(row => {
+        if (row.style.display !== 'none' && !row.querySelector('td[colspan]')) {
+            const cells = row.querySelectorAll('td');
+            if (cells.length >= 9) {
+                const rowData = [
+                    `"${cells[1].innerText.trim().replace(/\n/g, ' ')}"`,
+                    `"${cells[2].innerText.trim()}"`,
+                    `"${cells[3].innerText.trim()}"`,
+                    `"${cells[4].innerText.trim()}"`,
+                    `"${cells[5].innerText.trim()}"`,
+                    `"${cells[6].innerText.trim()}"`,
+                    `"${cells[7].innerText.trim()}"`,
+                    `"${cells[8].innerText.trim()}"`
+                ];
+                rows.push(rowData.join(';'));
+            }
+        }
+    });
+    
+    // Скачивание
+    const csvContent = '\uFEFF' + rows.join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'workload_' + new Date().toISOString().slice(0,10) + '.csv';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+</script>
+{% endblock %}

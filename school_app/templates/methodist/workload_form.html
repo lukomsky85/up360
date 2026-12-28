@@ -1,0 +1,405 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Редактировать нагрузку' if workload else 'Создать нагрузку' }} • Методист{% endblock %}
+
+{% block extra_css %}
+<style>
+.wf-section{background:#fff;border-radius:14px;border:1px solid #f1f5f9;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:16px;overflow:hidden;}
+.wf-section-header{display:flex;align-items:center;gap:8px;padding:14px 20px;background:#f8fafc;border-bottom:1px solid #f1f5f9;font-weight:700;font-size:.88rem;color:#374151;}
+.wf-section-header i{font-size:1rem;color:#2563eb;}
+.wf-body{padding:20px;}
+.wf-label{font-size:.75rem;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px;}
+.wf-input{border:1.5px solid #e2e8f0;border-radius:10px;padding:8px 12px;font-size:.875rem;width:100%;transition:border-color .15s;background:#fff;}
+.wf-input:focus{outline:none;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.08);}
+.wf-input[readonly]{background:#f8fafc;color:#64748b;cursor:default;}
+.wf-select{border:1.5px solid #e2e8f0;border-radius:10px;padding:8px 12px;font-size:.875rem;width:100%;background:#fff;cursor:pointer;transition:border-color .15s;}
+.wf-select:focus{outline:none;border-color:#2563eb;}
+.total-display{background:linear-gradient(135deg,#eff6ff,#dbeafe);border:2px solid #bfdbfe;border-radius:12px;padding:16px 20px;text-align:center;}
+.total-display .val{font-size:2rem;font-weight:800;color:#1d4ed8;line-height:1;}
+.total-display .lbl{font-size:.75rem;color:#3b82f6;margin-top:3px;}
+.required-star{color:#e11d48;}
+.hint{font-size:.72rem;color:#94a3b8;margin-top:3px;}
+/* Подсветка обязательных незаполненных */
+.wf-input.error,.wf-select.error{border-color:#e11d48;background:#fff1f2;}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Шапка -->
+<div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
+  <a href="{{ url_for('methodist.workload_list') }}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i>
+  </a>
+  <div class="flex-grow-1">
+    <h1 class="h3 fw-bold mb-0">{{ 'Редактировать нагрузку' if workload else 'Новая запись нагрузки' }}</h1>
+    {% if workload %}
+    <p class="text-muted small mb-0">
+      {{ workload.subject.title if workload.subject else '—' }} · {{ workload.teacher.name if workload.teacher else '—' }}
+    </p>
+    {% endif %}
+  </div>
+</div>
+
+<form method="POST" id="wf" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+
+      <!-- 1. Обязательные поля — Предмет и Преподаватель -->
+      <div class="wf-section">
+        <div class="wf-section-header">
+          <i class="bi bi-person-check"></i> Основное
+          <span class="ms-2 badge bg-danger bg-opacity-10 text-danger" style="font-size:.65rem;font-weight:600">Обязательно</span>
+        </div>
+        <div class="wf-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="wf-label">Предмет <span class="required-star">*</span></div>
+              <select name="subject_id" class="wf-select" id="subjectSelect" required>
+                <option value="">— выберите предмет —</option>
+                {% for s in subjects %}
+                <option value="{{ s.id }}" {{ 'selected' if workload and workload.subject_id == s.id }}>
+                  {{ s.title }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <div class="wf-label">Преподаватель <span class="required-star">*</span></div>
+              <select name="teacher_id" class="wf-select" id="teacherSelect" required>
+                <option value="">— выберите преподавателя —</option>
+                {% for t in teachers %}
+                <option value="{{ t.id }}" {{ 'selected' if workload and workload.teacher_id == t.id }}>
+                  {{ t.name }}{% if t.department %} · {{ t.department.name[:20] }}{% endif %}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-4">
+              <div class="wf-label">{{ term.semester }}</div>
+              <select name="semester" class="wf-select">
+                {% for s in (term.semester_options if term.institution_type == 'school'
+                              else ['Осень','Весна','Лето','Семестр 1','Семестр 2','Семестр 3','Семестр 4','Семестр 5','Семестр 6','Семестр 7','Семестр 8']) %}
+                <option value="{{ s }}" {{ 'selected' if (workload and workload.semester == s) or (not workload and loop.first) }}>{{ s }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-4">
+              <div class="wf-label">Курс</div>
+              <input type="number" name="course" class="wf-input" min="1" max="6"
+                     value="{{ workload.course if workload else '' }}" placeholder="1–6">
+            </div>
+            <div class="col-md-4">
+              <div class="wf-label">{{ term.group }}</div>
+              <select name="group_id" class="wf-select">
+                <option value="">— нет —</option>
+                {% for g in groups %}
+                <option value="{{ g.id }}" {{ 'selected' if workload and workload.group_id == g.id }}>{{ g.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Часы -->
+      <div class="wf-section">
+        <div class="wf-section-header"><i class="bi bi-clock"></i> Часы нагрузки</div>
+        <div class="wf-body">
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <div class="wf-label">Аудиторных часов <span class="required-star">*</span></div>
+              <input type="number" name="auditory_hours" id="auditoryHours" class="wf-input"
+                     min="0" value="{{ workload.auditory_hours if workload else 0 }}" oninput="recalc()">
+            </div>
+            <div class="col-md-4">
+              <div class="wf-label">Прочих часов</div>
+              <input type="number" name="other_hours" id="otherHours" class="wf-input"
+                     min="0" value="{{ workload.other_hours if workload else 0 }}" oninput="recalc()">
+            </div>
+            <div class="col-md-4">
+              <div class="wf-label">Недель в семестре</div>
+              <input type="number" name="weeks_count" id="weeksCount" class="wf-input"
+                     min="1" max="26" value="{{ workload.weeks_count if workload else 16 }}" oninput="recalc()">
+            </div>
+          </div>
+          <!-- Автосчитаемые -->
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <div class="wf-label">Вид занятия</div>
+              <select name="class_type_id" class="wf-select">
+                <option value="">— нет —</option>
+                {% for ct in class_types %}
+                <option value="{{ ct.id }}" {{ 'selected' if workload and workload.class_type_id == ct.id }}>
+                  {{ ct.icon or '' }} {{ ct.name }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-4">
+              <div class="wf-label">{{ term.students }}</div>
+              <input type="number" name="student_count" class="wf-input" min="0"
+                     value="{{ workload.student_count if workload else 0 }}">
+            </div>
+            <div class="col-md-4">
+              <div class="wf-label">Виды контроля</div>
+              <input type="text" name="control_types" class="wf-input"
+                     value="{{ workload.control_types if workload else '' }}" placeholder="Экзамен, зачёт…">
+            </div>
+          </div>
+          <!-- Дополнительные часы — сворачиваемый блок -->
+          <details>
+            <summary class="text-muted small fw-semibold" style="cursor:pointer;padding:4px 0;user-select:none">
+              <i class="bi bi-chevron-right me-1" style="font-size:.7rem"></i>Дополнительные часы
+            </summary>
+            <div class="row g-3 mt-2">
+              {% set extra_hours = [
+                ('ksr_hours',                    'КСР'),
+                ('individual_hours',             'Индивидуальные'),
+                ('control_works_hours',          'Контрольные'),
+                ('rating_assessment_hours',      'Рейтинг'),
+                ('essays_hours',                 'Эссе'),
+                ('rgr_hours',                    'РГР'),
+                ('control_works_parttime_hours', 'Контр. (заоч.)'),
+                ('consultations_spo_hours',      'Консульт. СПО'),
+                ('exam_hours',                   'Экзамен'),
+                ('self_study_hours',             'Сам. работа'),
+                ('electronic_hours',             'Электронные'),
+                ('additional_hours',             'Дополнительные'),
+                ('actually_completed_hours',     'Выполнено'),
+                ('budget_hours',                 'Бюджет'),
+                ('extra_budget_hours',           'Внебюджет'),
+                ('foreign_hours',                'Иностранные'),
+              ] %}
+              {% for fname, flabel in extra_hours %}
+              <div class="col-md-3 col-6">
+                <div class="wf-label">{{ flabel }}</div>
+                <input type="number" name="{{ fname }}" class="wf-input" min="0"
+                       value="{{ workload|attr(fname) if workload else 0 }}">
+              </div>
+              {% endfor %}
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- 3. Дополнительные параметры -->
+      <div class="wf-section">
+        <div class="wf-section-header"><i class="bi bi-sliders"></i> Дополнительные параметры</div>
+        <div class="wf-body">
+          <div class="row g-3">
+            <div class="col-md-3">
+              <div class="wf-label">Учебный план</div>
+              <select name="academic_plan_id" class="wf-select">
+                <option value="">— нет —</option>
+                {% for p in plans %}
+                <option value="{{ p.id }}" {{ 'selected' if workload and workload.academic_plan_id == p.id }}>{{ p.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-3">
+              <div class="wf-label">{{ term.faculty }}</div>
+              <select name="faculty_id" class="wf-select">
+                <option value="">— нет —</option>
+                {% for f in faculties %}
+                <option value="{{ f.id }}" {{ 'selected' if workload and workload.faculty_id == f.id }}>{{ f.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-3">
+              <div class="wf-label">{{ term.department }}</div>
+              <select name="department_id" class="wf-select">
+                <option value="">— нет —</option>
+                {% for d in departments %}
+                <option value="{{ d.id }}" {{ 'selected' if workload and workload.department_id == d.id }}>{{ d.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-3">
+              <div class="wf-label">Блок</div>
+              <input type="text" name="block" class="wf-input"
+                     value="{{ workload.block if workload else '' }}" placeholder="Б1, Б2…">
+            </div>
+            <div class="col-md-3">
+              <div class="wf-label">Уровень образования</div>
+              <select name="education_level" class="wf-select">
+                <option value="">—</option>
+                {% for el in ['бакалавриат','магистратура','специалитет','аспирантура','СПО'] %}
+                <option value="{{ el }}" {{ 'selected' if workload and workload.education_level == el }}>
+                  {{ el|capitalize }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-3">
+              <div class="wf-label">Форма обучения</div>
+              <select name="study_form" class="wf-select">
+                <option value="">—</option>
+                {% for sf in ['очная','заочная','очно-заочная'] %}
+                <option value="{{ sf }}" {{ 'selected' if workload and workload.study_form == sf }}>
+                  {{ sf|capitalize }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-3">
+              <div class="wf-label">Тип сессии</div>
+              <input type="text" name="session_type" class="wf-input"
+                     value="{{ workload.session_type if workload else '' }}">
+            </div>
+            <div class="col-md-3">
+              <div class="wf-label">Номер потока</div>
+              <input type="number" name="stream_number" class="wf-input" min="1"
+                     value="{{ workload.stream_number if workload else '' }}">
+            </div>
+            <div class="col-md-3">
+              <div class="wf-label">Рекоменд. аудитория</div>
+              <input type="text" name="recommended_auditorium" class="wf-input"
+                     value="{{ workload.recommended_auditorium if workload else '' }}">
+            </div>
+            <div class="col-md-3">
+              <div class="wf-label">Часов (на поток)</div>
+              <input type="number" name="hours_per_stream" class="wf-input" min="0"
+                     value="{{ workload.hours_per_stream if workload else 0 }}">
+            </div>
+            <div class="col-md-3">
+              <div class="wf-label">Часов (на группу)</div>
+              <input type="number" name="hours_per_group" class="wf-input" min="0"
+                     value="{{ workload.hours_per_group if workload else 0 }}">
+            </div>
+            <div class="col-md-3">
+              <div class="wf-label">Часов (на студента)</div>
+              <input type="number" name="hours_per_student" class="wf-input" min="0"
+                     value="{{ workload.hours_per_student if workload else 0 }}">
+            </div>
+            <div class="col-md-3">
+              <div class="wf-label">Коэф. нормирования</div>
+              <input type="number" name="normalizing_coefficient" class="wf-input"
+                     step="0.01" min="0.1" max="10"
+                     value="{{ workload.normalizing_coefficient if workload else 1.0 }}">
+            </div>
+            <div class="col-md-3">
+              <div class="wf-label">ЗЕТ (авто)</div>
+              <input type="number" name="zet" id="zetField" class="wf-input" step="0.01" min="0" readonly
+                     value="{{ workload.zet if workload else 0 }}">
+            </div>
+            <div class="col-md-3">
+              <div class="wf-label">Вопросов на экзамен</div>
+              <input type="number" name="exam_questions_count" class="wf-input" min="0"
+                     value="{{ workload.exam_questions_count if workload else 0 }}">
+            </div>
+            <div class="col-md-3">
+              <div class="wf-label">Номер (порядковый)</div>
+              <input type="text" name="order_number" class="wf-input"
+                     value="{{ workload.order_number if workload else '' }}">
+            </div>
+            <div class="col-md-3">
+              <div class="wf-label">Вид работы</div>
+              <input type="text" name="work_type" class="wf-input"
+                     value="{{ workload.work_type if workload else '' }}" placeholder="Лекции, практикумы…">
+            </div>
+            <div class="col-md-3">
+              <div class="wf-label">Время по графику</div>
+              <input type="text" name="schedule_time" class="wf-input"
+                     value="{{ workload.schedule_time if workload else '' }}">
+            </div>
+            <div class="col-md-3 d-flex align-items-center gap-2 pt-3">
+              <input type="checkbox" name="first_group_indicator" id="firstGroup" class="form-check-input mt-0"
+                     {{ 'checked' if workload and workload.first_group_indicator }}>
+              <label for="firstGroup" class="wf-label mb-0" style="text-transform:none;font-size:.85rem;cursor:pointer">Первая группа</label>
+            </div>
+            <div class="col-12">
+              <div class="wf-label">Примечание</div>
+              <textarea name="notes" class="wf-input" rows="2" style="resize:vertical">{{ workload.notes if workload else '' }}</textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- col-lg-8 -->
+
+    <!-- Правая панель — итоги + кнопки -->
+    <div class="col-lg-4">
+      <div style="position:sticky;top:80px">
+
+        <!-- Итого -->
+        <div class="wf-section mb-3">
+          <div class="wf-section-header"><i class="bi bi-calculator"></i> Итоги (авторасчёт)</div>
+          <div class="wf-body">
+            <div class="total-display mb-3">
+              <div class="val" id="totalHoursDisplay">{{ workload.total_hours if workload else 0 }}</div>
+              <div class="lbl">Итого часов</div>
+            </div>
+            <input type="hidden" name="total_hours_calc" id="totalHoursHidden" value="{{ workload.total_hours if workload else 0 }}">
+            <div class="row g-2 text-center">
+              <div class="col-6">
+                <div class="wf-label">Часов/неделю</div>
+                <div class="fw-bold text-primary" id="perWeekDisplay">{{ workload.hours_per_week if workload else '0.00' }}</div>
+              </div>
+              <div class="col-6">
+                <div class="wf-label">ЗЕТ</div>
+                <div class="fw-bold text-success" id="zetDisplay">{{ workload.zet if workload else '0.00' }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Кнопки -->
+        <div class="d-flex flex-column gap-2">
+          <button type="submit" class="btn btn-primary py-2">
+            <i class="bi bi-check-lg me-2"></i>{{ 'Сохранить изменения' if workload else 'Создать запись' }}
+          </button>
+          <a href="{{ url_for('methodist.workload_list') }}" class="btn btn-outline-secondary py-2">
+            <i class="bi bi-x-lg me-1"></i>Отмена
+          </a>
+          {% if workload %}
+          <a href="{{ url_for('methodist.workload_delete', id=workload.id) }}" class="btn btn-outline-danger py-2 mt-2"
+             onclick="return confirm('Удалить запись нагрузки?')">
+            <i class="bi bi-trash me-1"></i>Удалить
+          </a>
+          {% endif %}
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- row -->
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function recalc() {
+  const aud   = parseInt(document.getElementById('auditoryHours').value) || 0;
+  const other = parseInt(document.getElementById('otherHours').value)    || 0;
+  const weeks = parseInt(document.getElementById('weeksCount').value)    || 16;
+  const total = aud + other;
+  const perW  = weeks > 0 ? (total / weeks).toFixed(2) : '0.00';
+  const zet   = total > 0 ? (total / 36).toFixed(2) : '0.00';
+
+  document.getElementById('totalHoursDisplay').textContent = total;
+  document.getElementById('totalHoursHidden').value        = total;
+  document.getElementById('perWeekDisplay').textContent    = perW;
+  document.getElementById('zetDisplay').textContent        = zet;
+  document.getElementById('zetField').value                = zet;
+}
+
+// Валидация перед отправкой
+document.getElementById('wf').addEventListener('submit', function(e) {
+  let ok = true;
+  ['subjectSelect','teacherSelect'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el.value) { el.classList.add('error'); ok = false; }
+    else el.classList.remove('error');
+  });
+  if (!ok) {
+    e.preventDefault();
+    document.getElementById('subjectSelect').scrollIntoView({behavior:'smooth', block:'center'});
+  }
+});
+
+// Инициализация
+recalc();
+</script>
+{% endblock %}

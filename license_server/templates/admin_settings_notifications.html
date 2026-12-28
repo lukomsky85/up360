@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+{% block title %}Уведомления{% endblock %}
+{% block page_title %}Настройки уведомлений{% endblock %}
+
+{% block content %}
+
+{% if msg_ok %}
+<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;
+            padding:12px 16px;margin-bottom:20px;color:#166534;font-size:.875rem">
+  {{ msg_ok }}
+</div>
+{% endif %}
+{% if msg_err %}
+<div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:10px;
+            padding:12px 16px;margin-bottom:20px;color:#9f1239;font-size:.875rem">
+  {{ msg_err }}
+</div>
+{% endif %}
+
+<div class="row g-4">
+<div class="col-lg-6">
+
+  <!-- Telegram -->
+  <div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;overflow:hidden;margin-bottom:20px">
+    <div style="padding:14px 20px;border-bottom:1px solid #f1f5f9;font-weight:700;font-size:.9rem">
+      <i class="bi bi-telegram me-2" style="color:#229ED9"></i>Telegram-бот
+    </div>
+    <div style="padding:20px">
+      <form method="POST">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="save">
+
+        <div style="margin-bottom:14px">
+          <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;
+                        letter-spacing:.4px;color:#64748b;margin-bottom:5px">Bot Token</label>
+          <input type="text" name="telegram_bot_token" value="{{ tg_token }}"
+                 class="form-control" style="border-radius:9px;font-family:monospace;font-size:.8rem"
+                 placeholder="1234567890:AAF...">
+          <div style="font-size:.72rem;color:#94a3b8;margin-top:3px">
+            Получить у <a href="https://t.me/BotFather" target="_blank" style="color:#1a56db">@BotFather</a>
+          </div>
+        </div>
+
+        <div style="margin-bottom:20px">
+          <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;
+                        letter-spacing:.4px;color:#64748b;margin-bottom:5px">Chat ID</label>
+          <input type="text" name="telegram_chat_id" value="{{ tg_chat }}"
+                 class="form-control" style="border-radius:9px;font-family:monospace;font-size:.8rem"
+                 placeholder="-1001234567890">
+          <div style="font-size:.72rem;color:#94a3b8;margin-top:3px">
+            Получить через <a href="https://t.me/getmyid_bot" target="_blank" style="color:#1a56db">@getmyid_bot</a>
+            или ID группы
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px">
+          <button type="submit" class="btn btn-primary btn-sm" style="border-radius:8px">
+            <i class="bi bi-floppy me-1"></i>Сохранить
+          </button>
+        </div>
+      </form>
+
+      <div style="margin-top:14px;padding-top:14px;border-top:1px solid #f1f5f9">
+        <form method="POST">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="test_telegram">
+          <button type="submit" class="btn btn-sm btn-outline-secondary" style="border-radius:8px">
+            <i class="bi bi-send me-1"></i>Отправить тестовое сообщение
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Оператор email -->
+  <div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;overflow:hidden">
+    <div style="padding:14px 20px;border-bottom:1px solid #f1f5f9;font-weight:700;font-size:.9rem">
+      <i class="bi bi-envelope me-2 text-primary"></i>Email оператора
+    </div>
+    <div style="padding:20px">
+      <form method="POST">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="save">
+        <div style="margin-bottom:14px">
+          <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;
+                        letter-spacing:.4px;color:#64748b;margin-bottom:5px">Email для алертов</label>
+          <input type="email" name="operator_email" value="{{ op_email }}"
+                 class="form-control" style="border-radius:9px"
+                 placeholder="admin@company.ru">
+          <div style="font-size:.72rem;color:#94a3b8;margin-top:3px">
+            Копия всех уведомлений придёт на этот адрес
+          </div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button type="submit" class="btn btn-primary btn-sm" style="border-radius:8px">
+            <i class="bi bi-floppy me-1"></i>Сохранить
+          </button>
+        </div>
+      </form>
+      <div style="margin-top:14px;padding-top:14px;border-top:1px solid #f1f5f9">
+        <form method="POST">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="test_email">
+          <button type="submit" class="btn btn-sm btn-outline-secondary" style="border-radius:8px">
+            <i class="bi bi-send me-1"></i>Отправить тест
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="col-lg-6">
+
+  <!-- Типы уведомлений -->
+  <div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;overflow:hidden">
+    <div style="padding:14px 20px;border-bottom:1px solid #f1f5f9;font-weight:700;font-size:.9rem">
+      <i class="bi bi-bell me-2 text-primary"></i>Типы уведомлений
+    </div>
+    <form method="POST">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="save">
+      <div style="padding:8px 0">
+
+        {% for key, icon, title, desc, checked in [
+          ('notify_deploy',  'bi-rocket-takeoff', 'Деплой инстансов',
+           'Начало и завершение развёртывания, ошибки', notify_deploy),
+          ('notify_update',  'bi-cloud-arrow-up', 'Обновления',
+           'Успешное обновление или ошибка обновления', notify_update),
+          ('notify_license', 'bi-key',            'Истечение лицензий',
+           'За 30, 14, 7, 3 и 1 день до окончания', notify_license),
+          ('notify_ticket',  'bi-chat-dots',      'Новые обращения',
+           'Клиент создал тикет в личном кабинете', notify_ticket),
+          ('notify_monitor', 'bi-activity',       'Мониторинг инстансов',
+           'Инстанс упал или восстановился', notify_monitor),
+          ('notify_backup',  'bi-archive',        'Бэкапы',
+           'Успешный бэкап или ошибка', notify_backup),
+        ] %}
+        <label style="display:flex;align-items:center;gap:14px;padding:12px 20px;
+                      cursor:pointer;border-bottom:1px solid #f3f6f9;
+                      transition:background .1s"
+               onmouseover="this.style.background='#f7f9fb'"
+               onmouseout="this.style.background=''">
+          <div style="width:34px;height:34px;border-radius:9px;background:#eff6ff;
+                      color:#1a56db;display:flex;align-items:center;justify-content:center;
+                      font-size:.95rem;flex-shrink:0">
+            <i class="bi {{ icon }}"></i>
+          </div>
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:600;font-size:.875rem">{{ title }}</div>
+            <div style="font-size:.75rem;color:#64748b">{{ desc }}</div>
+          </div>
+          <input type="checkbox" name="{{ key }}" {{ 'checked' if checked }}
+                 style="width:40px;height:22px;flex-shrink:0;cursor:pointer;accent-color:#1a56db;margin:0">
+        </label>
+        {% endfor %}
+
+      </div>
+      <div style="padding:14px 20px;border-top:1px solid #f1f5f9;background:#f8fafc">
+        <button type="submit" class="btn btn-primary btn-sm" style="border-radius:8px">
+          <i class="bi bi-floppy me-1"></i>Сохранить настройки
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Таблица всех событий -->
+  <div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;
+              overflow:hidden;margin-top:20px">
+    <div style="padding:14px 20px;border-bottom:1px solid #f1f5f9;font-weight:700;font-size:.9rem">
+      <i class="bi bi-list-check me-2 text-primary"></i>Все события оповещений
+    </div>
+    <div style="padding:4px 0">
+      {% for icon, event, who in [
+        ('🚀','Деплой начался', 'Клиент + оператор'),
+        ('✅','Деплой завершён (данные для входа)', 'Клиент + оператор'),
+        ('❌','Деплой упал', 'Клиент + оператор'),
+        ('⬆️','Обновление завершено', 'Клиент + оператор'),
+        ('❌','Обновление упало', 'Оператор'),
+        ('🔴','Инстанс недоступен', 'Оператор'),
+        ('🟢','Инстанс восстановлен', 'Оператор'),
+        ('⚠️','Лицензия истекает (30/14/7/3/1 дн.)', 'Клиент + оператор'),
+        ('📩','Новое обращение от клиента', 'Оператор'),
+        ('💬','Ответ на обращение', 'Клиент'),
+        ('🆕','Новая регистрация', 'Оператор'),
+        ('💾','Бэкап создан', 'Оператор'),
+        ('❌','Ошибка бэкапа', 'Оператор'),
+      ] %}
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 20px;
+                  border-bottom:1px solid #f7f9fb;font-size:.8rem">
+        <span style="font-size:1rem;flex-shrink:0">{{ icon }}</span>
+        <span style="flex:1;color:#374151">{{ event }}</span>
+        <span style="color:#94a3b8;font-size:.72rem;text-align:right">{{ who }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+{% block title %}Шаблоны писем{% endblock %}
+{% block page_title %}Шаблоны писем{% endblock %}
+{% block content %}
+{% if msg_ok %}
+<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;
+            padding:12px 16px;margin-bottom:20px;color:#166534;font-size:.875rem">
+  {{ msg_ok }}
+</div>
+{% endif %}
+{% if msg_err %}
+<div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:10px;
+            padding:12px 16px;margin-bottom:20px;color:#9f1239;font-size:.875rem">
+  {{ msg_err }}
+</div>
+{% endif %}
+
+<div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap">
+  {% for t in templates_info %}
+  <a href="/admin/email-templates?t={{ t.key }}"
+     style="padding:8px 16px;border-radius:9px;font-size:.85rem;font-weight:600;text-decoration:none;
+            {% if t.key == active_key %}background:#1a56db;color:#fff;
+            {% else %}background:#fff;color:#334155;border:1px solid #e2e8f0;{% endif %}">
+    {{ t.label }}
+  </a>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;overflow:hidden">
+      <div style="padding:14px 20px;border-bottom:1px solid #f1f5f9;font-weight:700;font-size:.9rem">
+        <i class="bi bi-textarea-t me-2"></i>Текстовые блоки
+      </div>
+      <div style="padding:20px">
+        {% if active_key == 'base' %}
+        <div style="margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid #f1f5f9">
+          <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;
+                        letter-spacing:.4px;color:#64748b;margin-bottom:8px">Логотип</label>
+          {% if current_logo_url %}
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:10px">
+            <img src="{{ current_logo_url }}" style="height:40px;max-width:160px;object-fit:contain;
+                 border:1px solid #e2e8f0;border-radius:8px;padding:4px">
+            <form method="POST" style="margin:0" onsubmit="return confirm('Удалить логотип и вернуть букву-плейсхолдер?');">
+              <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="remove_logo">
+              <input type="hidden" name="template_key" value="base">
+              <button type="submit" class="btn btn-sm btn-outline-danger" style="border-radius:8px">Удалить</button>
+            </form>
+          </div>
+          {% else %}
+          <p style="font-size:.78rem;color:#94a3b8;margin-bottom:10px">
+            Логотип не загружен — используется буква-плейсхолдер.
+          </p>
+          {% endif %}
+          <form method="POST" enctype="multipart/form-data" style="display:flex;gap:10px;align-items:center">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="upload_logo">
+            <input type="hidden" name="template_key" value="base">
+            <input type="file" name="logo_file" accept=".png,.jpg,.jpeg,.svg,.webp"
+                   class="form-control form-control-sm" style="border-radius:8px;max-width:260px">
+            <button type="submit" class="btn btn-sm btn-outline-primary" style="border-radius:8px">Загрузить</button>
+          </form>
+          <div style="font-size:.7rem;color:#94a3b8;margin-top:5px">PNG, JPG, SVG или WEBP. Рекомендуемая высота — 40px.</div>
+        </div>
+        {% endif %}
+        <form method="POST" id="emailFieldsForm">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="save">
+          <input type="hidden" name="template_key" value="{{ active_key }}">
+          {% for fld in fields_info %}
+          <div style="margin-bottom:18px;padding-bottom:14px;{% if not loop.last %}border-bottom:1px solid #f1f5f9{% endif %}">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
+              <label style="font-size:.72rem;font-weight:700;text-transform:uppercase;
+                            letter-spacing:.4px;color:#64748b">{{ fld.label }}</label>
+              {% if fld.is_override %}<span style="font-size:.68rem;color:#1a56db">изменено</span>{% endif %}
+            </div>
+
+            {% if fld.type == 'rich' %}
+            <div class="rte-toolbar" style="margin-bottom:4px;display:flex;gap:4px">
+              <button type="button" class="btn btn-sm btn-outline-secondary" style="padding:2px 9px;font-weight:700"
+                      onclick="rteCmd('{{ fld.name }}','bold')">B</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" style="padding:2px 9px;font-style:italic"
+                      onclick="rteCmd('{{ fld.name }}','italic')">i</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" style="padding:2px 9px"
+                      onclick="rteLink('{{ fld.name }}')"><i class="bi bi-link-45deg"></i></button>
+            </div>
+            <div id="rte_{{ fld.name }}" contenteditable="true"
+                 style="min-height:48px;border:1px solid #e2e8f0;border-radius:9px;padding:10px 12px;
+                        font-size:.85rem;outline:none"
+                 oninput="document.getElementById('input_{{ fld.name }}').value = this.innerHTML"
+            >{{ fld.value|safe }}</div>
+            <input type="hidden" name="field_{{ fld.name }}" id="input_{{ fld.name }}" value="{{ fld.value }}">
+
+            {% elif fld.type == 'color' %}
+            <div style="display:flex;gap:8px;align-items:center">
+              <input type="color" name="field_{{ fld.name }}" value="{{ fld.value }}"
+                     style="width:44px;height:36px;border-radius:8px;border:1px solid #e2e8f0;padding:2px">
+              <input type="text" value="{{ fld.value }}" disabled
+                     class="form-control form-control-sm" style="border-radius:8px;max-width:120px;font-family:monospace">
+            </div>
+
+            {% else %}
+            <input type="text" name="field_{{ fld.name }}" value="{{ fld.value }}"
+                   class="form-control form-control-sm" style="border-radius:8px">
+            {% endif %}
+          </div>
+          {% endfor %}
+          <div style="display:flex;gap:10px">
+            <button type="submit" class="btn btn-primary btn-sm px-4" style="border-radius:8px">
+              <i class="bi bi-floppy me-1"></i>Сохранить
+            </button>
+          </div>
+        </form>
+        <form method="POST" style="margin-top:14px" onsubmit="return confirm('Сбросить все поля этого шаблона к значениям по умолчанию?');">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="reset_all">
+          <input type="hidden" name="template_key" value="{{ active_key }}">
+          <button type="submit" class="btn btn-outline-danger btn-sm px-4" style="border-radius:8px">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>Сбросить все поля к значениям по умолчанию
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;overflow:hidden;position:sticky;top:20px">
+      <div style="padding:14px 20px;border-bottom:1px solid #f1f5f9;font-weight:700;font-size:.9rem">
+        <i class="bi bi-eye me-2"></i>Превью (демо-данные, до сохранения)
+      </div>
+      <div style="padding:0">
+        {% if preview_error %}
+        <div style="padding:20px;color:#9f1239;font-size:.85rem">
+          Ошибка рендера: {{ preview_error }}
+        </div>
+        {% else %}
+        <iframe srcdoc="{{ preview_html|e }}"
+                style="width:100%;height:780px;border:none"></iframe>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function rteCmd(name, cmd) {
+  document.getElementById('rte_' + name).focus();
+  document.execCommand(cmd, false, null);
+  document.getElementById('input_' + name).value = document.getElementById('rte_' + name).innerHTML;
+}
+function rteLink(name) {
+  const url = prompt('Ссылка (https://...)');
+  if (!url) return;
+  document.getElementById('rte_' + name).focus();
+  document.execCommand('createLink', false, url);
+  document.getElementById('input_' + name).value = document.getElementById('rte_' + name).innerHTML;
+}
+</script>
+{% endblock %}

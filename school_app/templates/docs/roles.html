@@ -1,0 +1,267 @@
+{% extends 'docs/base_docs.html' %}
+{% block title %}Роли и права{% endblock %}
+
+{% block sidebar %}
+<div class="docs-nav-section mb-4">
+    <small class="text-muted text-uppercase fw-bold px-3">Роли</small>
+    {% for role in roles %}
+    <a href="#{{ role.name|lower }}" class="docs-nav-link">
+        <i class="fas {{ role.icon }} me-2"></i>{{ role.name }}
+    </a>
+    {% endfor %}
+    
+    <small class="text-muted text-uppercase fw-bold px-3 mt-4 d-block">Дополнительно</small>
+    <a href="#permission-matrix" class="docs-nav-link">
+        <i class="fas fa-table me-2"></i>Таблица прав
+    </a>
+    <a href="#custom-roles" class="docs-nav-link">
+        <i class="fas fa-sliders-h me-2"></i>Настройка прав
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<h1><i class="fas fa-users-cog me-2 text-primary"></i>Роли и права доступа</h1>
+<p class="lead text-muted">Подробное описание возможностей каждой роли в системе</p>
+
+<div class="alert alert-info mb-4">
+    <i class="fas fa-info-circle me-2"></i>
+    <strong>Примечание:</strong> Администратор может настраивать права доступа для каждой роли в разделе 
+    <a href="/admin/permissions">Администрирование → Права доступа</a>.
+</div>
+
+<!-- Карточки ролей -->
+<div class="row g-4 mb-5">
+    {% for role in roles %}
+    <div class="col-lg-6">
+        <div class="card h-100 border-0 shadow-sm" id="{{ role.name|lower }}">
+            <div class="card-header bg-{{ role.color }} bg-opacity-10 border-0 py-3">
+                <div class="d-flex align-items-center">
+                    <i class="fas {{ role.icon }} fa-2x text-{{ role.color }} me-3"></i>
+                    <div>
+                        <h4 class="mb-0 text-{{ role.color }}">{{ role.name }}</h4>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-4">{{ role.description }}</p>
+                
+                <h6 class="fw-bold mb-3"><i class="fas fa-check-circle me-2 text-success"></i>Права доступа:</h6>
+                {% for perm in role.permissions %}
+                <div class="mb-3">
+                    <strong class="text-dark">{{ perm.category }}:</strong>
+                    <div class="ms-3">
+                        {% for right in perm.rights %}
+                        <span class="badge bg-light text-dark border me-1 mb-1">{{ right }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+                
+                {% if role.limitations %}
+                <div class="alert alert-warning mt-4 mb-0">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Ограничения:</strong> {{ role.limitations }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Таблица прав доступа -->
+<section id="permission-matrix" class="mb-5">
+    <h2><i class="fas fa-table me-2 text-primary"></i>Таблица прав доступа</h2>
+    <p class="text-muted">Сводная таблица доступа к основным функциям системы</p>
+    
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 25%;">Функция</th>
+                    <th class="text-center"><i class="fas fa-crown text-danger me-1"></i>Админ</th>
+                    <th class="text-center"><i class="fas fa-chart-pie text-info me-1"></i>Методист</th>
+                    <th class="text-center"><i class="fas fa-university text-success me-1"></i>Деканат</th>
+                    <th class="text-center"><i class="fas fa-chalkboard-teacher text-primary me-1"></i>{{ term.teacher }}</th>
+                    <th class="text-center"><i class="fas fa-headset text-warning me-1"></i>Диспетчер</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in permission_matrix %}
+                <tr>
+                    <td><strong>{{ row.feature }}</strong></td>
+                    <td class="text-center">{% if row.admin %}<i class="fas fa-check-circle text-success"></i>{% else %}<i class="fas fa-times-circle text-muted"></i>{% endif %}</td>
+                    <td class="text-center">{% if row.methodist %}<i class="fas fa-check-circle text-success"></i>{% else %}<i class="fas fa-times-circle text-muted"></i>{% endif %}</td>
+                    <td class="text-center">{% if row.dean %}<i class="fas fa-check-circle text-success"></i>{% else %}<i class="fas fa-times-circle text-muted"></i>{% endif %}</td>
+                    <td class="text-center">{% if row.teacher %}<i class="fas fa-check-circle text-success"></i>{% else %}<i class="fas fa-times-circle text-muted"></i>{% endif %}</td>
+                    <td class="text-center">{% if row.dispatcher %}<i class="fas fa-check-circle text-success"></i>{% else %}<i class="fas fa-times-circle text-muted"></i>{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <div class="row g-4 mt-4">
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm bg-success bg-opacity-10">
+                <div class="card-body">
+                    <h6 class="fw-bold"><i class="fas fa-check-circle text-success me-2"></i>Обозначения:</h6>
+                    <ul class="mb-0 small">
+                        <li><i class="fas fa-check-circle text-success"></i> — Полный доступ</li>
+                        <li><i class="fas fa-times-circle text-muted"></i> — Нет доступа</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm bg-info bg-opacity-10">
+                <div class="card-body">
+                    <h6 class="fw-bold"><i class="fas fa-info-circle text-info me-2"></i>Примечание:</h6>
+                    <p class="mb-0 small">Администратор может предоставлять индивидуальные права пользователям через раздел "Права доступа"</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Настройка прав -->
+<section id="custom-roles" class="mb-5">
+    <h2><i class="fas fa-sliders-h me-2 text-primary"></i>Настройка прав доступа</h2>
+    <p class="text-muted">Администратор может гибко настраивать права для каждой роли и отдельных пользователей</p>
+    
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0">
+                    <h5 class="mb-0"><i class="fas fa-user-tag me-2 text-primary"></i>Редактирование роли</h5>
+                </div>
+                <div class="card-body">
+                    <ol>
+                        <li>Перейдите в <strong>Администрирование → Роли</strong></li>
+                        <li>Выберите нужную роль из списка</li>
+                        <li>Нажмите <strong>Редактировать</strong></li>
+                        <li>Отметьте нужные разрешения</li>
+                        <li>Сохраните изменения</li>
+                    </ol>
+                    <div class="alert alert-info mb-0">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Изменения применяются ко всем пользователям с этой ролью
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0">
+                    <h5 class="mb-0"><i class="fas fa-user-lock me-2 text-warning"></i>Индивидуальные права</h5>
+                </div>
+                <div class="card-body">
+                    <ol>
+                        <li>Перейдите в <strong>Администрирование → Пользователи</strong></li>
+                        <li>Найдите нужного пользователя</li>
+                        <li>Нажмите <strong>Права</strong></li>
+                        <li>Добавьте или запретите конкретные разрешения</li>
+                        <li>Сохраните изменения</li>
+                    </ol>
+                    <div class="alert alert-warning mb-0">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Индивидуальные права имеют приоритет над правами роли
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Часто задаваемые вопросы -->
+<section class="mb-5">
+    <h2><i class="fas fa-question-circle me-2 text-primary"></i>Частые вопросы</h2>
+    
+    <div class="faq-item">
+        <div class="faq-question">
+            <span>Как изменить роль пользователя?</span>
+            <i class="fas fa-chevron-down"></i>
+        </div>
+        <div class="faq-answer">
+            <p>Администратор может изменить роль пользователя в разделе <strong>Администрирование → Пользователи</strong>. 
+            Нажмите "Редактировать" на нужном пользователе и выберите новую роль из выпадающего списка.</p>
+        </div>
+    </div>
+    
+    <div class="faq-item">
+        <div class="faq-question">
+            <span>Можно ли создать новую роль?</span>
+            <i class="fas fa-chevron-down"></i>
+        </div>
+        <div class="faq-answer">
+            <p>Да, в разделе <strong>Администрирование → Роли</strong> нажмите "Создать роль", 
+            укажите название и выберите необходимые разрешения.</p>
+        </div>
+    </div>
+    
+    <div class="faq-item">
+        <div class="faq-question">
+            <span>Что делать если пользователь потерял доступ?</span>
+            <i class="fas fa-chevron-down"></i>
+        </div>
+        <div class="faq-answer">
+            <p>Обратитесь к администратору системы. Он может:</p>
+            <ul>
+                <li>Проверить права доступа пользователя</li>
+                <li>Восстановить роль</li>
+                <li>Сбросить пароль</li>
+                <li>Проверить логи системы</li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="faq-item">
+        <div class="faq-question">
+            <span>Как предоставить временный доступ?</span>
+            <i class="fas fa-chevron-down"></i>
+        </div>
+        <div class="faq-answer">
+            <p>Используйте индивидуальные права доступа:</p>
+            <ol>
+                <li>Откройте профиль пользователя</li>
+                <li>Добавьте необходимые разрешения</li>
+                <li>Установите дату истечения (если требуется)</li>
+                <li>Сохраните изменения</li>
+            </ol>
+        </div>
+    </div>
+</section>
+
+<!-- Связанная документация -->
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="fw-bold"><i class="fas fa-rocket me-2 text-primary"></i>Быстрый старт</h6>
+                <p class="text-muted small mb-3">Установка, настройка и первый вход в систему</p>
+                <a href="/docs/getting-started" class="btn btn-sm btn-outline-primary">Открыть →</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="fw-bold"><i class="fas fa-code me-2 text-success"></i>API документация</h6>
+                <p class="text-muted small mb-3">REST API endpoints для интеграции</p>
+                <a href="/docs/api" class="btn btn-sm btn-outline-success">Открыть →</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="fw-bold"><i class="fas fa-question-circle me-2 text-info"></i>FAQ</h6>
+                <p class="text-muted small mb-3">Ответы на популярные вопросы</p>
+                <a href="/docs/faq" class="btn btn-sm btn-outline-info">Открыть →</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

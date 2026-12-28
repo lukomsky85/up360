@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% block title %}{{ student.full_name }} • Деканат{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-4">
+  <a href="{{ url_for('dean.students') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+  <h1 class="h4 fw-bold mb-0 flex-grow-1">{{ student.full_name }}</h1>
+  <a href="{{ url_for('dean.student_report', id=student.id) }}"
+           class="btn btn-sm btn-outline-success" style="border-radius:8px">
+      <i class="bi bi-journal-text me-1"></i>Зачётный лист
+    </a>
+    <a href="{{ url_for('dean.student_edit', id=student.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil me-1"></i>Редактировать</a>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm p-4 text-center h-100" style="border-radius:16px">
+      <div class="mx-auto mb-3 d-flex align-items-center justify-content-center fw-bold"
+           style="width:68px;height:68px;border-radius:18px;background:#eff6ff;color:#2563eb;font-size:1.7rem">
+        {{ student.full_name[0] }}
+      </div>
+      <h5 class="fw-bold mb-2">{{ student.full_name }}</h5>
+      <span class="badge {{ 'bg-success' if student.status == 'active' else 'bg-secondary' }} mb-2">
+        {{ 'Активен' if student.status == 'active' else student.status }}
+      </span>
+      <div class="text-muted small">{{ student.group.name if student.group else '—' }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm p-4 h-100" style="border-radius:16px">
+      <h6 class="fw-bold mb-3">Информация</h6>
+      <table class="table table-sm table-borderless mb-0">
+        <tr><td class="text-muted small fw-semibold" style="width:45%">{{ term.group }}</td><td class="small">{{ student.group.name if student.group else '—' }}</td></tr>
+        <tr><td class="text-muted small fw-semibold">Год поступления</td><td class="small">{{ student.enrollment_year }}</td></tr>
+        <tr><td class="text-muted small fw-semibold">Email</td><td class="small">{{ student.email or '—' }}</td></tr>
+        <tr><td class="text-muted small fw-semibold">Телефон</td><td class="small">{{ student.phone or '—' }}</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm p-4 h-100" style="border-radius:16px">
+      <h6 class="fw-bold mb-3">Успеваемость</h6>
+      <div class="row g-2 text-center">
+        <div class="col-6"><div class="fw-bold text-primary fs-4">{{ total_grades }}</div><div class="text-muted small">Оценок</div></div>
+        <div class="col-6"><div class="fw-bold text-success fs-4">{{ avg_grade|round(1) if avg_grade else '—' }}</div><div class="text-muted small">Средний балл</div></div>
+        <div class="col-3"><div class="fw-bold text-success">{{ excellent }}</div><div class="text-muted" style="font-size:.7rem">Отл.</div></div>
+        <div class="col-3"><div class="fw-bold text-primary">{{ good }}</div><div class="text-muted" style="font-size:.7rem">Хор.</div></div>
+        <div class="col-3"><div class="fw-bold text-warning">{{ satisfactory }}</div><div class="text-muted" style="font-size:.7rem">Уд.</div></div>
+        <div class="col-3"><div class="fw-bold text-danger">{{ unsatisfactory }}</div><div class="text-muted" style="font-size:.7rem">Неуд.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% if movements %}
+<div class="card border-0 shadow-sm mb-4" style="border-radius:16px;overflow:hidden">
+  <div class="card-header bg-white border-0 px-4 pt-4 pb-2"><h6 class="fw-bold mb-0">Движение</h6></div>
+  <table class="table mb-0">
+    <thead style="background:#f8fafc"><tr>
+      <th class="ps-4 py-2 small text-muted fw-semibold">Дата</th><th class="py-2 small text-muted fw-semibold">Событие</th>
+      <th class="py-2 small text-muted fw-semibold">Группа</th><th class="pe-4 py-2 small text-muted fw-semibold">Приказ</th></tr></thead>
+    <tbody>
+    {% for m in movements %}
+      <tr>
+        <td class="ps-4 py-2 small text-nowrap">{{ m.date.strftime('%d.%m.%Y') if m.date else '—' }}{% if m.date_to %} – {{ m.date_to.strftime('%d.%m.%Y') }}{% endif %}</td>
+        <td class="py-2 small fw-semibold">{{ m.kind_label }}{% if m.note %}<div class="text-muted fw-normal">{{ m.note }}</div>{% endif %}</td>
+        <td class="py-2 small text-muted">{% set fg = m.from_group.name if m.from_group else m.from_group_name %}{% set tg = m.to_group.name if m.to_group else m.to_group_name %}{% if fg and tg and fg != tg %}{{ fg }} → {{ tg }}{% else %}{{ tg or fg or '—' }}{% endif %}</td>
+        <td class="pe-4 py-2 small text-muted">{% if m.order_number %}№ {{ m.order_number }}{% if m.order_date %} от {{ m.order_date.strftime('%d.%m.%Y') }}{% endif %}{% else %}—{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% if grades %}
+<div class="card border-0 shadow-sm" style="border-radius:16px;overflow:hidden">
+  <div class="card-header bg-white border-0 px-4 pt-4 pb-2"><h6 class="fw-bold mb-0">Оценки</h6></div>
+  <table class="table table-hover mb-0">
+    <thead style="background:#f8fafc">
+      <tr>
+        <th class="ps-4 py-2 small text-muted fw-semibold">Предмет</th>
+        <th class="py-2 small text-muted fw-semibold">{{ term.teacher }}</th>
+        <th class="py-2 small text-muted fw-semibold">{{ term.semester }}</th>
+        <th class="py-2 small text-muted fw-semibold">Тип</th>
+        <th class="pe-4 py-2 small text-muted fw-semibold">Оценка</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for grade in grades %}
+      <tr>
+        <td class="ps-4 py-2 fw-semibold small">{{ grade.subject.title if grade.subject else '—' }}</td>
+        <td class="py-2 small text-muted">{{ grade.teacher.name if grade.teacher else '—' }}</td>
+        <td class="py-2 small text-muted">{{ grade.academic_year }}, {{ grade.semester }}</td>
+        <td class="py-2 small text-muted">{{ grade.exam_type or '—' }}</td>
+        <td class="pe-4 py-2">
+          {% set gv = (grade.grade or '')|lower %}
+          <span class="badge {{ 'bg-success' if gv in ['5','отл','зачет','зачтено'] else ('bg-primary' if gv in ['4','хор'] else ('bg-warning text-dark' if gv in ['3','уд','удовл'] else ('bg-secondary' if gv in ['не изуч', ''] else 'bg-danger'))) }}">
+            {{ grade.grade or '—' }}
+          </span>
+          {% set att = grade.attempts if grade.attempts is defined else [] %}
+          {% if att|length > 1 %}<div class="text-muted" style="font-size:.72rem">{% for a in att %}{{ a.attempt }}: {{ a.value or '—' }}{% if a.date %} ({{ a.date.strftime('%d.%m.%y') }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

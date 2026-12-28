@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Редактировать' if action == 'edit' else 'Добавить' }} событие{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-md-8 col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white">
+        <h5 class="mb-0">
+          {% if action == 'edit' %}
+          <i class="bi bi-pencil-square"></i> Редактировать событие
+          {% else %}
+          <i class="bi bi-plus-circle"></i> Новое событие
+          {% endif %}
+        </h5>
+      </div>
+      <div class="card-body">
+        <form method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Название *</label>
+            <input type="text" name="title" class="form-control" required
+                   value="{{ holiday.title if holiday else '' }}"
+                   placeholder="День знаний">
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold">Дата начала *</label>
+              <input type="date" name="date_start" class="form-control" required
+                     value="{{ holiday.date_start.isoformat() if holiday else '' }}">
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">Дата окончания</label>
+              <input type="date" name="date_end" class="form-control"
+                     value="{{ holiday.date_end.isoformat() if holiday and holiday.date_end else '' }}">
+              <div class="form-text">Оставьте пустым для однодневного события</div>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Тип события *</label>
+            <select name="event_type" class="form-select" id="evType">
+              <option value="federal"  {{ 'selected' if holiday and holiday.event_type == 'federal' }}>Государственный праздник</option>
+              <option value="vacation" {{ 'selected' if holiday and holiday.event_type == 'vacation' }}>Каникулы</option>
+              <option value="school"   {{ 'selected' if holiday and holiday.event_type == 'school' }}>Мероприятие</option>
+              <option value="other"    {{ 'selected' if holiday and holiday.event_type == 'other' or not holiday }}>Другое</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Описание</label>
+            <textarea name="description" class="form-control" rows="2"
+                      placeholder="Необязательное описание">{{ holiday.description if holiday and holiday.description else '' }}</textarea>
+          </div>
+          <div class="mb-4">
+            <div class="form-check">
+              <input type="checkbox" name="is_day_off" class="form-check-input" id="isDayOff"
+                     {{ 'checked' if holiday and holiday.is_day_off }}>
+              <label class="form-check-label" for="isDayOff">
+                Нерабочий день
+              </label>
+              <div class="form-text">Нерабочие дни не попадают в расписание по датам и в КТП. Для праздников и каникул отмечается сам.</div>
+            </div>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              {% if action == 'edit' %}<i class="bi bi-check-lg"></i> Сохранить{% else %}<i class="bi bi-plus-lg"></i> Добавить{% endif %}
+            </button>
+            <a href="{{ url_for('holidays.index', year=holiday.date_start.year) if holiday else url_for('holidays.index') }}" class="btn btn-outline-secondary">Отмена</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var t = document.getElementById('evType'), c = document.getElementById('isDayOff');
+  if (!t || !c) return;
+  t.addEventListener('change', function () { if (t.value === 'federal' || t.value === 'vacation') c.checked = true; });
+})();
+</script>
+{% endblock %}

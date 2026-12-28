@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Учебные планы • {{ department.name }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-4">
+  <a href="{{ url_for('dept_head.dashboard') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+  <h1 class="h4 fw-bold mb-0">Учебные планы кафедры</h1>
+</div>
+{% if plans %}
+<div class="row g-3">
+  {% for plan in plans %}
+  {% set dept_subjects = plan_subjects|selectattr('plan_id','equalto',plan.id)|list %}
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm h-100" style="border-radius:14px">
+      <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <div>
+            <h6 class="fw-bold mb-1">{{ plan.name }}</h6>
+            <div class="text-muted small">{{ plan.specialty or '—' }}</div>
+          </div>
+          <span class="badge bg-info text-white">{{ plan.year }}</span>
+        </div>
+        <div class="d-flex justify-content-between text-muted small pt-2 border-top">
+          <span><i class="bi bi-book me-1"></i>{{ dept_subjects|length }} дисциплин кафедры</span>
+          <span>{{ plan.total_hours }} ч</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card border-0 shadow-sm text-center py-5 text-muted" style="border-radius:16px">
+  <i class="bi bi-calendar-x fs-1 d-block mb-2 opacity-25"></i><p>Планов нет</p>
+</div>
+{% endif %}
+{% endblock %}

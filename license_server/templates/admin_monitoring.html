@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+{% block title %}Мониторинг{% endblock %}
+{% block page_title %}Мониторинг системы{% endblock %}
+
+{% block content %}
+
+<!-- Системные ресурсы -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.05)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#64748b">CPU</div>
+        <i class="bi bi-cpu" style="color:#1a56db;font-size:1.2rem"></i>
+      </div>
+      <div style="font-size:2.2rem;font-weight:900;color:{% if sys_stats.cpu > 80 %}#dc2626{% elif sys_stats.cpu > 60 %}#d97706{% else %}#16a34a{% endif %};line-height:1">{{ sys_stats.cpu }}%</div>
+      <div style="margin-top:10px;height:6px;background:#f1f5f9;border-radius:3px">
+        <div style="height:6px;border-radius:3px;width:{{ sys_stats.cpu }}%;background:{% if sys_stats.cpu > 80 %}#dc2626{% elif sys_stats.cpu > 60 %}#d97706{% else %}#16a34a{% endif %};transition:width .3s"></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.05)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#64748b">RAM</div>
+        <i class="bi bi-memory" style="color:#7c3aed;font-size:1.2rem"></i>
+      </div>
+      <div style="font-size:2.2rem;font-weight:900;color:{% if sys_stats.ram > 80 %}#dc2626{% elif sys_stats.ram > 60 %}#d97706{% else %}#16a34a{% endif %};line-height:1">{{ sys_stats.ram }}%</div>
+      <div style="font-size:.75rem;color:#64748b;margin-top:4px">{{ sys_stats.ram_used }} ГБ / {{ sys_stats.ram_total }} ГБ</div>
+      <div style="margin-top:8px;height:6px;background:#f1f5f9;border-radius:3px">
+        <div style="height:6px;border-radius:3px;width:{{ sys_stats.ram }}%;background:{% if sys_stats.ram > 80 %}#dc2626{% elif sys_stats.ram > 60 %}#d97706{% else %}#7c3aed{% endif %};transition:width .3s"></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.05)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#64748b">ДИСК</div>
+        <i class="bi bi-hdd" style="color:#d97706;font-size:1.2rem"></i>
+      </div>
+      <div style="font-size:2.2rem;font-weight:900;color:{% if sys_stats.disk > 80 %}#dc2626{% elif sys_stats.disk > 60 %}#d97706{% else %}#16a34a{% endif %};line-height:1">{{ sys_stats.disk }}%</div>
+      <div style="font-size:.75rem;color:#64748b;margin-top:4px">{{ sys_stats.disk_used }} ГБ / {{ sys_stats.disk_total }} ГБ</div>
+      <div style="margin-top:8px;height:6px;background:#f1f5f9;border-radius:3px">
+        <div style="height:6px;border-radius:3px;width:{{ sys_stats.disk }}%;background:{% if sys_stats.disk > 80 %}#dc2626{% elif sys_stats.disk > 60 %}#d97706{% else %}#d97706{% endif %};transition:width .3s"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Статистика LS -->
+<div class="row g-3 mb-4">
+  {% for label, val, icon, color in [
+    ('Активных инстансов', stats.instances_active, 'bi-server', '#16a34a'),
+    ('Всего инстансов',    stats.instances_total,  'bi-database', '#1a56db'),
+    ('Новых обращений',    stats.feedback_new,     'bi-chat-dots', '#d97706'),
+    ('Активных лицензий',  stats.licenses_active,  'bi-key', '#7c3aed'),
+  ] %}
+  <div class="col-6 col-md-3">
+    <div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;padding:18px 20px;box-shadow:0 1px 3px rgba(0,0,0,.05)">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <i class="bi {{ icon }}" style="color:{{ color }};font-size:1.1rem"></i>
+        <div style="font-size:.72rem;color:#64748b;font-weight:600">{{ label }}</div>
+      </div>
+      <div style="font-size:2rem;font-weight:900;color:{{ color }};line-height:1">{{ val }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Инстансы -->
+<div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;box-shadow:0 1px 3px rgba(0,0,0,.05);overflow:hidden">
+  <div style="padding:16px 20px;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center">
+    <div style="font-weight:700;font-size:.9rem"><i class="bi bi-grid me-2"></i>Инстансы</div>
+    <button onclick="location.reload()" style="padding:5px 12px;border:1.5px solid #e2e8f0;background:#f8fafc;color:#475569;border-radius:7px;font-size:.75rem;font-weight:600;cursor:pointer">
+      <i class="bi bi-arrow-clockwise me-1"></i>Обновить
+    </button>
+  </div>
+  <table class="table table-hover mb-0">
+    <thead style="background:#f8fafc">
+      <tr>
+        <th class="ps-4 py-3 small fw-semibold text-muted">Инстанс</th>
+        <th class="py-3 small fw-semibold text-muted">Организация</th>
+        <th class="py-3 small fw-semibold text-muted">Тип</th>
+        <th class="py-3 small fw-semibold text-muted">Статус</th>
+        <th class="py-3 small fw-semibold text-muted">Диск</th>
+        <th class="py-3 small fw-semibold text-muted">Порт</th>
+        <th class="pe-4 py-3 small fw-semibold text-muted">Создан</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for inst in instances %}
+      {% set st_color = '#16a34a' if inst.status == 'active' else ('#dc2626' if inst.status == 'failed' else '#94a3b8') %}
+      <tr>
+        <td class="ps-4 py-3">
+          <div style="font-weight:700;font-size:.85rem;font-family:monospace">{{ inst.subdomain }}</div>
+          <a href="https://{{ inst.subdomain }}.{{ request.host.split(':')[0] }}" target="_blank" style="font-size:.72rem;color:#1a56db">открыть ↗</a>
+        </td>
+        <td class="py-3" style="font-size:.83rem">{{ inst.org_name }}</td>
+        <td class="py-3">
+          <span style="padding:2px 8px;border-radius:5px;font-size:.7rem;font-weight:700;background:#eff6ff;color:#1a56db">{{ inst.plan }}</span>
+          <span style="padding:2px 8px;border-radius:5px;font-size:.7rem;font-weight:700;background:#f8fafc;color:#64748b;margin-left:4px">{{ inst.inst_type }}</span>
+        </td>
+        <td class="py-3">
+          <span style="display:inline-flex;align-items:center;gap:5px;font-size:.78rem;font-weight:600;color:{{ st_color }}">
+            <span style="width:7px;height:7px;border-radius:50%;background:{{ st_color }};{{ 'animation:pulse 2s infinite' if inst.status == 'active' else '' }}"></span>
+            {{ inst.status }}
+          </span>
+        </td>
+        <td class="py-3" style="font-size:.82rem;font-family:monospace">{{ inst.disk }}</td>
+        <td class="py-3" style="font-size:.82rem;font-family:monospace">:{{ inst.port }}</td>
+        <td class="pe-4 py-3" style="font-size:.78rem;color:#94a3b8">{{ inst.created_at.strftime('%d.%m.%Y') if inst.created_at else '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Grafana дашборды -->
+<div style="margin-top:16px">
+  <div style="font-weight:700;font-size:.9rem;margin-bottom:12px"><i class="bi bi-graph-up me-2"></i>Grafana — Node Exporter</div>
+  <div style="border-radius:12px;overflow:hidden;border:1px solid var(--line);margin-bottom:20px">
+    <iframe src="https://grafana.up-360.ru/d/efpvzg1ik6s5cd/license-server?orgId=1&refresh=30s&kiosk=tv"
+            width="100%" height="900" frameborder="0" style="display:block"></iframe>
+  </div>
+  <div style="border-radius:14px;overflow:hidden;border:1px solid #e8ecf0;box-shadow:0 1px 3px rgba(0,0,0,.05)">
+    <iframe src="https://grafana.up-360.ru/d/rYdddlPWk/node-exporter-full?orgId=1&refresh=1m&kiosk=tv"
+            width="100%" height="600" frameborder="0"
+            style="display:block"></iframe>
+  </div>
+</div>
+
+<!-- Ссылка на Grafana -->
+<div style="margin-top:16px;padding:14px 18px;background:#eff6ff;border-radius:12px;border:1px solid #bfdbfe;display:flex;align-items:center;gap:12px">
+  <i class="bi bi-graph-up" style="color:#1a56db;font-size:1.3rem"></i>
+  <div>
+    <div style="font-weight:700;font-size:.85rem;color:#1a56db">Подробная аналитика в Grafana</div>
+    <div style="font-size:.78rem;color:#64748b">Графики CPU, RAM, запросов и времени ответа</div>
+  </div>
+  <a href="https://grafana.up-360.ru/d/efpvzg1ik6s5cd/license-server" target="_blank" style="padding:6px 14px;background:#7c3aed;color:#fff;border-radius:8px;font-size:.78rem;font-weight:600;text-decoration:none;margin-right:8px">
+    <i class="bi bi-graph-up"></i> License Server Overview
+  </a>
+  <a href="https://grafana.up-360.ru" target="_blank" style="margin-left:auto;padding:6px 14px;background:#1a56db;color:#fff;border-radius:8px;font-size:.78rem;font-weight:600;text-decoration:none">
+    Открыть Grafana ↗
+  </a>
+</div>
+
+<style>
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+</style>
+
+<!-- Автообновление каждые 30 сек -->
+<script>
+setTimeout(function(){ location.reload(); }, 30000);
+</script>
+
+{% endblock %}

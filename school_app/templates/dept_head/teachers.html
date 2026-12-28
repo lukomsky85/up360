@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Преподаватели • {{ department.name }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-4">
+  <a href="{{ url_for('dept_head.dashboard') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+  <h1 class="h4 fw-bold mb-0">Преподаватели кафедры</h1>
+</div>
+<div class="card border-0 shadow-sm" style="border-radius:16px;overflow:hidden">
+  <table class="table table-hover mb-0">
+    <thead style="background:#f8fafc">
+      <tr>
+        <th class="ps-4 py-3 small text-muted fw-semibold">{{ term.teacher }}</th>
+        <th class="py-3 small text-muted fw-semibold">Нагрузка</th>
+        <th class="py-3 small text-muted fw-semibold">Ведомостей</th>
+        <th class="pe-4 py-3 small text-muted fw-semibold">Действия</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in teacher_stats %}
+      {% set t = item.teacher %}
+      <tr>
+        <td class="ps-4 py-3">
+          <div class="fw-semibold small">{{ t.name }}</div>
+          <div class="text-muted" style="font-size:.75rem">{{ t.email or '—' }}</div>
+          {% if t.is_department_head %}<span class="badge bg-warning text-dark" style="font-size:.62rem">Зав. кафедрой</span>{% endif %}
+        </td>
+        <td class="py-3">
+          <div class="fw-bold text-primary small">{{ item.total_hours }} ч</div>
+          <div class="text-muted" style="font-size:.72rem">{{ item.workloads_count }} записей</div>
+        </td>
+        <td class="py-3"><span class="badge bg-secondary bg-opacity-10 text-secondary">{{ item.gradesheets_count }}</span></td>
+        <td class="pe-4 py-3">
+          <a href="{{ url_for('dept_head.teacher_detail', id=t.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="text-center py-5 text-muted">
+        <i class="bi bi-people fs-1 d-block mb-2 opacity-25"></i>Преподавателей нет
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% block title %}Тарифы{% endblock %}
+
+{% block content %}
+<div class="text-center mb-5">
+    <h2 class="display-4 fw-bold mb-3">Выберите подходящий тариф</h2>
+    <p class="lead text-muted">
+        {% if trial_days_left > 0 %}
+        У вас ещё <strong>{{ trial_days_left }} дн.</strong> пробного периода. 
+        Активируйте тариф сейчас и сохраните все данные!
+        {% else %}
+        Ваш пробный период истёк. Выберите тариф для продолжения работы.
+        {% endif %}
+    </p>
+</div>
+
+<div class="row g-4 justify-content-center">
+    {% for plan in plans %}
+    <div class="col-lg-4 col-md-6">
+        <div class="card h-100 {% if plan.recommended %}border-primary shadow-lg{% else %}border-0 shadow-sm{% endif %}" 
+             style="border-radius: 16px;">
+            {% if plan.recommended %}
+            <div class="card-header bg-primary text-white text-center py-2">
+                <i class="fas fa-star me-1"></i>Рекомендуем
+            </div>
+            {% endif %}
+            <div class="card-body p-4">
+                <h4 class="card-title text-center mb-3">{{ plan.name }}</h4>
+                <div class="text-center mb-4">
+                    <span class="display-4 fw-bold text-primary">{{ plan.price }}</span>
+                    <span class="text-muted">{{ plan.period }}</span>
+                </div>
+                <ul class="list-unstyled mb-4">
+                    {% for feature in plan.features %}
+                    <li class="mb-2">
+                        <i class="fas fa-check-circle text-success me-2"></i>{{ feature }}
+                    </li>
+                    {% endfor %}
+                    {% for limitation in plan.limitations %}
+                    <li class="mb-2 text-muted">
+                        <i class="fas fa-times-circle text-muted me-2"></i>
+                        <s>{{ limitation }}</s>
+                    </li>
+                    {% endfor %}
+                </ul>
+                <div class="d-grid">
+                    <a href="{{ plan.button_link }}" class="btn {{ plan.button_class }} btn-lg">
+                        {{ plan.button_text }}
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Сравнение тарифов -->
+<div class="mt-5">
+    <h3 class="text-center mb-4">Сравнение возможностей</h3>
+    <div class="table-responsive">
+        <table class="table table-bordered">
+            <thead class="table-light">
+                <tr>
+                    <th>Функция</th>
+                    <th>Базовый</th>
+                    <th>Профессиональный</th>
+                    <th>Корпоративный</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Пользователи</td>
+                    <td>до 50</td>
+                    <td>∞</td>
+                    <td>∞</td>
+                </tr>
+                <tr>
+                    <td>{{ term.students }}</td>
+                    <td>до 100</td>
+                    <td>∞</td>
+                    <td>∞</td>
+                </tr>
+                <tr>
+                    <td>Группы</td>
+                    <td>до 10</td>
+                    <td>∞</td>
+                    <td>∞</td>
+                </tr>
+                <tr>
+                    <td>Приказы</td>
+                    <td><i class="fas fa-times text-muted"></i></td>
+                    <td><i class="fas fa-check text-success"></i></td>
+                    <td><i class="fas fa-check text-success"></i></td>
+                </tr>
+                <tr>
+                    <td>API доступ</td>
+                    <td><i class="fas fa-times text-muted"></i></td>
+                    <td><i class="fas fa-check text-success"></i></td>
+                    <td><i class="fas fa-check text-success"></i></td>
+                </tr>
+                <tr>
+                    <td>Поддержка</td>
+                    <td>Email</td>
+                    <td>24/7</td>
+                    <td>Персональный менеджер</td>
+                </tr>
+                <tr>
+                    <td>Бэкапы</td>
+                    <td>Ручные</td>
+                    <td>Автоматические</td>
+                    <td>Выделенный сервер</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Контакты -->
+<div class="mt-5 p-4 bg-primary bg-opacity-10 rounded-3 text-center">
+    <h4><i class="fas fa-headset me-2"></i>Нужна помощь с выбором?</h4>
+    <p class="mb-3">Наши специалисты помогут подобрать оптимальный тариф для вашего учебного заведения</p>
+    <div class="d-flex gap-3 justify-content-center flex-wrap">
+        <a href="mailto:sales@school.ru" class="btn btn-outline-primary">
+            <i class="fas fa-envelope me-2"></i>sales@school.ru
+        </a>
+        <a href="tel:+7XXX1234567" class="btn btn-outline-primary">
+            <i class="fas fa-phone me-2"></i>+7 (XXX) 123-45-67
+        </a>
+    </div>
+</div>
+{% endblock %}

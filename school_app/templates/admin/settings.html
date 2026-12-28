@@ -1,0 +1,685 @@
+{% extends 'base.html' %}
+{% block title %}Настройки системы • Администратор{% endblock %}
+
+{% block extra_css %}
+<style>
+.settings-nav .nav-link { border-radius:10px; color:#374151; font-size:.85rem; padding:8px 14px; display:flex; align-items:center; gap:8px; transition:background .15s; }
+.settings-nav .nav-link:hover { background:#f1f5f9; color:#2563eb; }
+.settings-nav .nav-link.active { background:#eff6ff; color:#2563eb; font-weight:600; }
+.settings-nav .nav-link i { width:18px; text-align:center; }
+.section-card { background:#fff; border-radius:16px; box-shadow:0 1px 3px rgba(0,0,0,.07),0 4px 16px rgba(0,0,0,.05); border:1px solid #f1f5f9; }
+.toggle-wrap { display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid #f1f5f9; }
+.toggle-wrap:last-child { border-bottom:none; }
+.toggle-label { font-size:.88rem; font-weight:500; color:#374151; }
+.toggle-desc  { font-size:.78rem; color:#94a3b8; margin-top:2px; }
+.form-switch .form-check-input { width:2.5em; height:1.3em; cursor:pointer; }
+.field-label { font-size:.82rem; font-weight:600; color:#374151; margin-bottom:4px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Настройки системы</h1>
+    <p class="text-muted small mb-0">Конфигурация учебной платформы</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Навигация по разделам -->
+  <div class="col-lg-3">
+    <div class="section-card p-3">
+      <nav class="settings-nav d-flex flex-column gap-1">
+        <a href="#general-tab"    class="nav-link active"><i class="bi bi-gear"></i>Система</a>
+        {% if not is_cloud %}<a href="#email-tab" class="nav-link"><i class="bi bi-envelope"></i>Email / SMTP</a>{% endif %}
+        <a href="#academic-tab"   class="nav-link"><i class="bi bi-mortarboard"></i>Учебный процесс</a>
+        <a href="#notifications-tab" class="nav-link"><i class="bi bi-bell"></i>Уведомления</a>
+        <a href="#security-tab"   class="nav-link"><i class="bi bi-shield-lock"></i>Безопасность</a>
+        <a href="#backup-tab"     class="nav-link"><i class="bi bi-database"></i>Резервные копии</a>
+        <a href="#remote-tab"     class="nav-link"><i class="bi bi-cloud"></i>Сервер обращений</a>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Разделы настроек -->
+  <div class="col-lg-9">
+
+    <!-- Система -->
+    <div id="general-tab" class="section-card p-4 mb-4">
+      <h6 class="fw-bold mb-4"><i class="bi bi-gear me-2 text-primary"></i>Система</h6>
+
+      <!-- Логотип организации -->
+      <div class="mb-4 pb-4" style="border-bottom:1px solid #e8ecf0">
+        <div class="field-label mb-2">Логотип организации</div>
+        {% set org_logo_url = settings_dict.get('org_logo_url', '') %}
+        {% if org_logo_url %}
+        <div class="d-flex align-items-center gap-3 mb-2">
+          <img src="{{ org_logo_url }}" style="height:40px;max-width:160px;object-fit:contain;border:1px solid #e8ecf0;border-radius:8px;padding:4px">
+          <form method="POST" action="{{ url_for('admin.settings_logo') }}" onsubmit="return confirm('Удалить логотип и вернуть значок по умолчанию?');" class="m-0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="remove">
+            <button type="submit" class="btn btn-sm btn-outline-danger" style="border-radius:8px">Удалить</button>
+          </form>
+        </div>
+        {% else %}
+        <p class="text-muted small mb-2">Логотип не загружен — используется значок по умолчанию.</p>
+        {% endif %}
+        <form method="POST" action="{{ url_for('admin.settings_logo') }}" enctype="multipart/form-data" class="d-flex gap-2 align-items-center">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="upload">
+          <input type="file" name="logo_file" accept=".png,.jpg,.jpeg,.svg,.webp" class="form-control form-control-sm" style="max-width:260px;border-radius:8px">
+          <button type="submit" class="btn btn-sm btn-outline-primary" style="border-radius:8px">Загрузить</button>
+        </form>
+        <div class="text-muted small mt-1">PNG, JPG, SVG или WEBP. Рекомендуемая высота — 40px.</div>
+      </div>
+
+      <form method="POST" action="{{ url_for('admin.settings_section', section='system') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="field-label">Название системы</div>
+            <input type="text" name="setting_system_name" class="form-control" value="{{ settings_dict.get('system_name','Учебный План') }}" style="border-radius:10px">
+          </div>
+          <div class="col-md-6">
+            <div class="field-label">Тип учебного заведения</div>
+            <div class="form-control d-flex align-items-center gap-2" style="border-radius:10px;background:#f8fafc" aria-readonly="true">
+              <i class="bi bi-lock text-muted"></i>{{ 'ВУЗ — университет, академия' if institution_type == 'vuz' else 'СПО — колледж, техникум' }}
+            </div>
+            <div class="form-text">Тип задаётся при подключении и определяет структуру (отделения или факультеты и кафедры). Чтобы сменить его, напишите в поддержку.</div>
+          </div>
+          <div class="col-md-6">
+            <div class="field-label">Часовой пояс</div>
+            <select name="setting_timezone" class="form-select" style="border-radius:10px">
+              {% set cur_tz = settings_dict.get('timezone','Europe/Moscow') %}
+              {% for tz_val, tz_label in [
+                ('Europe/Moscow',     'UTC+3 — Москва, Санкт-Петербург'),
+                ('Europe/Samara',     'UTC+4 — Самара'),
+                ('Asia/Yekaterinburg','UTC+5 — Екатеринбург'),
+                ('Asia/Omsk',         'UTC+6 — Омск'),
+                ('Asia/Krasnoyarsk',  'UTC+7 — Красноярск'),
+                ('Asia/Irkutsk',      'UTC+8 — Иркутск'),
+                ('Asia/Yakutsk',      'UTC+9 — Якутск'),
+                ('Asia/Vladivostok',  'UTC+10 — Владивосток'),
+                ('Asia/Magadan',      'UTC+11 — Магадан'),
+                ('Asia/Kamchatka',    'UTC+12 — Камчатка'),
+                ('Europe/Kaliningrad','UTC+2 — Калининград'),
+                ('Europe/Minsk',      'UTC+3 — Минск'),
+                ('Asia/Almaty',       'UTC+6 — Алматы'),
+                ('Asia/Tashkent',     'UTC+5 — Ташкент'),
+                ('Asia/Baku',         'UTC+4 — Баку'),
+                ('Europe/Kiev',       'UTC+2 — Киев'),
+                ('UTC',               'UTC+0 — UTC'),
+              ] %}
+              <option value="{{ tz_val }}" {{ 'selected' if cur_tz == tz_val }}>
+                {{ tz_label }}
+              </option>
+              {% endfor %}
+              {# Если текущий пояс не в списке — показываем его отдельно #}
+              {% if cur_tz not in ['Europe/Moscow','Europe/Samara','Asia/Yekaterinburg',
+                'Asia/Omsk','Asia/Krasnoyarsk','Asia/Irkutsk','Asia/Yakutsk',
+                'Asia/Vladivostok','Asia/Magadan','Asia/Kamchatka','Europe/Kaliningrad',
+                'Europe/Minsk','Asia/Almaty','Asia/Tashkent','Asia/Baku','Europe/Kiev','UTC'] %}
+              <option value="{{ cur_tz }}" selected>{{ cur_tz }}</option>
+              {% endif %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <div class="field-label">Таймаут сессии (мин)</div>
+            <input type="number" name="setting_session_timeout" class="form-control" value="{{ settings_dict.get('session_timeout',120) }}" min="5" max="1440" style="border-radius:10px">
+          </div>
+          <div class="col-md-4">
+            <div class="field-label">Хранить логи (дней)</div>
+            <input type="number" name="setting_log_retention_days" class="form-control" value="{{ settings_dict.get('log_retention_days',90) }}" min="1" style="border-radius:10px">
+          </div>
+          <div class="col-md-4">
+            <div class="field-label">Макс. загрузка (МБ)</div>
+            <input type="number" name="setting_max_upload_mb" class="form-control" value="{{ settings_dict.get('max_upload_mb',10) }}" min="1" max="500" style="border-radius:10px">
+          </div>
+          <div class="col-12">
+            <div class="toggle-wrap">
+              <div>
+                <div class="toggle-label">Режим обслуживания</div>
+                <div class="toggle-desc">Блокирует доступ всем, кроме администраторов</div>
+              </div>
+              <div class="form-check form-switch mb-0">
+                <input type="checkbox" name="setting_maintenance_mode" class="form-check-input"
+                       {{ 'checked' if settings_dict.get('maintenance_mode') == True or settings_dict.get('maintenance_mode') == 'true' }}>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="mt-4"><button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Сохранить</button></div>
+      </form>
+    </div>
+
+    <!-- Email -->
+    {% if not is_cloud %}
+    <div id="email-tab" class="section-card p-4 mb-4">
+      <h6 class="fw-bold mb-4"><i class="bi bi-envelope me-2 text-primary"></i>Email / SMTP</h6>
+      <form method="POST" action="{{ url_for('admin.settings_section', section='email') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="toggle-wrap mb-3">
+          <div>
+            <div class="toggle-label">Включить отправку Email</div>
+            <div class="toggle-desc">Позволяет системе отправлять письма</div>
+          </div>
+          <div class="form-check form-switch mb-0">
+            <input type="checkbox" name="setting_smtp_enabled" class="form-check-input"
+                   {{ 'checked' if settings_dict.get('smtp_enabled') == True or settings_dict.get('smtp_enabled') == 'true' }}>
+          </div>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-8">
+            <div class="field-label">SMTP сервер</div>
+            <input type="text" name="setting_smtp_server" class="form-control" value="{{ settings_dict.get('smtp_server','') }}" style="border-radius:10px" placeholder="smtp.yandex.ru">
+          </div>
+          <div class="col-md-4">
+            <div class="field-label">Порт</div>
+            <input type="number" name="setting_smtp_port" class="form-control" value="{{ settings_dict.get('smtp_port',465) }}" min="1" max="65535" style="border-radius:10px">
+          </div>
+          <div class="col-md-6">
+            <div class="field-label">Логин</div>
+            <input type="text" name="setting_smtp_username" class="form-control" value="{{ settings_dict.get('smtp_username','') }}" style="border-radius:10px">
+          </div>
+          <div class="col-md-6">
+            <div class="field-label">Пароль</div>
+            <input type="password" name="setting_smtp_password" class="form-control" placeholder="••••••••" style="border-radius:10px">
+          </div>
+          <div class="col-md-6">
+            <div class="field-label">Имя отправителя</div>
+            <input type="text" name="setting_smtp_sender_name" class="form-control" value="{{ settings_dict.get('smtp_sender_name','Учебный План') }}" style="border-radius:10px">
+          </div>
+          <div class="col-md-6 d-flex align-items-end">
+            <div class="form-check form-switch">
+              <input type="checkbox" name="setting_smtp_use_tls" class="form-check-input"
+                     {{ 'checked' if settings_dict.get('smtp_use_tls') != False and settings_dict.get('smtp_use_tls') != 'false' }}>
+              <label class="form-check-label small fw-semibold">Использовать TLS</label>
+            </div>
+          </div>
+        </div>
+        <div class="small text-muted mt-3">
+          Типовые настройки: Яндекс — smtp.yandex.ru, порт 465; Mail.ru — smtp.mail.ru, порт 465;
+          в логине — адрес почты целиком, в пароле — «пароль приложения» из настроек безопасности почты.
+          Для почты на своём домене параметры даёт хостинг или администратор почты.
+        </div>
+        <div class="d-flex gap-2 mt-4">
+          <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Сохранить</button>
+        </div>
+      </form>
+      <div class="border-top mt-4 pt-4">
+        <div class="field-label">Проверить почту</div>
+        <div class="text-muted small mb-2">Отправит тестовое письмо с сохранёнными настройками. Сначала нажмите «Сохранить».</div>
+        <div class="d-flex flex-wrap gap-2">
+          <input type="email" id="testEmailTo" class="form-control" style="border-radius:10px;max-width:320px"
+                 value="{{ current_user.email or '' }}" placeholder="куда отправить">
+          <button type="button" class="btn btn-outline-primary px-4" id="testEmailBtn" onclick="testEmail()"><i class="bi bi-send me-1"></i>Отправить тестовое письмо</button>
+        </div>
+        <div id="testEmailResult" class="small mt-2" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+
+    {% endif %}
+
+    <!-- Учебный процесс -->
+    <div id="academic-tab" class="section-card p-4 mb-4">
+      <h6 class="fw-bold mb-4"><i class="bi bi-mortarboard me-2 text-primary"></i>Учебный процесс</h6>
+      {% if study_year %}{% include 'admin/_study_year.html' %}{% endif %}
+      {% if term.institution_type == 'school' %}
+      <form method="POST" action="{{ url_for('admin.settings_section', section='academic') }}" class="mt-4 pt-3 border-top">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field-label">Учебные периоды</div>
+        <select name="setting_school_period_system" class="form-select" style="border-radius:10px;max-width:320px">
+          <option value="quarter" {{ 'selected' if settings_dict.get('school_period_system','quarter') == 'quarter' }}>Четверти (1-4)</option>
+          <option value="half_year" {{ 'selected' if settings_dict.get('school_period_system','quarter') == 'half_year' }}>Полугодия (1-2)</option>
+        </select>
+        <div class="mt-3"><button type="submit" class="btn btn-outline-primary btn-sm px-3">Сохранить</button></div>
+      </form>
+      {% endif %}
+    </div>
+
+    <!-- Уведомления -->
+    <div id="notifications-tab" class="section-card p-4 mb-4">
+      <h6 class="fw-bold mb-4"><i class="bi bi-bell me-2 text-primary"></i>Уведомления</h6>
+      <form method="POST" action="{{ url_for('admin.settings_section', section='notifications') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% set notif_settings = [
+          ('notify_new_user',           'Новый пользователь',        'Уведомлять при регистрации'),
+          ('notify_gradesheet_signed',  'Ведомость подписана',       'Уведомлять при подписании ведомости'),
+          ('notify_schedule_changed',   'Изменение расписания',      'Уведомлять об изменениях в расписании'),
+          ('notify_critical_errors',    'Критические ошибки',        'Уведомлять о системных ошибках'),
+          ('enable_inapp_notifications','In-app уведомления',        'Показывать уведомления в интерфейсе'),
+          ('notification_sound',        'Звук уведомлений',          'Воспроизводить звук при новых уведомлениях'),
+        ] %}
+        {% for key, label, desc in notif_settings %}
+        <div class="toggle-wrap">
+          <div>
+            <div class="toggle-label">{{ label }}</div>
+            <div class="toggle-desc">{{ desc }}</div>
+          </div>
+          <div class="form-check form-switch mb-0">
+            <input type="checkbox" name="setting_{{ key }}" class="form-check-input"
+                   {{ 'checked' if settings_dict.get(key) == True or settings_dict.get(key) == 'true' }}>
+          </div>
+        </div>
+        {% endfor %}
+        <div class="mt-4"><button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Сохранить</button></div>
+      </form>
+    </div>
+
+    <!-- Безопасность -->
+    <div id="security-tab" class="section-card p-4 mb-4">
+      <h6 class="fw-bold mb-4"><i class="bi bi-shield-lock me-2 text-primary"></i>Безопасность</h6>
+      <form method="POST" action="{{ url_for('admin.settings_section', section='security') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="field-label">Макс. попыток входа</div>
+            <input type="number" name="setting_max_login_attempts" class="form-control" value="{{ settings_dict.get('max_login_attempts',5) }}" min="1" max="50" style="border-radius:10px">
+          </div>
+          <div class="col-md-6">
+            <div class="field-label">Срок пароля (дней, 0=бессрочно)</div>
+            <input type="number" name="setting_password_expiry_days" class="form-control" value="{{ settings_dict.get('password_expiry_days',0) }}" min="0" style="border-radius:10px">
+          </div>
+          <div class="col-12">
+            <div class="toggle-wrap">
+              <div>
+                <div class="toggle-label">Аудит действий</div>
+                <div class="toggle-desc">Вести подробный журнал всех операций</div>
+              </div>
+              <div class="form-check form-switch mb-0">
+                <input type="checkbox" name="setting_audit_log_enabled" class="form-check-input"
+                       {{ 'checked' if settings_dict.get('audit_log_enabled') == True or settings_dict.get('audit_log_enabled') == 'true' }}>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="mt-4"><button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Сохранить</button></div>
+      </form>
+    </div>
+
+    <!-- Резервные копии -->
+    <div id="backup-tab" class="section-card p-4 mb-4">
+      <h6 class="fw-bold mb-4"><i class="bi bi-database me-2 text-primary"></i>Резервные копии</h6>
+      <form method="POST" action="{{ url_for('admin.settings_section', section='backup') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="toggle-wrap mb-3">
+          <div>
+            <div class="toggle-label">Автоматическое резервирование</div>
+          </div>
+          <div class="form-check form-switch mb-0">
+            <input type="checkbox" name="setting_auto_backup_enabled" class="form-check-input"
+                   {{ 'checked' if settings_dict.get('auto_backup_enabled') == True or settings_dict.get('auto_backup_enabled') == 'true' }}>
+          </div>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <div class="field-label">Частота</div>
+            <select name="setting_backup_frequency" class="form-select" style="border-radius:10px">
+              <option value="daily"   {{ 'selected' if settings_dict.get('backup_frequency') == 'daily'   }}>Ежедневно</option>
+              <option value="weekly"  {{ 'selected' if settings_dict.get('backup_frequency') == 'weekly'  }}>Еженедельно</option>
+              <option value="monthly" {{ 'selected' if settings_dict.get('backup_frequency') == 'monthly' }}>Ежемесячно</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <div class="field-label">Время (ЧЧ:ММ)</div>
+            <input type="time" name="setting_backup_time" class="form-control" value="{{ settings_dict.get('backup_time','02:00') }}" style="border-radius:10px">
+          </div>
+          <div class="col-md-4">
+            <div class="field-label">Хранить копий (дней)</div>
+            <input type="number" name="setting_backup_retention" class="form-control" value="{{ settings_dict.get('backup_retention',30) }}" min="1" style="border-radius:10px">
+          </div>
+        </div>
+        <div class="mt-4"><button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Сохранить</button></div>
+      </form>
+    </div>
+
+    <!-- Удалённый сервер -->
+    <div id="remote-tab" class="section-card p-4 mb-4">
+      <h6 class="fw-bold mb-4"><i class="bi bi-cloud me-2 text-primary"></i>Сервер обращений и лицензия</h6>
+
+      <!-- Статус лицензии -->
+      <div id="ls-status-box" style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;padding:16px 18px;margin-bottom:20px">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+          <div id="ls-status-inner">
+            <div class="fw-semibold small mb-1"><i class="bi bi-key me-1 text-primary"></i>Статус лицензии</div>
+            <div id="ls-status-text" class="text-muted small">Нажмите «Проверить» для обновления</div>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="button" id="ls-check-btn" class="btn btn-outline-primary btn-sm px-3"
+                    onclick="lsCheck()">
+              <i class="bi bi-arrow-repeat me-1"></i>Проверить
+            </button>
+            <button type="button" id="ls-activate-btn" class="btn btn-outline-success btn-sm px-3"
+                    onclick="lsActivate()">
+              <i class="bi bi-check-circle me-1"></i>Активировать
+            </button>
+            <button type="button" id="ls-deactivate-btn" class="btn btn-outline-danger btn-sm px-3"
+                    onclick="lsDeactivate()" style="display:none">
+              <i class="bi bi-x-circle me-1"></i>Деактивировать
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <form method="POST" action="{{ url_for('admin.settings_section', section='remote_feedback') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="toggle-wrap mb-3">
+          <div>
+            <div class="toggle-label">Включить синхронизацию</div>
+            <div class="toggle-desc">Отправлять обращения пользователей на сервер лицензий</div>
+          </div>
+          <div class="form-check form-switch mb-0">
+            <input type="checkbox" name="setting_remote_feedback_enabled" class="form-check-input"
+                   {{ 'checked' if settings_dict.get('remote_feedback_enabled') == True or settings_dict.get('remote_feedback_enabled') == 'true' }}>
+          </div>
+        </div>
+        <div class="row g-3">
+          <div class="col-12">
+            <div class="field-label">URL сервера <span class="text-muted" style="font-weight:400;font-size:.78rem">(с /api/v1 или без — оба варианта работают)</span></div>
+            {% set _lsu = settings_dict.get('remote_feedback_api_url','') or '' %}
+            {% if ls_internal %}
+            <div class="form-control d-flex align-items-center gap-2" style="border-radius:10px;background:#f8fafc" aria-readonly="true">
+              <i class="bi bi-cloud-check text-muted"></i>{{ ls_public }}
+            </div>
+            <div class="form-text">Облачная версия: приложение подключается к серверу лицензий напрямую внутри сервера, адрес менять не нужно.</div>
+            {% else %}
+            <input type="text" name="setting_remote_feedback_api_url" id="ls-url-input"
+                   class="form-control" value="{{ _lsu }}"
+                   style="border-radius:10px" placeholder="https://up-360.ru/api/v1">
+            {% endif %}
+          </div>
+          <div class="col-12">
+            <div class="field-label">Лицензионный ключ (API key)</div>
+            <div class="input-group">
+              <input type="text" name="setting_remote_feedback_api_key" id="ls-key-input"
+                     class="form-control" style="border-radius:10px 0 0 10px;font-family:monospace;font-size:.82rem"
+                     {% set _lk = settings_dict.get('remote_feedback_api_key','') or '' %}
+                     placeholder="{{ ('ключ задан: ••••' ~ _lk[-4:] ~ ' — оставьте пустым, чтобы не менять') if _lk else 'DEMO-xxxxxxxxxxxx' }}"
+                     autocomplete="off" spellcheck="false"
+                     value="">
+              <button type="button" class="btn btn-outline-secondary" style="border-radius:0 10px 10px 0"
+                      onclick="lsToggleKey(this)">
+                <i class="bi bi-eye-slash"></i>
+              </button>
+            </div>
+            <div class="form-text text-muted">
+              Ключ берётся из панели Сервер лицензий (страница «Лицензии»). Сохранённый ключ не показывается.
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="field-label">Таймаут (сек)</div>
+            <input type="number" name="setting_remote_feedback_timeout" class="form-control"
+                   value="{{ settings_dict.get('remote_feedback_timeout',30) }}"
+                   min="5" max="300" style="border-radius:10px">
+          </div>
+          <div class="col-md-4">
+            <div class="field-label">Режим отправки</div>
+            <select name="setting_remote_feedback_mode" class="form-select" style="border-radius:10px">
+              <option value="sync"  {{ 'selected' if settings_dict.get('remote_feedback_mode') == 'sync'  }}>Немедленно (sync)</option>
+              <option value="queue" {{ 'selected' if settings_dict.get('remote_feedback_mode') == 'queue' }}>Очередь (queue)</option>
+            </select>
+          </div>
+          <div class="col-md-4 d-flex align-items-end pb-1">
+            <div class="form-check form-switch">
+              <input type="checkbox" name="setting_remote_feedback_send_timezone"
+                     class="form-check-input"
+                     {{ 'checked' if settings_dict.get('remote_feedback_send_timezone') != False and settings_dict.get('remote_feedback_send_timezone') != 'false' }}>
+              <label class="form-check-label small fw-semibold">Передавать часовой пояс</label>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex gap-2 mt-4">
+          <button type="submit" class="btn btn-primary px-4">
+            <i class="bi bi-check-lg me-1"></i>Сохранить
+          </button>
+        </div>
+      </form>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+
+{% block extra_js %}
+{{ super() if super is defined else '' }}
+<script>
+function testEmail() {
+  var to = (document.getElementById('testEmailTo').value || '').trim();
+  var out = document.getElementById('testEmailResult'), btn = document.getElementById('testEmailBtn');
+  if (!to) { out.className = 'small mt-2 text-danger'; out.textContent = 'Укажите адрес, на который отправить письмо'; return; }
+  btn.disabled = true; out.className = 'small mt-2 text-muted'; out.textContent = 'Отправляю… (до 20 секунд)';
+  fetch('{{ url_for('admin.test_email') }}', {method: 'POST', credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': _lsCsrf()}, body: JSON.stringify({email: to})})
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      out.className = 'small mt-2 ' + (d.status === 'ok' ? 'text-success' : 'text-danger');
+      out.textContent = (d.status === 'ok' ? '✓ ' : 'Не отправлено. ') + d.message;
+    })
+    .catch(function () { out.className = 'small mt-2 text-danger'; out.textContent = 'Не удалось связаться с сервером. Обновите страницу.'; })
+    .then(function () { btn.disabled = false; });
+}
+function _lsCsrf() {
+  return document.querySelector('meta[name="csrf-token"]')?.content
+      || document.querySelector('input[name="csrf_token"]')?.value || '';
+}
+
+function _lsSetStatus(msg, type) {
+  var box  = document.getElementById('ls-status-box');
+  var text = document.getElementById('ls-status-text');
+  text.innerHTML = msg;
+  var colors = {
+    success: {bg:'#f0fdf4', border:'#bbf7d0'},
+    danger:  {bg:'#fff1f2', border:'#fecdd3'},
+    warning: {bg:'#fffbeb', border:'#fde68a'},
+    info:    {bg:'#eff6ff', border:'#bfdbfe'},
+  };
+  var c = colors[type] || colors.info;
+  box.style.background   = c.bg;
+  box.style.borderColor  = c.border;
+  // Управляем кнопками активации
+  var actBtn = document.getElementById('ls-activate-btn');
+  var deaBtn = document.getElementById('ls-deactivate-btn');
+  if (type === 'success') {
+    if (actBtn) actBtn.style.display = 'none';
+    if (deaBtn) deaBtn.style.display = '';
+  } else if (type === 'danger' || type === 'warning') {
+    if (actBtn) actBtn.style.display = '';
+    if (deaBtn) deaBtn.style.display = 'none';
+  }
+}
+
+function _lsBtnBusy(id, busy, label) {
+  var btn = document.getElementById(id);
+  if (!btn) return;
+  btn.disabled = busy;
+  if (busy) {
+    btn._orig = btn.innerHTML;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Подождите…';
+  } else {
+    btn.innerHTML = label || btn._orig || btn.innerHTML;
+  }
+}
+
+function lsCheck() {
+  _lsBtnBusy('ls-check-btn', true);
+  _lsSetStatus('<span class="text-muted">Проверяем соединение…</span>', 'info');
+
+  fetch('/feedback/license/check', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json', 'X-CSRFToken': _lsCsrf()}
+  })
+  .then(function(r){ return r.json(); })
+  .then(function(data) {
+    if (data.ok) {
+      var lic = data.license || {};
+      var parts = ['<span class="text-success fw-bold"><i class="bi bi-check-circle me-1"></i>Лицензия активна</span>'];
+      if (lic.customer)   parts.push('<strong>' + lic.customer + '</strong>');
+      if (lic.plan)       parts.push('тариф <span class="badge bg-primary" style="font-size:.7rem">' + lic.plan + '</span>');
+      if (lic.expires_at) parts.push('до ' + lic.expires_at.split('T')[0]);
+      else                parts.push('<span class="text-success">бессрочная</span>');
+      if (lic.max_users)  parts.push('до ' + lic.max_users + ' польз.');
+      _lsSetStatus(parts.join(' &nbsp;·&nbsp; '), 'success');
+    } else {
+      _lsSetStatus(
+        '<span class="text-danger fw-bold"><i class="bi bi-x-circle me-1"></i>' +
+        (data.message || 'Ошибка проверки') + '</span>', 'danger'
+      );
+    }
+  })
+  .catch(function(e){
+    _lsSetStatus('<span class="text-warning"><i class="bi bi-exclamation-triangle me-1"></i>Ошибка сети: ' + e.message + '</span>', 'warning');
+  })
+  .finally(function(){
+    _lsBtnBusy('ls-check-btn', false, '<i class="bi bi-arrow-repeat me-1"></i>Проверить');
+  });
+}
+
+function lsActivate() {
+  if (!confirm('Активировать лицензию на этом сервере?\n\nУбедитесь что URL и ключ сохранены.')) return;
+  _lsBtnBusy('ls-activate-btn', true);
+
+  fetch('/feedback/license/activate', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json', 'X-CSRFToken': _lsCsrf()}
+  })
+  .then(function(r){ return r.json(); })
+  .then(function(data) {
+    if (data.ok) {
+      _lsSetStatus(
+        '<span class="text-success fw-bold"><i class="bi bi-check-circle me-1"></i>' +
+        (data.message || 'Активировано') + '</span>', 'success'
+      );
+    } else if (data.ok === null) {
+      _lsSetStatus(
+        '<span class="text-warning"><i class="bi bi-exclamation-triangle me-1"></i>' +
+        (data.message || 'Сервер недоступен') + '</span>', 'warning'
+      );
+    } else {
+      _lsSetStatus(
+        '<span class="text-danger fw-bold"><i class="bi bi-x-circle me-1"></i>' +
+        (data.message || 'Ошибка активации') + '</span>', 'danger'
+      );
+    }
+  })
+  .catch(function(e){
+    _lsSetStatus('<span class="text-warning">Ошибка сети: ' + e.message + '</span>', 'warning');
+  })
+  .finally(function(){
+    _lsBtnBusy('ls-activate-btn', false, '<i class="bi bi-check-circle me-1"></i>Активировать');
+  });
+}
+
+function lsToggleKey(btn) {
+  var inp = document.getElementById('ls-key-input');
+  var ico = btn.querySelector('i');
+  if (inp.style.webkitTextSecurity === 'disc' || inp._masked) {
+    inp.style.webkitTextSecurity = '';
+    inp.style.letterSpacing = '';
+    inp._masked = false;
+    ico.className = 'bi bi-eye-slash';
+  } else {
+    inp.style.webkitTextSecurity = 'disc';
+    inp._masked = true;
+    ico.className = 'bi bi-eye';
+  }
+}
+
+// Маскируем ключ по умолчанию если он заполнен
+document.addEventListener('DOMContentLoaded', function() {
+  var ki = document.getElementById('ls-key-input');
+  if (ki && ki.value.length > 0) {
+    ki.style.webkitTextSecurity = 'disc';
+    ki._masked = true;
+    var eyeBtn = ki.nextElementSibling;
+    if (eyeBtn) eyeBtn.querySelector('i').className = 'bi bi-eye';
+  }
+});
+
+function lsDeactivate() {
+  if (!confirm('Деактивировать лицензию на этом сервере?\n\nПосле деактивации другой сервер сможет активировать её.')) return;
+  var btn = document.getElementById('ls-deactivate-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Деактивируем…';
+
+  fetch('/feedback/license/deactivate', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': _lsCsrf()
+    }
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    var box  = document.getElementById('ls-status-box');
+    var text = document.getElementById('ls-status-text');
+    var actBtn = document.getElementById('ls-activate-btn');
+    var deaBtn = document.getElementById('ls-deactivate-btn');
+    if (data.ok) {
+      text.innerHTML = '<span class="text-warning fw-bold"><i class="bi bi-slash-circle me-1"></i>Деактивировано — лицензия освобождена</span>';
+      box.style.background  = '#fffbeb';
+      box.style.borderColor = '#fde68a';
+      if (actBtn) actBtn.style.display = '';
+      if (deaBtn) deaBtn.style.display = 'none';
+    } else {
+      text.innerHTML = '<span class="text-danger fw-bold"><i class="bi bi-x-circle me-1"></i>' + (data.message || 'Ошибка') + '</span>';
+    }
+  })
+  .catch(function(e) {
+    text.innerHTML = '<span class="text-warning">Ошибка сети: ' + e.message + '</span>';
+  })
+  .finally(function() {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-x-circle me-1"></i>Деактивировать';
+  });
+}
+
+// При загрузке — читаем кешированный статус из БД
+function lsLoadCached() {
+  fetch('/feedback/license/status')
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (!data.status || data.status === 'not_configured' || data.status === 'error') return;
+      var box  = document.getElementById('ls-status-box');
+      var text = document.getElementById('ls-status-text');
+      if (!box || !text) return;
+      if (data.status === 'valid') {
+        var parts = ['<span class="text-success fw-bold"><i class="bi bi-check-circle me-1"></i>Лицензия активна</span>'];
+        if (data.customer) parts.push('<strong>' + data.customer + '</strong>');
+        if (data.plan)     parts.push('тариф <span class="badge bg-primary" style="font-size:.7rem">' + data.plan + '</span>');
+        if (data.expires_at && data.expires_at !== 'None' && data.expires_at !== '') {
+          parts.push('до ' + String(data.expires_at).split('T')[0]);
+        } else {
+          parts.push('<span class="text-success">бессрочная</span>');
+        }
+        if (data.max_users) parts.push('до ' + data.max_users + ' польз.');
+        text.innerHTML = parts.join(' &nbsp;·&nbsp; ');
+        box.style.background  = '#f0fdf4';
+        box.style.borderColor = '#bbf7d0';
+        // Скрываем «Активировать», показываем «Деактивировать»
+        var actBtn  = document.getElementById('ls-activate-btn');
+        var deaBtn  = document.getElementById('ls-deactivate-btn');
+        if (actBtn) actBtn.style.display  = 'none';
+        if (deaBtn) deaBtn.style.display  = '';
+      } else if (data.status === 'invalid') {
+        text.innerHTML = '<span class="text-danger fw-bold"><i class="bi bi-x-circle me-1"></i>Лицензия недействительна</span>';
+        box.style.background  = '#fff1f2';
+        box.style.borderColor = '#fecdd3';
+      }
+    })
+    .catch(function(){});
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  // Сразу показываем сохранённый статус
+  lsLoadCached();
+  // Если открыта вкладка — можно сделать полную проверку
+  if (window.location.hash === '#remote-tab') {
+    setTimeout(lsCheck, 400);
+  }
+  document.querySelector('a[href="#remote-tab"]')?.addEventListener('click', function() {
+    setTimeout(lsLoadCached, 200);
+  });
+});
+</script>
+{% endblock %}

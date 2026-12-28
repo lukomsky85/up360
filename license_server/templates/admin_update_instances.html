@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+{% block title %}Обновление инстансов{% endblock %}
+{% block page_title %}Обновление инстансов{% endblock %}
+{% block content %}
+{% set latest = upd_norm(latest_release.get('version')) %}
+{% set rows = upd_rows(instances, latest) %}
+{% set cloud = rows|selectattr('cloud')|list %}
+{% set own = rows|rejectattr('cloud')|list %}
+{% set c_behind = cloud|selectattr('state', 'in', ['behind', 'error'])|list %}
+{% set c_ok = cloud|selectattr('state', 'equalto', 'ok')|list %}
+{% set o_ok = own|selectattr('state', 'equalto', 'ok')|list %}
+{% set tzn, tzo = upd_server_tz() %}
+<style>
+.up *,.up *::before,.up *::after{box-sizing:border-box}
+.up{--ink:#0f172a;--mut:#64748b;--ln:#e2e8f0;--acc:#1a56db;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start;max-width:1320px}
+.up-head{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+.up-rel{font-size:.9rem;color:var(--mut)}.up-rel b{color:var(--ink);font-size:1.25rem;margin-right:6px}
+.up-sum{display:flex;gap:18px;flex-wrap:wrap;font-size:.86rem;color:var(--mut);margin-top:6px}
+.up-sum strong{color:var(--ink)}.up-sum .w strong{color:var(--warn)}
+.up-act{display:flex;gap:8px;align-items:center}
+.up-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:9px;border:1px solid var(--ln);background:#fff;color:var(--ink);font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
+.up-btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.up-btn:disabled{opacity:.5;cursor:not-allowed}
+.up-btn.sm{padding:5px 10px;font-size:.82rem}
+.up-more{position:relative}.up-more summary{list-style:none;font-size:1.1rem;line-height:1;letter-spacing:1px}.up-more summary::-webkit-details-marker{display:none}
+.up-menu{position:absolute;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--ln);border-radius:10px;box-shadow:0 8px 24px rgba(15,23,42,.12);padding:6px;z-index:5;min-width:230px}
+.up-menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:7px;font:inherit;font-size:.86rem;cursor:pointer}
+.up-menu button:hover{background:#f1f5f9}.up-menu small{display:block;color:var(--mut);font-size:.76rem}
+.up-card{background:#fff;border:1px solid var(--ln);border-radius:14px;margin-bottom:16px}
+.up-card>h2{font-size:.95rem;font-weight:700;margin:0;padding:14px 18px;border-bottom:1px solid var(--ln);display:flex;justify-content:space-between;gap:10px}
+.up-card>h2 span{font-weight:400;color:var(--mut);font-size:.85rem}
+.up-row{display:grid;grid-template-columns:14px minmax(0,1fr) 190px 200px;gap:14px;align-items:center;padding:11px 18px;border-top:1px solid #f1f5f9}
+.up-row:first-of-type{border-top:0}
+.dot{width:9px;height:9px;border-radius:50%;background:#cbd5e1}.dot.on{background:#22c55e}.dot.off{background:var(--bad)}
+.up-name{min-width:0}.up-name a{font-weight:700;color:var(--ink);text-decoration:none}.up-name a:hover{text-decoration:underline}
+.up-org{display:block;color:var(--mut);font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.up-ver{font-size:.86rem}.up-ver b{font-variant-numeric:tabular-nums}
+.st{display:inline-block;font-size:.74rem;font-weight:600;border-radius:6px;padding:2px 8px;margin-left:6px;white-space:nowrap}
+.st.ok{background:#dcfce7;color:var(--ok)}.st.behind{background:#fef3c7;color:var(--warn)}.st.error{background:#fee2e2;color:var(--bad)}
+.st.running{background:#dbeafe;color:#1d4ed8}.st.unknown{background:#f1f5f9;color:var(--mut)}
+.up-side-note{font-size:.78rem;color:var(--mut);display:block;margin-top:2px}
+.up-ctl{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.up-log{grid-column:2 / -1;margin:2px 0 0}
+.up-log pre{background:#0f172a;color:#e2e8f0;border-radius:9px;padding:10px 12px;font-size:.76rem;max-height:240px;overflow:auto;margin:6px 0 0;white-space:pre-wrap}
+.up-empty{padding:16px 18px;color:var(--mut);font-size:.88rem}
+.up-aside .up-card{padding:16px 18px}
+.up-aside h3{font-size:.92rem;font-weight:700;margin:0 0 10px}
+.up-aside label{display:flex;gap:8px;align-items:center;font-size:.88rem;margin:6px 0}
+.up-aside input[type=time]{padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;width:100%}
+.up-aside .hint{font-size:.78rem;color:var(--mut);margin:4px 0 0}
+.up-aside .lbl{font-size:.76rem;font-weight:600;color:#334155;margin:12px 0 4px;display:block}
+.up-notes{font-size:.82rem;color:#334155;white-space:pre-line;max-height:260px;overflow:auto;background:#f8fafc;border-radius:9px;padding:10px 12px;margin-top:8px}
+.up-toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:#fff;padding:10px 14px;border-radius:10px;font-size:.88rem;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:50}
+.up-toast.on{opacity:1;transform:none}
+@media (max-width:1100px){.up{grid-template-columns:1fr}}
+@media (max-width:720px){.up-row{grid-template-columns:14px minmax(0,1fr);}.up-ver,.up-ctl{grid-column:2}.up-ctl{justify-content:flex-start}}
+@media (prefers-reduced-motion:reduce){.up-toast{transition:none}}
+</style>
+<div class="up">
+  <div>
+    <div class="up-head">
+      <div>
+        <div class="up-rel">Последний выпуск <b>{{ 'v' ~ latest if latest else '—' }}</b>{{ latest_release.get('release_date') or '' }}</div>
+        <div class="up-sum">
+          <span>Облако: <strong>{{ c_ok|length }} из {{ cloud|length }}</strong> на последней версии</span>
+          {% if c_behind %}<span class="w"><strong>{{ c_behind|length }}</strong> {{ 'ждёт' if c_behind|length == 1 else 'ждут' }} обновления</span>{% endif %}
+          {% if own %}<span>Self-hosted: <strong>{{ o_ok|length }} из {{ own|length }}</strong> на последней версии</span>{% endif %}
+        </div>
+      </div>
+      <div class="up-act">
+        <button class="up-btn pri" type="button" data-run="all" {{ 'disabled' if not c_behind }}
+                title="{{ 'Все облачные инстансы уже на последней версии' if not c_behind else '' }}">
+          <i class="bi bi-cloud-arrow-up"></i>{{ 'Обновить облако (' ~ c_behind|length ~ ')' if c_behind else 'Облако актуально' }}</button>
+        <details class="up-more"><summary class="up-btn" aria-label="Ещё действия">⋯</summary>
+          <div class="up-menu">
+            <button type="button" data-run="all" data-force="1">Переустановить все облачные<small>Заново развернуть текущую версию — если что-то сломалось</small></button>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <section class="up-card" aria-labelledby="upC">
+      <h2 id="upC">Облачные инстансы <span>обновляются с этого сервера</span></h2>
+      {% for r in cloud %}{% set g = r.reg %}
+      <div class="up-row" data-sub="{{ g.subdomain }}">
+        <span class="dot {{ 'on' if r.active else ('off' if r.active == false else '') }}" title="{{ 'служба работает' if r.active else ('служба остановлена' if r.active == false else 'состояние службы неизвестно') }}"></span>
+        <div class="up-name"><a href="{{ url_for('admin.admin_registration_detail', rid=g.id) }}">{{ g.subdomain }}</a>
+          <span class="up-org" title="{{ g.org_name }}">{{ g.org_name }}</span></div>
+        <div class="up-ver"><b>{{ r.ver or '—' }}</b><span class="st {{ r.state }}" data-st>{{ {'ok': 'актуальна', 'behind': 'есть ' ~ latest, 'error': 'ошибка обновления', 'running': 'обновляется…', 'unknown': 'версия неизвестна'}[r.state] }}</span></div>
+        <div class="up-ctl">
+          {% if r.state in ('behind', 'error', 'unknown') %}<button class="up-btn sm pri" type="button" data-run="{{ g.subdomain }}">Обновить</button>{% endif %}
+          <details class="up-more"><summary class="up-btn sm" aria-label="Ещё для {{ g.subdomain }}">⋯</summary>
+            <div class="up-menu"><button type="button" data-run="{{ g.subdomain }}" data-force="1">Переустановить {{ r.ver or '' }}<small>Развернуть версию заново</small></button></div>
+          </details>
+        </div>
+        <details class="up-log" {{ 'open' if r.state in ('running', 'error') }} {{ 'hidden' if not r.log }}><summary class="up-side-note">Журнал последнего обновления</summary><pre data-log>{{ r.log|join('\n') }}</pre></details>
+      </div>
+      {% else %}<div class="up-empty">Облачных инстансов нет.</div>{% endfor %}
+    </section>
+
+    {% if own %}
+    <section class="up-card" aria-labelledby="upO">
+      <h2 id="upO">Self-hosted <span>обновляются у клиента — через его кабинет</span></h2>
+      {% for r in own %}{% set g = r.reg %}
+      <div class="up-row">
+        <span class="dot {{ 'on' if r.ago and 'дн.' not in r.ago else '' }}" title="{{ 'на связи ' ~ r.ago if r.ago else 'не выходил на связь' }}"></span>
+        <div class="up-name"><a href="{{ url_for('admin.admin_registration_detail', rid=g.id) }}">{{ g.subdomain }}</a>
+          <span class="up-org" title="{{ g.org_name }}">{{ g.org_name }}</span></div>
+        <div class="up-ver"><b>{{ r.ver or '—' }}</b><span class="st {{ r.state }}">{{ {'ok': 'актуальна', 'behind': 'есть ' ~ latest, 'unknown': 'не сообщала версию'}.get(r.state, r.state) }}</span></div>
+        <div class="up-ctl"><span class="up-side-note">{{ 'на связи ' ~ r.ago if r.ago else 'установка ещё не выходила на связь' }}{% if r.host %} · {{ r.host }}{% endif %}</span></div>
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
+  </div>
+
+  <aside class="up-aside">
+    <form class="up-card" method="POST" action="{{ url_for('admin.admin_update_instances_settings') }}">
+      <input type="hidden" name="csrf_token" value="{{ upd_csrf() }}">
+      <h3><i class="bi bi-clock-history"></i> Автообновление</h3>
+      <label><input type="checkbox" name="auto_enabled" {{ 'checked' if auto_enabled }}> Обновлять по расписанию</label>
+      <span class="lbl">Каждый день в</span>
+      <input type="time" name="auto_time" value="{{ auto_time }}" aria-label="Время запуска">
+      <p class="hint">Время сервера ({{ tzn }}{{ '' if tzo == 0 else ('%+d' % tzo) }}).{% if tzo != 3 %} По Москве — <span id="upMsk"></span>.{% endif %}</p>
+      <span class="lbl">Что обновлять</span>
+      <label><input type="checkbox" name="plans" value="cloud" {{ 'checked' if 'cloud' in auto_plans }}> Облачные инстансы</label>
+      <label><input type="checkbox" name="plans" value="self_hosted" {{ 'checked' if 'self_hosted' in auto_plans }}> Self-hosted</label>
+      <p class="hint">Self-hosted обновляются у клиента — здесь только облачные.</p>
+      <button class="up-btn pri" style="width:100%;justify-content:center;margin-top:12px">Сохранить</button>
+    </form>
+    <section class="up-card">
+      <h3><i class="bi bi-tag"></i> Что в {{ 'v' ~ latest if latest else 'выпуске' }}</h3>
+      {% set notes = latest_release.get('release_notes') or latest_release.get('changelog') or '' %}
+      {% if notes %}<div class="up-notes">{{ notes }}</div>{% else %}<p class="hint">Описание выпуска не заполнено.</p>{% endif %}
+      <p class="hint" style="margin-top:10px"><a href="{{ url_for('admin.admin_updates_release') }}">Управление релизом</a></p>
+    </section>
+  </aside>
+</div>
+<div class="up-toast" id="upToast" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  var CSRF = {{ upd_csrf()|tojson }}, RUN = {{ url_for('admin.admin_update_instances_run2')|tojson }},
+      STATUS = {{ url_for('admin.admin_update_instances_status')|tojson }}, LATEST = {{ latest|tojson }};
+  var toast = document.getElementById('upToast'), timer = null, tt;
+  function say(t) { toast.textContent = t; toast.classList.add('on'); clearTimeout(tt); tt = setTimeout(function () { toast.classList.remove('on'); }, 4000); }
+  var t = document.querySelector('input[name=auto_time]'), msk = document.getElementById('upMsk');
+  function mskTime() { if (!msk || !t.value) return; var p = t.value.split(':'), h = (+p[0] - {{ tzo }} + 3 + 24) % 24; msk.textContent = (h < 10 ? '0' : '') + h + ':' + p[1]; }
+  if (t) { t.addEventListener('input', mskTime); mskTime(); }
+  document.querySelectorAll('[data-run]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var target = b.dataset.run, force = b.dataset.force === '1';
+      var what = (force ? 'Переустановить ' : 'Обновить ') + (target === 'all' ? 'все облачные инстансы' : target);
+      if (!confirm(what + '? Инстанс будет недоступен 1–3 минуты.')) return;
+      var fd = new FormData(); fd.append('csrf_token', CSRF); fd.append('target', target); if (force) fd.append('force', '1');
+      b.disabled = true;
+      fetch(RUN, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j.ok) { say(j.error || 'Не удалось запустить'); b.disabled = false; return; }
+        say('Запущено: ' + j.started.join(', '));
+        j.started.forEach(function (s) { mark(s, 'running', []); });
+        b.closest('details') && b.closest('details').removeAttribute('open');
+        poll();
+      }).catch(function () { say('Нет связи с сервером'); b.disabled = false; });
+    });
+  });
+  function mark(sub, st, log) {
+    var row = document.querySelector('.up-row[data-sub="' + sub + '"]'); if (!row) return;
+    var el = row.querySelector('[data-st]'), lg = row.querySelector('.up-log');
+    var map = { running: ['running', 'обновляется…'], error: ['error', 'ошибка обновления'], failed: ['error', 'ошибка обновления'],
+                done: ['ok', 'обновлено'], success: ['ok', 'обновлено'], skipped: ['unknown', 'пропущено'] };
+    if (map[st]) { el.className = 'st ' + map[st][0]; el.textContent = map[st][1]; }
+    if (log && log.length) { lg.hidden = false; lg.querySelector('[data-log]').textContent = log.join('\n'); if (st === 'running') lg.open = true; }
+  }
+  function poll() {
+    clearTimeout(timer);
+    fetch(STATUS, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+      var busy = false;
+      Object.keys(j).forEach(function (s) { mark(s, j[s].status, j[s].log); if (j[s].status === 'running') busy = true; });
+      if (busy) timer = setTimeout(poll, 3000);
+      else if (document.querySelector('.st.running')) setTimeout(function () { location.reload(); }, 1500);
+    }).catch(function () { timer = setTimeout(poll, 6000); });
+  }
+  if (document.querySelector('.st.running')) poll();
+})();
+</script>
+
+{% endblock %}

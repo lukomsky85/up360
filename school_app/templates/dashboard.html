@@ -1,0 +1,401 @@
+{% extends 'base.html' %}
+
+{% block title %}Панель методиста - Учебный План{% endblock %}
+
+{% block content %}
+<!-- Заголовок страницы -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1 text-dark">📊 Панель методиста</h1>
+        <p class="text-muted mb-0">Управление учебным процессом и нагрузкой преподавателей</p>
+    </div>
+    <div class="d-flex gap-2">
+        <span class="badge bg-primary p-2 shadow-sm">
+            📅 {{ now().strftime('%d.%m.%Y') }}
+        </span>
+        <span class="badge bg-success p-2 shadow-sm">
+            👤 {{ current_user.username }}
+        </span>
+    </div>
+</div>
+
+<!-- Карточки статистики -->
+<div class="row g-4 mb-4">
+    <!-- Карточка 1: Преподаватели -->
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100 hover-shadow bg-gradient-primary">
+            <div class="card-body text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="mb-1 opacity-75">{{ term.teachers }}</p>
+                        <h2 class="mb-0 fw-bold">{{ t_count }}</h2>
+                    </div>
+                    <div class="bg-white bg-opacity-25 rounded-circle p-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4zm-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10c-2.29 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10z"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="mt-3 d-flex justify-content-between align-items-center">
+                    <small class="opacity-75">📈 Все активны</small>
+                    <a href="/teachers" class="text-white text-decoration-none small">Подробнее →</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Карточка 2: Предметы -->
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100 hover-shadow bg-gradient-success">
+            <div class="card-body text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="mb-1 opacity-75">Предметы</p>
+                        <h2 class="mb-0 fw-bold">{{ s_count }}</h2>
+                    </div>
+                    <div class="bg-white bg-opacity-25 rounded-circle p-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M1 2.828c.885-.37 2.154-.769 3.388-.893 1.33-.134 2.458.063 3.112.752v9.746c-.935-.53-2.12-.603-3.213-.493-1.18.12-2.37.461-3.287.811V2.828zm7.5-.141c.654-.689 1.782-.886 3.112-.752 1.234.124 2.503.523 3.388.893v9.923c-.918-.35-2.107-.692-3.287-.81-1.094-.111-2.278-.039-3.213.492V2.687z"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="mt-3 d-flex justify-content-between align-items-center">
+                    <small class="opacity-75">📚 Дисциплин</small>
+                    <a href="/subjects" class="text-white text-decoration-none small">Подробнее →</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Карточка 3: Общая нагрузка -->
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100 hover-shadow bg-gradient-warning">
+            <div class="card-body text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="mb-1 opacity-75">Нагрузка</p>
+                        <h2 class="mb-0 fw-bold">{{ h_total }}</h2>
+                    </div>
+                    <div class="bg-white bg-opacity-25 rounded-circle p-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71V3.5z"/>
+                            <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0z"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="mt-3 d-flex justify-content-between align-items-center">
+                    <small class="opacity-75">⏱️ Часов в неделю</small>
+                    <a href="/workload" class="text-white text-decoration-none small">Подробнее →</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Карточка 4: Учебные планы -->
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100 hover-shadow bg-gradient-info">
+            <div class="card-body text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="mb-1 opacity-75">Учебные планы</p>
+                        <h2 class="mb-0 fw-bold">{{ plans_count }}</h2>
+                    </div>
+                    <div class="bg-white bg-opacity-25 rounded-circle p-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M1 2.828c.885-.37 2.154-.769 3.388-.893 1.33-.134 2.458.063 3.112.752v9.746c-.935-.53-2.12-.603-3.213-.493-1.18.12-2.37.461-3.287.811V2.828zm7.5-.141c.654-.689 1.782-.886 3.112-.752 1.234.124 2.503.523 3.388.893v9.923c-.918-.35-2.107-.692-3.287-.81-1.094-.111-2.278-.039-3.213.492V2.687z"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="mt-3 d-flex justify-content-between align-items-center">
+                    <small class="opacity-75">📋 Активных планов</small>
+                    <a href="/plans" class="text-white text-decoration-none small">Подробнее →</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Основной контент: три колонки -->
+<div class="row g-4">
+    <!-- Левая колонка: Быстрые действия -->
+    <div class="col-12 col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white border-0 py-3">
+                <h5 class="mb-0">⚡ Быстрые действия</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="/teachers" class="btn btn-outline-primary d-flex align-items-center p-3">
+                        <span class="h4 mb-0 me-3">👨‍🏫</span>
+                        <div class="text-start">
+                            <div class="fw-bold">{{ term.teachers }}</div>
+                            <small class="text-muted">Управление составом</small>
+                        </div>
+                    </a>
+                    <a href="/subjects" class="btn btn-outline-success d-flex align-items-center p-3">
+                        <span class="h4 mb-0 me-3">📚</span>
+                        <div class="text-start">
+                            <div class="fw-bold">Предметы</div>
+                            <small class="text-muted">Дисциплины и курсы</small>
+                        </div>
+                    </a>
+                    <a href="/class-types" class="btn btn-outline-secondary d-flex align-items-center p-3">
+                        <span class="h4 mb-0 me-3">📋</span>
+                        <div class="text-start">
+                            <div class="fw-bold">Виды занятий</div>
+                            <small class="text-muted">Лекции, практики</small>
+                        </div>
+                    </a>
+                    <a href="/workload" class="btn btn-outline-warning d-flex align-items-center p-3">
+                        <span class="h4 mb-0 me-3">📅</span>
+                        <div class="text-start">
+                            <div class="fw-bold">Нагрузка</div>
+                            <small class="text-muted">Распределение часов</small>
+                        </div>
+                    </a>
+                    <a href="/plans" class="btn btn-outline-info d-flex align-items-center p-3">
+                        <span class="h4 mb-0 me-3">📖</span>
+                        <div class="text-start">
+                            <div class="fw-bold">Учебные планы</div>
+                            <small class="text-muted">Планы обучения</small>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Центральная колонка: Последние изменения -->
+    <div class="col-12 col-lg-5">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">🕐 Последние изменения</h5>
+                <a href="/admin/logs" class="btn btn-sm btn-outline-secondary">Все логи →</a>
+            </div>
+            <div class="card-body">
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <div class="timeline-marker bg-primary"></div>
+                        <div class="timeline-content">
+                            <small class="text-muted">Сегодня, 10:30</small>
+                            <p class="mb-0">Добавлен новый преподаватель</p>
+                        </div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-marker bg-success"></div>
+                        <div class="timeline-content">
+                            <small class="text-muted">Вчера, 16:45</small>
+                            <p class="mb-0">Создан учебный план "ИВТ-2024"</p>
+                        </div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-marker bg-warning"></div>
+                        <div class="timeline-content">
+                            <small class="text-muted">Вчера, 14:20</small>
+                            <p class="mb-0">Обновлена нагрузка преподавателя</p>
+                        </div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-marker bg-info"></div>
+                        <div class="timeline-content">
+                            <small class="text-muted">2 дня назад</small>
+                            <p class="mb-0">Добавлен новый предмет</p>
+                        </div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-marker bg-secondary"></div>
+                        <div class="timeline-content">
+                            <small class="text-muted">3 дня назад</small>
+                            <p class="mb-0">Система обновлена до версии 2.0</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Правая колонка: Информация и уведомления -->
+    <div class="col-12 col-lg-3">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-0 py-3">
+                <h5 class="mb-0">📢 Уведомления</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning mb-2">
+                    <small>⚠️ 3 преподавателя имеют перегрузку</small>
+                </div>
+                <div class="alert alert-info mb-2">
+                    <small>📅 Начало семестра через 5 дней</small>
+                </div>
+                <div class="alert alert-success mb-0">
+                    <small>✓ Все планы утверждены</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0 py-3">
+                <h5 class="mb-0">ℹ️ Помощь</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="#" class="btn btn-outline-primary btn-sm">
+                        📖 Документация
+                    </a>
+                    <a href="#" class="btn btn-outline-secondary btn-sm">
+                        ❓ FAQ
+                    </a>
+                    <a href="#" class="btn btn-outline-info btn-sm">
+                        📧 Техподдержка
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Нижняя секция: Статус системы и статистика -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body py-3">
+                <div class="row align-items-center">
+                    <div class="col-md-4">
+                        <p class="mb-0 small">
+                            <span class="badge bg-success me-2">●</span>
+                            Система работает нормально
+                        </p>
+                    </div>
+                    <div class="col-md-4 text-center">
+                        <p class="mb-0 small text-muted">
+                            База данных: <strong>school.db</strong>
+                        </p>
+                    </div>
+                    <div class="col-md-4 text-md-end">
+                        <p class="mb-0 small text-muted">
+                            Версия: <strong>2.0</strong> | 
+                            Последнее обновление: <strong>{{ now().strftime('%d.%m.%Y %H:%M') }}</strong>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Дополнительные стили -->
+<style>
+    /* Градиентные фоны для карточек */
+    .bg-gradient-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    .bg-gradient-success {
+        background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+    }
+    .bg-gradient-warning {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+    .bg-gradient-info {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    }
+    
+    /* Анимации */
+    .hover-shadow {
+        transition: all 0.3s ease-in-out;
+    }
+    .hover-shadow:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.2)!important;
+    }
+    
+    /* Timeline стили */
+    .timeline {
+        position: relative;
+        padding-left: 30px;
+    }
+    .timeline-item {
+        position: relative;
+        padding-bottom: 20px;
+        border-left: 2px solid #e9ecef;
+        padding-left: 20px;
+    }
+    .timeline-item:last-child {
+        border-left: none;
+    }
+    .timeline-marker {
+        position: absolute;
+        left: -36px;
+        top: 0;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        border: 3px solid white;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    .timeline-content {
+        background: #f8f9fa;
+        padding: 10px 15px;
+        border-radius: 8px;
+    }
+    
+    /* Кнопки */
+    .btn-outline-primary:hover,
+    .btn-outline-success:hover,
+    .btn-outline-warning:hover,
+    .btn-outline-info:hover,
+    .btn-outline-secondary:hover {
+        transform: translateX(5px);
+        transition: all 0.2s ease;
+    }
+    
+    /* Адаптивность */
+    @media (max-width: 768px) {
+        .timeline {
+            padding-left: 20px;
+        }
+        .timeline-marker {
+            left: -26px;
+        }
+    }
+</style>
+
+<!-- Скрипты -->
+<script>
+    // Автоматическое обновление времени
+    setInterval(function() {
+        const now = new Date();
+        const timeString = now.toLocaleTimeString('ru-RU', {hour: '2-digit', minute:'2-digit'});
+        document.querySelectorAll('.time-display').forEach(el => {
+            el.textContent = timeString;
+        });
+    }, 1000);
+    
+    // Анимация при загрузке
+    document.addEventListener('DOMContentLoaded', function() {
+        const cards = document.querySelectorAll('.hover-shadow');
+        cards.forEach((card, index) => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            setTimeout(() => {
+                card.style.transition = 'all 0.5s ease';
+                card.style.opacity = '1';
+                card.style.transform = 'translateY(0)';
+            }, index * 100);
+        });
+    });
+    
+    // Предупреждение о перегрузке
+    function checkOverload() {
+        const totalHours = {{ h_total }};
+        const teacherCount = {{ t_count }};
+        if (teacherCount > 0) {
+            const avgHours = totalHours / teacherCount;
+            if (avgHours > 20) {
+                // Показать предупреждение
+                console.log('⚠️ Средняя нагрузка превышает норму!');
+            }
+        }
+    }
+    checkOverload();
+</script>
+{% endblock %}

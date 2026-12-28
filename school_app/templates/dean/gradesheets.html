@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}Ведомости • Деканат{% endblock %}
+{% block extra_css %}
+<style>
+.d-card{background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.07),0 4px 16px rgba(0,0,0,.05);border:1px solid #f1f5f9;}
+.d-btn{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.78rem;text-decoration:none;border:1.5px solid transparent;transition:all .15s;}
+.d-btn.view{background:#f0fdf4;border-color:#bbf7d0;color:#16a34a;}.d-btn.view:hover{background:#dcfce7;}
+.d-btn.sign{background:#eff6ff;border-color:#bfdbfe;color:#2563eb;}.d-btn.sign:hover{background:#dbeafe;}
+.status-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:.7rem;font-weight:600;}
+.status-pill.draft{background:#f8fafc;color:#64748b;}
+.status-pill.signed{background:#f0fdf4;color:#16a34a;}
+.status-pill.closed, .status-pill.pending{background:#eff6ff;color:#2563eb;}
+.status-pill.archived{background:#f1f5f9;color:#94a3b8;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Ведомости</h1>
+    <p class="text-muted small mb-0">{{ r.total_all }} ведомостей</p>
+  </div>
+  <a href="{{ url_for('dean.pending_gradesheets') }}" class="btn btn-outline-warning px-3">
+    <i class="bi bi-pen me-1"></i>На подписании
+  </a>
+</div>
+
+{% if no_teacher and no_teacher.all %}
+<div class="alert {{ 'alert-warning' if no_teacher.open else 'alert-light border' }} d-flex flex-wrap align-items-center gap-2 py-2" role="status">
+  <span><b>Без преподавателя: {{ no_teacher.all }}</b>{% if no_teacher.open %}, из них не закрыто: {{ no_teacher.open }}{% endif %}.
+    Перенос из ММИС не смог однозначно определить преподавателя — такие ведомости никто из преподавателей не видит.</span>
+  <a class="btn btn-sm btn-outline-dark ms-auto" href="{{ url_for('dean.gradesheets', teacher_id=no_teacher.id, status='draft') }}">Показать незакрытые</a>
+</div>
+{% endif %}
+{% if arch and (arch.old_empty or arch.archived) %}
+<div class="alert alert-light border d-flex flex-wrap align-items-center gap-2 py-2" role="status">
+  <span>{% if arch.old_empty %}<b>Пустых черновиков прошлых лет: {{ arch.old_empty }}</b> — ни одной оценки, учебный год до {{ arch.year }}. Их никто не заполнит; в архиве они не мешают в списках и счётчиках.{% endif %}
+    {% if arch.archived %}{{ ' ' if arch.old_empty }}В архиве: {{ arch.archived }}.{% endif %}</span>
+  <span class="ms-auto d-flex gap-2">
+  {% if arch.old_empty %}
+  <form method="POST" action="{{ url_for('dean.gradesheets_archive_old') }}" onsubmit="return confirm('Убрать в архив {{ arch.old_empty }} пустых черновиков прошлых лет? Вернуть можно в любой момент.')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-dark">Убрать в архив</button></form>
+  {% endif %}
+  {% if arch.archived %}
+  <form method="POST" action="{{ url_for('dean.gradesheets_unarchive') }}" onsubmit="return confirm('Вернуть все ведомости из архива в черновики?')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-link">Вернуть из архива</button></form>
+  {% endif %}
+  </span>
+</div>
+{% endif %}
+{% include 'gradesheets/_search.html' %}
+
+<div class="d-card overflow-hidden">
+  <table class="table table-hover mb-0" id="gsTable">
+    <thead style="background:#f8fafc">
+      <tr>
+        <th class="ps-4 py-3 small text-muted fw-semibold">Ведомость</th>
+        <th class="py-3 small text-muted fw-semibold">{{ term.group }}</th>
+        <th class="py-3 small text-muted fw-semibold">{{ term.teacher }}</th>
+        <th class="py-3 small text-muted fw-semibold">Семестр / Год</th>
+        <th class="py-3 small text-muted fw-semibold">{{ term.exam_type_label }}</th>
+        <th class="py-3 small text-muted fw-semibold">Статус</th>
+        <th class="pe-4 py-3 small text-muted fw-semibold">Действия</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for gs in grade_sheets %}
+      <tr>
+        <td class="ps-4 py-3 fw-semibold small"><a href="{{ url_for('dean.gradesheet_detail', id=gs.id) }}" class="text-reset text-decoration-none">{{ gs.name }}</a>{% if gs.found_student %}<span class="ss-found">студент: {{ gs.found_student }}</span>{% endif %}</td>
+        <td class="py-3 small text-muted">{% if gs.group %}<a href="{{ url_for('dean.group_summary', group_id=gs.group_id, semester=gs.semester) }}" class="text-reset" title="Сводная ведомость группы">{{ gs.group.name }}</a>{% else %}—{% endif %}</td>
+        <td class="py-3 small text-muted">{{ gs.teacher.name if gs.teacher else '—' }}</td>
+        <td class="py-3 small text-muted">{{ gs.semester }} · {{ gs.academic_year }}</td>
+        <td class="py-3 small text-muted">{{ gs.exam_type }}</td>
+        <td class="py-3">
+          <span class="status-pill {{ gs.status }}">
+            {{ {'draft': 'Черновик', 'signed': 'Подписана', 'pending': 'На подписи', 'submitted': 'На подписи', 'archived': 'В архиве'}.get(gs.status, gs.status) }}
+          </span>
+        </td>
+        <td class="pe-4 py-3">
+          <div class="d-flex gap-1">
+            <a href="{{ url_for('dean.gradesheet_detail', id=gs.id) }}" class="d-btn view" title="Открыть"><i class="bi bi-eye"></i></a>
+            {% if gs.status == 'draft' %}
+            <form method="POST" action="{{ url_for('dean.sign_gradesheet', id=gs.id) }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" name="action" value="sign" class="d-btn sign" title="Подписать"
+                      onclick="return confirm('Подписать ведомость «{{ gs.name }}»?')"><i class="bi bi-pen"></i></button>
+            </form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="text-center py-5 text-muted">
+        <i class="bi bi-file-earmark-x fs-1 d-block mb-2 opacity-25"></i>{{ 'Ничего не найдено — измените запрос или сбросьте фильтры' if r.active else 'Ведомостей нет' }}
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% include 'gradesheets/_pager.html' %}
+</div>
+{% endblock %}

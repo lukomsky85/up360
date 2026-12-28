@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}Ведомости • {{ department.name }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Ведомости кафедры</h1>
+    <p class="text-muted small mb-0">{{ department.name }}</p>
+  </div>
+</div>
+<div class="row g-3 mb-4">
+  {% for label, val, clr in [('Всего',stats.total,'#64748b'),('Черновиков',stats.draft,'#d97706'),('Подписано',stats.signed,'#16a34a')] %}
+  <div class="col-4">
+    <div class="card border-0 shadow-sm p-3 text-center" style="border-radius:12px">
+      <div class="fw-bold fs-4" style="color:{{ clr }}">{{ val }}</div>
+      <div class="text-muted small">{{ label }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% include 'gradesheets/_search.html' %}
+<div class="card border-0 shadow-sm" style="border-radius:16px;overflow:hidden">
+  <table class="table table-hover mb-0">
+    <thead style="background:#f8fafc">
+      <tr>
+        <th class="ps-4 py-3 small text-muted fw-semibold">Ведомость</th>
+        <th class="py-3 small text-muted fw-semibold">{{ term.teacher }}</th>
+        <th class="py-3 small text-muted fw-semibold">{{ term.group }}</th>
+        <th class="py-3 small text-muted fw-semibold">{{ term.semester }}</th>
+        <th class="py-3 small text-muted fw-semibold">Статус</th>
+        <th class="pe-4 py-3 small text-muted fw-semibold">Действия</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for gs in grade_sheets %}
+      <tr>
+        <td class="ps-4 py-3 fw-semibold small"><a href="{{ url_for('dept_head.gradesheet_detail', id=gs.id) }}" class="text-reset text-decoration-none">{{ gs.name }}</a>{% if gs.found_student %}<span class="ss-found">студент: {{ gs.found_student }}</span>{% endif %}</td>
+        <td class="py-3 small text-muted">{{ gs.teacher.name if gs.teacher else '—' }}</td>
+        <td class="py-3 small text-muted">{{ gs.group.name if gs.group else '—' }}</td>
+        <td class="py-3 small text-muted">{{ gs.semester }}</td>
+        <td class="py-3">
+          <span class="badge {{ 'bg-success bg-opacity-10 text-success' if gs.status=='signed' else ('bg-primary bg-opacity-10 text-primary' if gs.status=='pending' else 'bg-secondary bg-opacity-10 text-secondary') }}">
+            {{ 'Подписана' if gs.status=='signed' else ('На подписи' if gs.status=='pending' else 'Черновик') }}
+          </span>
+        </td>
+        <td class="pe-4 py-3">
+          <a href="{{ url_for('dept_head.gradesheet_detail', id=gs.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye"></i></a>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="text-center py-5 text-muted opacity-50">Ведомостей нет</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% include 'gradesheets/_pager.html' %}
+</div>
+{% endblock %}

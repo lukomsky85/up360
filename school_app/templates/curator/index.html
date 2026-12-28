@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block title %}Сводка куратора · {{ group.name }}{% endblock %}
+{% block content %}
+<style>
+.cd-box{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.cd-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0}
+.cd-kpi>div{padding:14px 16px;border-right:1px solid var(--line-soft)}
+.cd-kpi>div:last-child{border-right:none}
+.cd-kpi b{display:block;font-size:1.35rem;font-variant-numeric:tabular-nums;color:var(--ink)}
+.cd-kpi span{font-size:.78rem;color:var(--ink-muted)}
+.cd-kpi .bad b{color:#b91c1c}
+.cd-risk{border-left:4px solid #f59e0b;background:#fffbeb;border-radius:10px;padding:12px 16px}
+.cd-risk li{margin:3px 0;font-size:.88rem}
+.cd-t td,.cd-t th{font-size:.84rem;padding:7px 12px;white-space:nowrap}
+.cd-t thead th{background:var(--surface);color:var(--ink-muted);font-weight:600}
+.cd-t .num{text-align:right;font-variant-numeric:tabular-nums}
+.cd-t tr.r td:first-child{box-shadow:inset 3px 0 0 #f59e0b}
+.cd-t .hot{color:#b91c1c;font-weight:600}
+.cd-t .dim{color:var(--ink-muted)}
+</style>
+
+<div class="d-flex align-items-end justify-content-between flex-wrap gap-3 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Сводка куратора</h1>
+    <p class="text-muted small mb-0">Неделя группы по электронному журналу. По понедельникам сводка за прошлую неделю приходит куратору уведомлением и на почту.</p>
+  </div>
+</div>
+
+<form method="get" class="d-flex flex-wrap gap-2 align-items-center mb-3">
+  {% if groups|length > 1 %}
+  <select name="group_id" class="form-select form-select-sm" style="max-width:220px" onchange="this.form.submit()" aria-label="Группа">
+    {% for g in groups %}<option value="{{ g.id }}" {{ 'selected' if g.id == group.id }}>{{ g.name }}</option>{% endfor %}
+  </select>
+  {% else %}<input type="hidden" name="group_id" value="{{ group.id }}"><span class="fw-semibold">{{ group.name }}</span>{% endif %}
+  <div class="btn-group btn-group-sm" role="group" aria-label="Неделя">
+    <a class="btn btn-outline-secondary" href="{{ url_for('curator.index', group_id=group.id, week=prev_week) }}" aria-label="Предыдущая неделя"><i class="bi bi-chevron-left"></i></a>
+    <span class="btn btn-outline-secondary disabled text-dark fw-semibold">{{ d.label }}{% if is_current %} · текущая{% endif %}</span>
+    {% if not is_current and not is_future %}<a class="btn btn-outline-secondary" href="{{ url_for('curator.index', group_id=group.id, week=next_week) }}" aria-label="Следующая неделя"><i class="bi bi-chevron-right"></i></a>{% endif %}
+  </div>
+  {% if group.curator %}<span class="small text-muted">куратор: {{ group.curator.name }}</span>{% endif %}
+</form>
+
+<div class="cd-box mb-3"><div class="cd-kpi">
+  <div><b>{{ d.lessons }}</b><span>пар проведено</span></div>
+  <div class="{{ 'bad' if d.absent }}"><b>{{ d.absent }}</b><span>пропусков без причины</span></div>
+  <div><b>{{ d.excused }}</b><span>по уважительной</span></div>
+  <div><b>{{ d.late }}</b><span>опозданий</span></div>
+  <div><b>{{ d.marks }}</b><span>оценок</span></div>
+  <div class="{{ 'bad' if d.twos }}"><b>{{ d.twos }}</b><span>двоек</span></div>
+  <div><b>{{ ('%.2f'|format(d.avg)).replace('.', ',') if d.avg is not none else '—' }}</b><span>средний балл</span></div>
+  <div class="{{ 'bad' if d.debtors }}"><b>{{ d.debtors }}</b><span>с задолженностями</span></div>
+</div></div>
+
+{% if d.risk %}
+<div class="cd-risk mb-3">
+  <div class="fw-bold mb-1">Обратить внимание</div>
+  <ul class="mb-0 ps-3">{% for r in d.risk %}<li><b>{{ r.name }}</b> — {{ r.risk|join(', ') }}</li>{% endfor %}</ul>
+</div>
+{% elif d.students %}
+<div class="alert alert-success py-2 small mb-3">Тревожных сигналов за неделю нет.</div>
+{% endif %}
+
+<div class="cd-box mb-4"><div class="table-responsive">
+<table class="table mb-0 cd-t">
+  <thead><tr><th>Студент</th><th class="num">Пропуски</th><th class="num">Уваж.</th><th class="num">Опозд.</th><th class="num">Оценок</th><th class="num">Двоек</th><th class="num">Средний</th><th>Задолженности</th></tr></thead>
+  <tbody>
+  {% for r in d.students %}
+  <tr class="{{ 'r' if r.risk }}">
+    <td>{{ r.name }}</td>
+    <td class="num {{ 'hot' if r.absent >= risk_rules.RISK_ABSENT }}">{{ r.absent or '' }}</td>
+    <td class="num dim">{{ r.excused or '' }}</td>
+    <td class="num dim">{{ r.late or '' }}</td>
+    <td class="num">{{ r.count or '' }}</td>
+    <td class="num {{ 'hot' if r.twos >= risk_rules.RISK_TWOS }}">{{ r.twos or '' }}</td>
+    <td class="num {{ 'hot' if r.avg is not none and r.avg < risk_rules.RISK_AVG }}">{{ ('%.2f'|format(r.avg)).replace('.', ',') if r.avg is not none else '' }}</td>
+    <td class="{{ 'hot' if r.debts }}" style="white-space:normal">{{ r.debts|join(', ') }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="8" class="text-center text-muted p-4">В группе нет студентов.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div></div>
+
+{% if no_curator %}
+<div class="alert alert-warning py-2 small d-flex flex-wrap align-items-center gap-2 mb-3">
+  <span>Без куратора: <b>{{ no_curator|length }}</b> {{ 'группа' if no_curator|length == 1 else 'групп' }} ({{ no_curator[:6]|map(attribute='name')|join(', ') }}{{ '…' if no_curator|length > 6 }}) — по ним сводка никому не приходит.</span>
+  <a class="ms-auto" href="{{ url_for('dean.groups', no_curator=1) }}">Назначить кураторов</a>
+</div>
+{% endif %}
+{% if is_admin %}
+<div class="cd-box p-3">
+  <div class="fw-bold mb-2">Рассылка кураторам</div>
+  <p class="small text-muted mb-2">Сводка уходит по понедельникам после 7:00 каждому куратору, у которого есть учётная запись. Письмо — только на подтверждённый email.{% if last_sent %} Последняя рассылка: неделя {{ last_sent }}.{% endif %}</p>
+  <div class="d-flex flex-wrap gap-2">
+    <form method="post" action="{{ url_for('curator.settings') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="enabled" value="{{ '0' if enabled else '1' }}">
+      <button class="btn btn-sm {{ 'btn-outline-secondary' if enabled else 'btn-primary' }}">{{ 'Выключить рассылку' if enabled else 'Включить рассылку' }}</button>
+    </form>
+    <form method="post" action="{{ url_for('curator.send_now') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm btn-outline-primary">Отправить за прошлую неделю сейчас</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,583 @@
+{% extends 'base.html' %}
+{% block title %}КТП · {{ plan.subject.title }} · {{ plan.group.name }}{% endblock %}
+{% block extra_css %}
+<style>
+.k-card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.k-stat{padding:12px 16px}
+.k-stat .v{font-size:1.35rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.k-stat .l{font-size:.75rem;color:var(--ink-muted)}
+.k-prog{height:6px;border-radius:3px;background:#eef1f5;overflow:hidden;margin-top:6px}
+.k-prog > span{display:block;height:100%;background:var(--accent)}
+.k-prog.lag > span{background:#d97706}
+.kt{width:100%;border-collapse:separate;border-spacing:0;font-size:.875rem}
+.kt th{position:sticky;top:0;z-index:2;background:#f8fafc;font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-muted);
+  font-weight:600;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.kt td{padding:4px 6px;border-bottom:1px solid #eef1f5;vertical-align:top}
+.kt tr.sec td{background:#f4f6fa}
+.kt tr.sec .title-in{font-weight:700}
+.kt .num{width:36px;color:var(--ink-muted);text-align:right;padding-top:10px;font-variant-numeric:tabular-nums}
+.kt textarea,.kt input,.kt select{border:1px solid transparent;border-radius:6px;background:transparent;width:100%;padding:5px 6px;font:inherit;color:inherit;resize:none}
+.kt textarea:hover,.kt input:hover,.kt select:hover{border-color:var(--line)}
+.kt textarea:focus,.kt input:focus,.kt select:focus{outline:none;border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px rgba(26,86,219,.12)}
+.kt .c-h{width:70px}.kt .c-type{width:222px}.kt .c-date{width:140px}.kt .c-done{width:76px;text-align:center;padding-top:10px}.kt .c-act{width:112px;white-space:nowrap;text-align:right}
+.kt .c-hw{min-width:180px}
+.kt tr.sec .c-h{color:var(--ink-muted);padding-top:10px;font-weight:600}
+.kt .ro{padding:5px 6px;display:block;white-space:pre-wrap}
+.kt tr.err td{background:#fef2f2}
+.kt .done-mark{font-size:.75rem;color:#15803d;font-weight:600}
+.kt .part-mark{font-size:.75rem;color:var(--ink-muted)}
+.kt tr.is-ctl .c-type select,.kt tr.is-ctl .c-type .ro{color:#b91c1c;font-weight:600}
+.kt tr.is-self{color:var(--ink-muted)}
+.icon-btn{border:0;background:transparent;width:30px;height:30px;border-radius:6px;color:var(--ink-muted)}
+.icon-btn:hover{background:#eef1f5;color:var(--ink)}
+.icon-btn.danger:hover{background:#fee2e2;color:#b91c1c}
+.k-scroll{max-height:calc(100vh - 230px);overflow:auto}
+.savebar{position:sticky;bottom:0;z-index:5;background:#fff;border-top:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-radius:0 0 14px 14px}
+.savebar .state{font-size:.82rem;color:var(--ink-muted)}
+.savebar .state.dirty{color:#b45309;font-weight:600}
+.ktoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:10px;font-size:.875rem;z-index:2000;display:none;max-width:90vw}
+@media (max-width: 767px){
+  .kt .c-hw,.kt .c-date,.kt .c-done{display:none}
+  .kt .c-type{width:120px}
+  .k-scroll{max-height:none}
+}
+@media print{
+  .no-print,.savebar,.c-act,nav,header,.mobile-nav{display:none !important}
+  .k-scroll{max-height:none;overflow:visible}
+  .kt textarea,.kt input,.kt select{border:0 !important;appearance:none}
+}
+</style>
+{% endblock %}
+{% block content %}
+{% set st = statuses[plan.status] %}
+<nav class="small mb-2 no-print"><a href="{{ url_for('ktp.index', semester=plan.semester, year=plan.academic_year) }}" class="text-decoration-none">← Все КТП</a></nav>
+<div class="d-flex align-items-start justify-content-between flex-wrap gap-3 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ plan.subject.title }}</h1>
+    <p class="text-muted small mb-0">
+      {{ term.group }} <b class="text-dark">{{ plan.group.name }}</b> · {{ semester_label }} {{ plan.academic_year }}
+      ({{ d_from.strftime('%d.%m') }}–{{ d_to.strftime('%d.%m.%Y') }}) · {{ plan.teacher.name if plan.teacher else 'преподаватель не назначен' }}
+      · <span class="badge text-bg-{{ st[1] }}" id="statusBadge">{{ st[0] }}</span>
+    </p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap no-print">
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('journal.grid', group_id=plan.group_id, subject_id=plan.subject_id, period=plan.semester) }}"><i class="bi bi-journal-text me-1"></i>Журнал</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('ktp.export', plan_id=plan.id) }}"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+    <button class="btn btn-sm btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer me-1"></i>Печать</button>
+    {% if copy_targets %}<button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#copyModal"><i class="bi bi-copy me-1"></i>На другие группы</button>{% endif %}
+  </div>
+</div>
+
+{% if plan.status == 'returned' and plan.review_comment %}
+<div class="alert alert-danger d-flex gap-2"><i class="bi bi-arrow-return-left"></i><div><b>Возвращён на доработку.</b><br><span style="white-space:pre-wrap">{{ plan.review_comment }}</span></div></div>
+{% elif plan.status == 'review' %}
+<div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2 no-print">
+  <span><i class="bi bi-hourglass-split me-1"></i>КТП на проверке у методиста{% if plan.submitted_at %} с {{ plan.submitted_at.strftime('%d.%m.%Y') }}{% endif %}.{% if not reviewer %} Пока он на проверке, правка недоступна.{% endif %}</span>
+  {% if is_owner or reviewer %}
+  <form method="post" action="{{ url_for('ktp.status', plan_id=plan.id) }}" class="m-0">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="withdraw">
+    <button class="btn btn-sm btn-outline-dark">Отозвать с проверки</button>
+  </form>
+  {% endif %}
+</div>
+{% elif plan.status == 'approved' %}
+<div class="alert alert-success py-2 no-print"><i class="bi bi-check-circle me-1"></i>Утверждён{% if plan.approved_at %} {{ plan.approved_at.strftime('%d.%m.%Y') }}{% endif %}.{% if plan.review_comment %} Комментарий: {{ plan.review_comment }}{% endif %}{% if not editable %} Изменить утверждённый КТП может методист.{% endif %}</div>
+{% endif %}
+
+<div class="row g-2 mb-3">
+  <div class="col-6 col-lg-3"><div class="k-card k-stat"><div class="v" id="sTotal">{{ progress.total_hours }}</div><div class="l">часов в КТП{% if progress.self_hours %}, из них самостоятельно <span id="sSelf">{{ progress.self_hours }}</span>{% endif %}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="k-card k-stat">
+    <div class="v {{ 'text-warning' if workload_hours and workload_hours != progress.auditory_hours }}" id="sLoad">{{ workload_hours or '—' }}</div>
+    <div class="l">часов по нагрузке{% if workload_hours %} · в КТП аудиторных <span id="sAud">{{ progress.auditory_hours }}</span>{% endif %}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="k-card k-stat">
+    <div class="v"><span id="sDone">{{ progress.done_hours }}</span><small class="text-muted fs-6"> / <span id="sAud2">{{ progress.auditory_hours }}</span> ч</small></div>
+    <div class="l">проведено по журналу</div>
+    <div class="k-prog {{ 'lag' if progress.lag_hours }}"><span id="sBar" style="width:{{ progress.percent }}%"></span></div></div></div>
+  <div class="col-6 col-lg-3"><div class="k-card k-stat">
+    <div class="v {{ 'text-warning' if progress.lag_hours }}" id="sLag">{{ progress.lag_hours if progress.lag_hours is not none else '—' }}</div>
+    <div class="l">{% if progress.expected_hours is none %}отставание: нужны даты по плану{% else %}ч отставания (по плану к сегодня {{ progress.expected_hours }} ч){% endif %}</div></div></div>
+</div>
+
+{% if editable %}
+<div class="d-flex gap-2 flex-wrap mb-2 no-print" id="toolbar">
+  <button class="btn btn-sm btn-primary" id="addTopic"><i class="bi bi-plus-lg me-1"></i>Тема</button>
+  <button class="btn btn-sm btn-outline-primary" id="addSection"><i class="bi bi-plus-lg me-1"></i>Раздел</button>
+  <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#datesModal"><i class="bi bi-calendar-week me-1"></i>Даты по расписанию</button>
+  {% if institution_type == 'vuz' %}<button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#rpdModal"><i class="bi bi-journal-richtext me-1"></i>Из РПД</button>{% endif %}
+  <label class="btn btn-sm btn-outline-secondary mb-0"><i class="bi bi-upload me-1"></i>Из Excel<input type="file" id="importFile" accept=".xlsx,.xlsm" hidden></label>
+  <a class="btn btn-sm btn-link" href="{{ url_for('ktp.template') }}">Шаблон</a>
+  <span class="small text-muted align-self-center d-none d-lg-inline">Можно вставить строки из Excel или Word прямо в поле темы (Ctrl+V).</span>
+</div>
+{% endif %}
+
+<div class="k-card">
+  <div class="k-scroll">
+    <table class="kt" id="ktable" aria-label="Строки КТП">
+      <thead><tr>
+        <th class="num">№</th><th>Раздел / тема занятия</th><th class="c-h">Часы</th><th class="c-type">Вид занятия</th>
+        <th class="c-hw">Домашнее задание</th><th class="c-date">Дата по плану</th><th class="c-done" title="Проведено часов по журналу">Проведено</th>
+        {% if editable %}<th class="c-act"></th>{% endif %}
+      </tr></thead>
+      <tbody id="kbody"></tbody>
+    </table>
+    <div class="p-4 text-center text-muted" id="kempty" style="display:none">
+      {% if editable %}КТП пока пуст. Добавьте раздел и темы, вставьте строки из Excel или загрузите файл по шаблону.{% else %}КТП пока пуст.{% endif %}
+    </div>
+  </div>
+  {% if editable or reviewer or is_owner %}
+  <div class="savebar no-print">
+    {% if editable %}
+    <button class="btn btn-sm btn-primary" id="saveBtn"><i class="bi bi-check-lg me-1"></i>Сохранить</button>
+    <span class="state" id="saveState">Сохранено</span>
+    {% endif %}
+    <span class="ms-auto"></span>
+    {% if plan.status in ('draft', 'returned') and (is_owner or editable) %}
+    <form method="post" action="{{ url_for('ktp.status', plan_id=plan.id) }}" class="m-0" id="submitForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="submit">
+      <button class="btn btn-sm btn-success"><i class="bi bi-send me-1"></i>На утверждение</button>
+    </form>
+    {% endif %}
+    {% if reviewer and plan.status != 'approved' %}
+    <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#reviewModal" data-action="approve"><i class="bi bi-check2-circle me-1"></i>Утвердить</button>
+    {% endif %}
+    {% if reviewer and plan.status in ('review', 'approved') %}
+    <button class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#reviewModal" data-action="return"><i class="bi bi-arrow-return-left me-1"></i>На доработку</button>
+    {% endif %}
+    {% if reviewer or (editable and plan.status in ('draft', 'returned')) %}
+    <form method="post" action="{{ url_for('ktp.delete', plan_id=plan.id) }}" class="m-0" onsubmit="return confirm('Удалить КТП целиком? Занятия в журнале останутся, но потеряют привязку к темам.')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm btn-outline-secondary" title="Удалить КТП"><i class="bi bi-trash"></i></button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+{% if reviewer %}
+<div class="modal fade" id="reviewModal" tabindex="-1" aria-labelledby="reviewTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="post" action="{{ url_for('ktp.status', plan_id=plan.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" id="reviewAction" value="approve">
+      <div class="modal-header"><h5 class="modal-title" id="reviewTitle">Утвердить КТП</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button></div>
+      <div class="modal-body">
+        <label class="form-label small" for="reviewComment" id="reviewLabel">Комментарий (необязательно)</label>
+        <textarea class="form-control" name="comment" id="reviewComment" rows="4" maxlength="2000"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
+        <button class="btn btn-sm btn-success" id="reviewSubmit">Утвердить</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if copy_targets %}
+<div class="modal fade" id="copyModal" tabindex="-1" aria-labelledby="copyTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="post" action="{{ url_for('ktp.copy', plan_id=plan.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header"><h5 class="modal-title" id="copyTitle">Скопировать КТП на группы</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button></div>
+      <div class="modal-body">
+        <p class="small text-muted">Для каждой отмеченной группы создаётся черновик с теми же темами, часами и ДЗ. Даты по плану не копируются.</p>
+        {% for g in copy_targets %}
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="group_ids" value="{{ g.id }}" id="cg{{ g.id }}" {{ 'disabled' if g.taken }}>
+          <label class="form-check-label" for="cg{{ g.id }}">{{ g.name }}{% if g.taken %} <span class="text-muted small">— КТП уже есть</span>{% endif %}</label>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
+        <button class="btn btn-sm btn-primary">Скопировать</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if editable %}
+{% if editable and institution_type == 'vuz' %}
+<div class="modal fade" id="rpdModal" tabindex="-1" aria-labelledby="rpdTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title" id="rpdTitle">Заполнить КТП из РПД</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button></div>
+      <div class="modal-body">
+        <p class="small text-muted mb-2">Разделы и темы с часами берутся из раздела «Структура» РПД — только темы выбранного семестра.
+          Каждый вид занятия темы (лекция, практика, лабораторная) — отдельная строка.</p>
+        <div id="rpdList" class="vstack gap-2 mb-3" role="radiogroup" aria-label="РПД и семестр"><div class="text-muted small">Ищу РПД этой дисциплины…</div></div>
+        <div class="vstack gap-1 small">
+          <label class="d-flex gap-2"><input type="checkbox" class="form-check-input" id="rpdPerPair" checked> По строке на каждую пару ({{ pair_hours }} ч) — каждое занятие журнала отмечает свою строку</label>
+          <label class="d-flex gap-2"><input type="checkbox" class="form-check-input" id="rpdSelf"> Добавить самостоятельную работу</label>
+          <label class="d-flex gap-2"><input type="checkbox" class="form-check-input" id="rpdDates" checked> Сразу расставить даты по расписанию группы</label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
+        <button type="button" class="btn btn-sm btn-primary" id="rpdRun" disabled>Заполнить</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+<div class="modal fade" id="datesModal" tabindex="-1" aria-labelledby="datesTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title" id="datesTitle">Даты по расписанию</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button></div>
+      <div class="modal-body">
+        <p class="small text-muted">Темы раскладываются по парам этой группы из расписания по порядку: тема на 2 часа — одна пара, на 4 — две.
+          Выходные дни из календаря пропускаются, самостоятельная работа даты не получает. Текущие даты будут заменены.</p>
+        <label class="form-label small" for="datesStart">Начать с даты</label>
+        <input type="date" class="form-control" id="datesStart" value="{{ d_from.isoformat() }}" min="{{ d_from.isoformat() }}" max="{{ d_to.isoformat() }}">
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
+        <button type="button" class="btn btn-sm btn-primary" id="datesRun">Расставить</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+<div class="ktoast" id="ktoast" role="status" aria-live="polite"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var EDIT = {{ 'true' if editable else 'false' }};
+  var TYPES = {{ lesson_types|list|tojson }}, CONTROL = {{ control_types|list|tojson }}, SELF = {{ self_types|list|tojson }};
+  var PAIR = {{ pair_hours }};
+  var URLS = {save: '{{ url_for("ktp.save", plan_id=plan.id) }}', dates: '{{ url_for("ktp.autodates", plan_id=plan.id) }}',
+              imp: '{{ url_for("ktp.import_xlsx", plan_id=plan.id) }}', rpdOpts: '{{ url_for("ktp.rpd_options", plan_id=plan.id) }}',
+              rpd: '{{ url_for("ktp.from_rpd", plan_id=plan.id) }}'};
+  var COVERED = {{ progress.covered|tojson }};
+  var items = {{ items|tojson }};
+  var body = document.getElementById('kbody'), empty = document.getElementById('kempty');
+  var dirty = false, toastTimer = null;
+
+  function toast(msg, ms) {
+    var t = document.getElementById('ktoast'); t.textContent = msg; t.style.display = 'block';
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.style.display = 'none'; }, ms || 4000);
+  }
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === 'text') e.textContent = attrs[k];
+      else if (k === 'value') e.value = attrs[k];
+      else if (k === 'cls') e.className = attrs[k];
+      else e.setAttribute(k, attrs[k]);
+    });
+    (kids || []).forEach(function (c) { if (c) e.appendChild(c); });
+    return e;
+  }
+  function setDirty(v) {
+    dirty = v;
+    var s = document.getElementById('saveState');
+    if (s) { s.textContent = v ? 'Есть несохранённые изменения' : 'Сохранено'; s.classList.toggle('dirty', v); }
+  }
+  function autosize(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+  function newTopic() { return {id: null, kind: 'topic', title: '', hours: PAIR, lesson_type: TYPES[0], homework: '', planned_date: ''}; }
+  function fmtDate(iso) { if (!iso) return ''; var p = iso.split('-'); return p[2] + '.' + p[1] + '.' + p[0]; }
+
+  function sectionSums() {
+    var out = {}, cur = null;
+    items.forEach(function (it, i) {
+      if (it.kind === 'section') { cur = i; out[i] = 0; }
+      else if (cur !== null) out[cur] += parseInt(it.hours, 10) || 0;
+    });
+    return out;
+  }
+
+  function render(focusIdx, focusField) {
+    body.innerHTML = '';
+    var sums = sectionSums(), n = 0;
+    items.forEach(function (it, i) {
+      var tr = el('tr', {cls: it.kind === 'section' ? 'sec' : ''});
+      tr.dataset.idx = i;
+      if (it.kind === 'topic') {
+        if (CONTROL.indexOf(it.lesson_type) !== -1) tr.classList.add('is-ctl');
+        if (SELF.indexOf(it.lesson_type) !== -1) tr.classList.add('is-self');
+      }
+      var title;
+      if (EDIT) {
+        title = el('textarea', {cls: 'title-in', rows: 1, 'aria-label': it.kind === 'section' ? 'Название раздела' : 'Тема занятия',
+                                placeholder: it.kind === 'section' ? 'Раздел 1. Название раздела' : 'Тема занятия', maxlength: 500, 'data-f': 'title'});
+        title.value = it.title;
+      } else title = el('span', {cls: 'ro', text: it.title});
+      if (it.kind === 'section') {
+        tr.appendChild(el('td', {cls: 'num'}));
+        tr.appendChild(el('td', {}, [title]));
+        tr.appendChild(el('td', {cls: 'c-h', text: sums[i] ? sums[i] + ' ч' : ''}));
+        tr.appendChild(el('td', {colspan: 4}));
+      } else {
+        n += 1;
+        tr.appendChild(el('td', {cls: 'num', text: String(n)}));
+        tr.appendChild(el('td', {}, [title]));
+        var cov = it.id ? (COVERED[it.id] || 0) : 0, doneTd = el('td', {cls: 'c-done'});
+        if (SELF.indexOf(it.lesson_type) !== -1) doneTd.appendChild(el('span', {cls: 'part-mark', text: 'сам.'}));
+        else if (cov >= (parseInt(it.hours, 10) || 0) && cov > 0) doneTd.appendChild(el('span', {cls: 'done-mark', text: '✓ ' + cov}));
+        else if (cov > 0) doneTd.appendChild(el('span', {cls: 'part-mark', text: cov + ' из ' + it.hours}));
+        if (EDIT) {
+          var sel = el('select', {'data-f': 'lesson_type', 'aria-label': 'Вид занятия'});
+          TYPES.forEach(function (t) { var o = el('option', {value: t, text: t}); if (t === it.lesson_type) o.selected = true; sel.appendChild(o); });
+          var hw = el('textarea', {rows: 1, 'data-f': 'homework', maxlength: 2000, 'aria-label': 'Домашнее задание'}); hw.value = it.homework || '';
+          tr.appendChild(el('td', {cls: 'c-h'}, [el('input', {type: 'number', min: 1, max: 200, value: it.hours, 'data-f': 'hours', 'aria-label': 'Часы'})]));
+          tr.appendChild(el('td', {cls: 'c-type'}, [sel]));
+          tr.appendChild(el('td', {cls: 'c-hw'}, [hw]));
+          tr.appendChild(el('td', {cls: 'c-date'}, [el('input', {type: 'date', value: it.planned_date || '', 'data-f': 'planned_date', 'aria-label': 'Дата по плану'})]));
+        } else {
+          tr.appendChild(el('td', {cls: 'c-h'}, [el('span', {cls: 'ro', text: String(it.hours)})]));
+          tr.appendChild(el('td', {cls: 'c-type'}, [el('span', {cls: 'ro', text: it.lesson_type})]));
+          tr.appendChild(el('td', {cls: 'c-hw'}, [el('span', {cls: 'ro', text: it.homework || ''})]));
+          tr.appendChild(el('td', {cls: 'c-date'}, [el('span', {cls: 'ro', text: fmtDate(it.planned_date)})]));
+        }
+        tr.appendChild(doneTd);
+      }
+      if (EDIT) {
+        var act = el('td', {cls: 'c-act'}, [
+          el('button', {type: 'button', cls: 'icon-btn', 'data-act': 'up', title: 'Выше', 'aria-label': 'Переместить выше'}, [el('i', {cls: 'bi bi-arrow-up'})]),
+          el('button', {type: 'button', cls: 'icon-btn', 'data-act': 'down', title: 'Ниже', 'aria-label': 'Переместить ниже'}, [el('i', {cls: 'bi bi-arrow-down'})]),
+          el('button', {type: 'button', cls: 'icon-btn', 'data-act': 'ins', title: 'Добавить тему ниже', 'aria-label': 'Добавить тему ниже'}, [el('i', {cls: 'bi bi-plus-lg'})]),
+          el('button', {type: 'button', cls: 'icon-btn danger', 'data-act': 'del', title: 'Удалить строку', 'aria-label': 'Удалить строку'}, [el('i', {cls: 'bi bi-x-lg'})])
+        ]);
+        tr.appendChild(act);
+      }
+      body.appendChild(tr);
+    });
+    empty.style.display = items.length ? 'none' : '';
+    body.querySelectorAll('textarea').forEach(autosize);
+    if (focusIdx !== undefined && focusIdx !== null) {
+      var row = body.querySelector('tr[data-idx="' + focusIdx + '"]');
+      var f = row && row.querySelector('[data-f="' + (focusField || 'title') + '"]');
+      if (f) f.focus();
+    }
+    recalc();
+  }
+
+  function recalc() {
+    var total = 0, self = 0;
+    items.forEach(function (it) {
+      if (it.kind !== 'topic') return;
+      var h = parseInt(it.hours, 10) || 0; total += h; if (SELF.indexOf(it.lesson_type) !== -1) self += h;
+    });
+    document.getElementById('sTotal').textContent = total;
+    var a = document.getElementById('sAud'); if (a) a.textContent = total - self;
+    var a2 = document.getElementById('sAud2'); if (a2) a2.textContent = total - self;
+    var sums = sectionSums();
+    Object.keys(sums).forEach(function (i) {
+      var c = body.querySelector('tr[data-idx="' + i + '"] .c-h'); if (c) c.textContent = sums[i] ? sums[i] + ' ч' : '';
+    });
+  }
+
+  if (EDIT) {
+    body.addEventListener('input', function (e) {
+      var f = e.target.dataset.f; if (!f) return;
+      var i = +e.target.closest('tr').dataset.idx;
+      items[i][f] = e.target.value;
+      if (e.target.tagName === 'TEXTAREA') autosize(e.target);
+      if (f === 'lesson_type') {
+        var tr = e.target.closest('tr');
+        tr.classList.toggle('is-ctl', CONTROL.indexOf(e.target.value) !== -1);
+        tr.classList.toggle('is-self', SELF.indexOf(e.target.value) !== -1);
+      }
+      if (f === 'hours' || f === 'lesson_type') recalc();
+      setDirty(true);
+    });
+    body.addEventListener('change', function (e) { if (e.target.tagName === 'SELECT') { items[+e.target.closest('tr').dataset.idx].lesson_type = e.target.value; recalc(); setDirty(true); } });
+    body.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-act]'); if (!b) return;
+      var i = +b.closest('tr').dataset.idx, act = b.dataset.act;
+      if (act === 'up' && i > 0) { items.splice(i - 1, 0, items.splice(i, 1)[0]); render(i - 1); }
+      else if (act === 'down' && i < items.length - 1) { items.splice(i + 1, 0, items.splice(i, 1)[0]); render(i + 1); }
+      else if (act === 'ins') { items.splice(i + 1, 0, newTopic()); render(i + 1); }
+      else if (act === 'del') {
+        var it = items[i];
+        if ((it.title || '').trim() && it.id && (COVERED[it.id] || 0) > 0 &&
+            !confirm('По этой теме уже проведены занятия. Удалить строку? Занятия в журнале останутся без привязки к КТП.')) return;
+        items.splice(i, 1); render(Math.min(i, items.length - 1));
+      } else return;
+      setDirty(true);
+    });
+    // Enter в теме — новая строка ниже (Shift+Enter — перенос строки)
+    body.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey && e.target.dataset.f === 'title') {
+        e.preventDefault();
+        var i = +e.target.closest('tr').dataset.idx;
+        items.splice(i + 1, 0, newTopic()); render(i + 1); setDirty(true);
+      }
+    });
+    // Вставка нескольких строк из Excel/Word
+    body.addEventListener('paste', function (e) {
+      if (e.target.dataset.f !== 'title') return;
+      var text = (e.clipboardData || window.clipboardData).getData('text');
+      if (!text || (text.indexOf('\n') === -1 && text.indexOf('\t') === -1)) return;
+      var lines = text.replace(/\r/g, '').split('\n').filter(function (l) { return l.trim(); });
+      if (!lines.length) return;
+      e.preventDefault();
+      var rows = lines.map(function (l) {
+        var c = l.split('\t').map(function (x) { return x.trim(); });
+        if (c.length > 1 && /^\d+[.)]?$/.test(c[0])) c.shift();          // колонка «№»
+        var h = c.length > 1 ? parseInt(String(c[1]).replace(',', '.'), 10) : NaN;
+        if (c.length > 1 && !isNaN(h) && h > 0) {
+          var t = TYPES[0], raw = (c[2] || '').toLowerCase();
+          TYPES.forEach(function (x) { if (raw && x.toLowerCase().indexOf(raw.slice(0, 5)) === 0) t = x; });
+          return {id: null, kind: 'topic', title: c[0], hours: h, lesson_type: t, homework: c[3] || '', planned_date: ''};
+        }
+        if (c.length === 1 && /^(раздел|модуль|мдк)/i.test(c[0])) return {id: null, kind: 'section', title: c[0]};
+        if (c.length > 1 && (isNaN(h) || !c[1])) return {id: null, kind: 'section', title: c[0]};
+        return {id: null, kind: 'topic', title: c[0], hours: PAIR, lesson_type: TYPES[0], homework: '', planned_date: ''};
+      });
+      var i = +e.target.closest('tr').dataset.idx;
+      var replace = !(items[i].title || '').trim();
+      items.splice.apply(items, [replace ? i : i + 1, replace ? 1 : 0].concat(rows));
+      render(); setDirty(true);
+      toast('Вставлено строк: ' + rows.length + '. Проверьте часы и вид занятия.');
+    });
+
+    document.getElementById('addTopic').addEventListener('click', function () { items.push(newTopic()); render(items.length - 1); setDirty(true); });
+    document.getElementById('addSection').addEventListener('click', function () {
+      items.push({id: null, kind: 'section', title: ''}); render(items.length - 1); setDirty(true);
+    });
+
+    function post(url, data) {
+      return fetch(url, {method: 'POST', credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCsrf(), 'X-Requested-With': 'XMLHttpRequest'},
+        body: JSON.stringify(data)}).then(function (r) {
+          return r.json().catch(function () { return {ok: false, error: 'Ошибка сервера (' + r.status + ')'}; });
+        });
+    }
+    var saveBtn = document.getElementById('saveBtn');
+    function save() {
+      saveBtn.disabled = true;
+      return post(URLS.save, {items: items}).then(function (r) {
+        saveBtn.disabled = false;
+        if (!r.ok) { toast(r.error || 'Не удалось сохранить', 7000); return false; }
+        items = r.items; setDirty(false); render();
+        var p = r.progress;
+        document.getElementById('sDone').textContent = p.done_hours;
+        document.getElementById('sBar').style.width = p.percent + '%';
+        toast('КТП сохранён');
+        return true;
+      }).catch(function () { saveBtn.disabled = false; toast('Нет связи с сервером — изменения не сохранены', 7000); return false; });
+    }
+    saveBtn.addEventListener('click', save);
+    document.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'ы')) { e.preventDefault(); save(); }
+    });
+    window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+    var submitForm = document.getElementById('submitForm');
+    if (submitForm) submitForm.addEventListener('submit', function (e) {
+      if (!dirty) return;
+      e.preventDefault();
+      save().then(function (ok) { if (ok) { dirty = false; submitForm.submit(); } });
+    });
+
+    document.getElementById('datesRun').addEventListener('click', function () {
+      post(URLS.dates, {items: items, start: document.getElementById('datesStart').value}).then(function (r) {
+        if (!r.ok) { toast(r.error || 'Не удалось расставить даты', 7000); return; }
+        var k = 0;
+        items.forEach(function (it, i) { if (it.kind === 'topic') it.planned_date = r.dates[i] || ''; });
+        bootstrap.Modal.getInstance(document.getElementById('datesModal')).hide();
+        render(); setDirty(true);
+        toast(r.missing_pairs ? 'Даты расставлены, но в расписании до конца семестра не хватает ' + r.missing_pairs + ' пар — у последних тем даты нет.'
+                              : 'Даты расставлены по расписанию (' + r.slots + ' пар в семестре). Не забудьте сохранить.', 7000);
+      });
+    });
+
+    // ── Из РПД (3.7.8)
+    var rpdModal = document.getElementById('rpdModal');
+    if (rpdModal) {
+      var rpdList = document.getElementById('rpdList'), rpdRun = document.getElementById('rpdRun'), rpdPick = null, rpdOpts = [];
+      function rpdUpd() { var c = rpdList.querySelector('input[name=rpdOpt]:checked'); rpdPick = c ? rpdOpts[+c.value] : null; rpdRun.disabled = !rpdPick; }
+      rpdList.addEventListener('change', rpdUpd);
+      var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); };
+      rpdModal.addEventListener('show.bs.modal', function () {
+        rpdPick = null; rpdOpts = []; rpdRun.disabled = true;
+        rpdList.innerHTML = '<div class="text-muted small">Ищу РПД этой дисциплины…</div>';
+        fetch(URLS.rpdOpts, {credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'}})
+          .then(function (r) { return r.json(); })
+          .then(function (r) {
+            if (!r.ok) { rpdList.innerHTML = '<div class="text-danger small">' + esc(r.error) + '</div>'; return; }
+            if (!r.options.length) {
+              rpdList.innerHTML = '<div class="alert alert-light border small mb-0">РПД этой дисциплины с темами на этот семестр не найдена. ' +
+                'Проверьте, что РПД перенесена или создана в разделе «РПД» и в её «Структуре» у тем указан семестр.</div>'; return;
+            }
+            rpdList.innerHTML = r.options.map(function (o, i) {
+              var sub = [o.code, o.plan, o.year].filter(Boolean).map(esc).join(' · ');
+              var badge = o.recommended ? ' <span class="badge text-bg-primary">подходит лучше всего</span>' : '';
+              var semTxt = o.sem ? o.sem + ' семестр' : 'семестр не указан';
+              var wl = r.workload ? ' · по нагрузке группы ' + r.workload + ' ч' : '';
+              return '<label class="border rounded-3 p-2 d-flex gap-2 align-items-start" style="cursor:pointer">' +
+                '<input type="radio" name="rpdOpt" class="form-check-input mt-1" value="' + i + '"' + (o.recommended ? ' checked' : '') + '>' +
+                '<span><b>' + esc(o.title) + '</b>' + badge + '<br><span class="small text-muted">' + sub + (sub ? ' · ' : '') + esc(o.status_label) + '</span><br>' +
+                '<span class="small">' + semTxt + ': тем ' + o.topics + ', аудиторных ' + o.aud + ' ч' + wl + '</span></span></label>';
+            }).join('');
+            rpdOpts = r.options; rpdUpd();
+          }).catch(function () { rpdList.innerHTML = '<div class="text-danger small">Нет связи с сервером</div>'; });
+      });
+      rpdRun.addEventListener('click', function () {
+        if (!rpdPick) return;
+        if (items.length && !confirm('Заменить текущие строки КТП (' + items.length + ') темами из РПД? Связь проведённых занятий с темами будет потеряна.')) return;
+        rpdRun.disabled = true;
+        post(URLS.rpd, {rpd_id: rpdPick.rpd_id, sem: rpdPick.sem, per_pair: document.getElementById('rpdPerPair').checked,
+                        with_self: document.getElementById('rpdSelf').checked}).then(function (r) {
+          rpdRun.disabled = false;
+          if (!r.ok) { toast(r.error || 'Не удалось заполнить', 7000); return; }
+          items = r.items.map(function (x) { x.id = null; return x; });
+          var finish = function (extra) {
+            bootstrap.Modal.getInstance(rpdModal).hide();
+            render(); setDirty(true);
+            toast(r.info + '. ' + (extra || '') + (r.warnings.length ? ' ' + r.warnings.join(' ') : '') + ' Проверьте строки и нажмите «Сохранить».', 9000);
+          };
+          if (!document.getElementById('rpdDates').checked) { finish(''); return; }
+          post(URLS.dates, {items: items, start: ''}).then(function (d) {
+            if (d.ok) { items.forEach(function (it, i) { if (it.kind === 'topic') it.planned_date = d.dates[i] || ''; });
+              finish(d.missing_pairs ? 'Даты расставлены, но до конца семестра не хватает ' + d.missing_pairs + ' пар.' : 'Даты расставлены по расписанию.'); }
+            else finish('Даты не расставлены: ' + (d.error || '') + '.');
+          });
+        }).catch(function () { rpdRun.disabled = false; toast('Нет связи с сервером', 6000); });
+      });
+    }
+
+    document.getElementById('importFile').addEventListener('change', function (e) {
+      var file = e.target.files[0]; if (!file) return;
+      var fd = new FormData(); fd.append('file', file);
+      fetch(URLS.imp, {method: 'POST', credentials: 'same-origin', headers: {'X-CSRFToken': getCsrf(), 'X-Requested-With': 'XMLHttpRequest'}, body: fd})
+        .then(function (r) { return r.json().catch(function () { return {ok: false, error: 'Ошибка сервера (' + r.status + ')'}; }); })
+        .then(function (r) {
+          e.target.value = '';
+          if (!r.ok) { toast(r.error, 8000); return; }
+          var topics = r.items.filter(function (x) { return x.kind === 'topic'; }).length;
+          var msg = 'В файле строк: ' + r.items.length + ' (тем: ' + topics + ').';
+          if (r.warnings && r.warnings.length) msg += '\n\nЗамечания:\n' + r.warnings.slice(0, 8).join('\n');
+          if (items.length) msg += '\n\nЗаменить текущие строки КТП (' + items.length + ')? Связь проведённых занятий с темами будет потеряна.';
+          if (items.length && !confirm(msg)) return;
+          items = r.items.map(function (x) { x.id = null; return x; });
+          render(); setDirty(true);
+          toast('Загружено из файла. Проверьте строки и нажмите «Сохранить».', 6000);
+        }).catch(function () { e.target.value = ''; toast('Нет связи с сервером', 6000); });
+    });
+  }
+
+  var reviewModal = document.getElementById('reviewModal');
+  if (reviewModal) reviewModal.addEventListener('show.bs.modal', function (e) {
+    var ret = e.relatedTarget && e.relatedTarget.dataset.action === 'return';
+    document.getElementById('reviewAction').value = ret ? 'return' : 'approve';
+    document.getElementById('reviewTitle').textContent = ret ? 'Вернуть КТП на доработку' : 'Утвердить КТП';
+    document.getElementById('reviewLabel').textContent = ret ? 'Что нужно исправить (обязательно)' : 'Комментарий (необязательно)';
+    var c = document.getElementById('reviewComment'); c.required = ret;
+    var b = document.getElementById('reviewSubmit'); b.textContent = ret ? 'Вернуть на доработку' : 'Утвердить';
+    b.className = 'btn btn-sm ' + (ret ? 'btn-danger' : 'btn-success');
+    {% if editable %}
+    if (!ret && dirty) { e.preventDefault(); toast('Сначала сохраните изменения в КТП'); }
+    {% endif %}
+  });
+
+  render();
+})();
+</script>
+{% endblock %}

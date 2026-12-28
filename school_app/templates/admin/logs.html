@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+{% block title %}Журнал событий • Администратор{% endblock %}
+
+{% block extra_css %}
+<style>
+.logs-wrap{background:#fff;border-radius:16px;border:1px solid #e8ecf0;box-shadow:0 1px 3px rgba(0,0,0,.06);}
+
+/* Бейджи действий */
+.act-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:3px 10px;border-radius:6px;
+  font-size:.72rem;font-weight:700;white-space:nowrap;
+}
+.act-login    {background:#eff6ff;color:#1a56db;}
+.act-logout   {background:#f5f3ff;color:#6d28d9;}
+.act-create   {background:#ecfdf5;color:#065f46;}
+.act-edit     {background:#fffbeb;color:#92400e;}
+.act-delete   {background:#fef2f2;color:#991b1b;}
+.act-other    {background:#f1f5f9;color:#475569;}
+
+/* Иконки действий */
+.act-icon{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:.82rem;flex-shrink:0;}
+.act-icon.login   {background:#eff6ff;color:#1a56db;}
+.act-icon.logout  {background:#f5f3ff;color:#6d28d9;}
+.act-icon.create  {background:#ecfdf5;color:#065f46;}
+.act-icon.edit    {background:#fffbeb;color:#92400e;}
+.act-icon.delete  {background:#fef2f2;color:#991b1b;}
+.act-icon.other   {background:#f1f5f9;color:#475569;}
+
+/* Пользователь */
+.user-chip{display:inline-flex;align-items:center;gap:6px;}
+.user-ava{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;background:#eff6ff;color:#1a56db;flex-shrink:0;}
+
+/* Таблица */
+.log-table{width:100%;border-collapse:collapse;}
+.log-table thead th{
+  padding:10px 14px;font-size:.7rem;font-weight:700;
+  color:#64748b;text-transform:uppercase;letter-spacing:.5px;
+  background:#f7f9fb;border-bottom:1px solid #e8ecf0;
+}
+.log-table tbody td{padding:11px 14px;font-size:.855rem;vertical-align:middle;border-bottom:1px solid #f3f6f9;}
+.log-table tbody tr:last-child td{border-bottom:none;}
+.log-table tbody tr:hover td{background:#fafbfc;}
+.log-table td.details{
+  max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:#475569;
+}
+.ip-mono{font-family:'JetBrains Mono',monospace;font-size:.78rem;color:#64748b;}
+.time-cell{white-space:nowrap;font-size:.8rem;color:#64748b;}
+
+/* Фильтр */
+.filter-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid #e8ecf0;}
+.filter-select{
+  border:1.5px solid #e8ecf0;border-radius:9px;
+  padding:6px 12px;font-size:.845rem;background:#f7f9fb;
+  cursor:pointer;min-width:200px;
+  transition:border-color .15s;
+}
+.filter-select:focus{outline:none;border-color:#1a56db;}
+.filter-btn{
+  padding:6px 18px;border-radius:9px;border:1.5px solid #e8ecf0;
+  background:#fff;font-size:.845rem;font-weight:600;cursor:pointer;
+  color:#374151;transition:all .15s;
+}
+.filter-btn:hover{border-color:#1a56db;color:#1a56db;background:#eff6ff;}
+.filter-reset{
+  padding:6px 14px;border-radius:9px;border:1.5px solid #fecdd3;
+  background:#fff1f2;font-size:.845rem;font-weight:600;cursor:pointer;
+  color:#e11d48;text-decoration:none;transition:background .15s;
+}
+.filter-reset:hover{background:#ffe4e6;}
+
+/* Пагинация */
+.pager{display:flex;gap:4px;justify-content:center;margin-top:20px;flex-wrap:wrap;}
+.pager-btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:34px;height:34px;border-radius:8px;
+  border:1.5px solid #e8ecf0;background:#fff;
+  font-size:.84rem;font-weight:600;color:#374151;text-decoration:none;
+  transition:all .15s;
+}
+.pager-btn:hover{border-color:#1a56db;color:#1a56db;background:#eff6ff;}
+.pager-btn.active{background:#1a56db;border-color:#1a56db;color:#fff;}
+.pager-btn.disabled{opacity:.4;pointer-events:none;}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Шапка -->
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Журнал событий</h1>
+    <p class="text-muted small mb-0">Аудит действий пользователей</p>
+  </div>
+  <div class="d-flex gap-2 align-items-center">
+    <span class="badge" style="background:#eff6ff;color:#1a56db;font-size:.8rem;padding:6px 14px;border-radius:8px">
+      <i class="bi bi-list-ul me-1"></i>{{ logs.total }} записей
+    </span>
+  </div>
+</div>
+
+<div class="logs-wrap">
+
+  <!-- Фильтр -->
+  <form method="GET" class="filter-row">
+    <select name="action" class="filter-select">
+      <option value="">Все действия</option>
+      {% for action in actions %}
+      <option value="{{ action }}" {{ 'selected' if action_filter == action }}>{{ action }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="filter-btn"><i class="bi bi-funnel me-1"></i>Применить</button>
+    {% if action_filter %}
+    <a href="{{ url_for('admin.logs') }}" class="filter-reset"><i class="bi bi-x-lg me-1"></i>Сбросить</a>
+    {% endif %}
+    <span class="ms-auto text-muted small">Страница {{ logs.page }} из {{ logs.pages }}</span>
+  </form>
+
+  <!-- Таблица -->
+  <div class="table-responsive">
+    <table class="log-table">
+      <thead>
+        <tr>
+          <th style="width:200px;padding-left:18px">Действие</th>
+          <th style="width:160px">Пользователь</th>
+          <th>Детали</th>
+          <th style="width:140px">IP</th>
+          <th style="width:155px;padding-right:18px">Время</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs.items %}
+
+        {# Определяем тип действия #}
+        {% if log.action and 'login' in log.action and 'logout' not in log.action %}
+          {% set atype = 'login' %}
+          {% set aicon = 'bi-box-arrow-in-right' %}
+        {% elif log.action and 'logout' in log.action %}
+          {% set atype = 'logout' %}
+          {% set aicon = 'bi-box-arrow-right' %}
+        {% elif log.action and ('create' in log.action or 'add' in log.action) %}
+          {% set atype = 'create' %}
+          {% set aicon = 'bi-plus-circle' %}
+        {% elif log.action and ('edit' in log.action or 'update' in log.action or 'change' in log.action) %}
+          {% set atype = 'edit' %}
+          {% set aicon = 'bi-pencil' %}
+        {% elif log.action and 'delete' in log.action %}
+          {% set atype = 'delete' %}
+          {% set aicon = 'bi-trash' %}
+        {% else %}
+          {% set atype = 'other' %}
+          {% set aicon = 'bi-dot' %}
+        {% endif %}
+
+        <tr>
+          <!-- Действие -->
+          <td style="padding-left:18px">
+            <div class="d-flex align-items-center gap-2">
+              <div class="act-icon {{ atype }}"><i class="bi {{ aicon }}"></i></div>
+              <span class="act-badge act-{{ atype }}">{{ log.action or '—' }}</span>
+            </div>
+          </td>
+
+          <!-- Пользователь -->
+          <td>
+            {% if log.user %}
+            <div class="user-chip">
+              <div class="user-ava">{{ log.user.username[0]|upper }}</div>
+              <span class="fw-semibold" style="font-size:.84rem">{{ log.user.username }}</span>
+            </div>
+            {% else %}
+            <span class="text-muted small">Система</span>
+            {% endif %}
+          </td>
+
+          <!-- Детали -->
+          <td class="details" title="{{ log.details or '' }}">
+            {{ log.details or '—' }}
+          </td>
+
+          <!-- IP -->
+          <td><span class="ip-mono">{{ log.ip_address or '—' }}</span></td>
+
+          <!-- Время -->
+          <td class="time-cell" style="padding-right:18px">
+            {% if log.created_at %}
+            <div style="font-weight:500;color:#374151">{{ log.created_at.strftime('%d.%m.%Y') }}</div>
+            <div style="font-size:.75rem;color:#94a3b8">{{ log.created_at.strftime('%H:%M:%S') }}</div>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5" style="text-align:center;padding:60px 24px;color:#94a3b8">
+            <i class="bi bi-journal-x" style="font-size:3rem;display:block;margin-bottom:12px;opacity:.3"></i>
+            Записей не найдено
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- Пагинация -->
+{% if logs.pages > 1 %}
+<nav class="pager" aria-label="Навигация по страницам">
+  {% if logs.has_prev %}
+  <a class="pager-btn" href="{{ url_for('admin.logs', page=logs.prev_num, action=action_filter) }}">
+    <i class="bi bi-chevron-left"></i>
+  </a>
+  {% endif %}
+
+  {% for page in logs.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+    {% if page %}
+    <a class="pager-btn {{ 'active' if page == logs.page }}"
+       href="{{ url_for('admin.logs', page=page, action=action_filter) }}">{{ page }}</a>
+    {% else %}
+    <span class="pager-btn disabled">…</span>
+    {% endif %}
+  {% endfor %}
+
+  {% if logs.has_next %}
+  <a class="pager-btn" href="{{ url_for('admin.logs', page=logs.next_num, action=action_filter) }}">
+    <i class="bi bi-chevron-right"></i>
+  </a>
+  {% endif %}
+</nav>
+{% endif %}
+
+{% endblock %}

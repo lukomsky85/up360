@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Приказ {{ order.order_number }} • Деканат{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
+  <a href="{{ url_for('dean.orders') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+  <div class="flex-grow-1">
+    <h1 class="h4 fw-bold mb-0">{{ order.title }}</h1>
+    <p class="text-muted small mb-0">Приказ № {{ order.order_number }} от {{ order.date.strftime('%d.%m.%Y') if order.date else '—' }}</p>
+  </div>
+  {% if order.status == 'draft' %}
+  <form method="POST" action="{{ url_for('dean.sign_order', id=order.id) }}" class="d-inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-success px-4" onclick="return confirm('Подписать приказ?')">
+      <i class="bi bi-pen me-1"></i>Подписать
+    </button>
+  </form>
+  {% endif %}
+  {% if order.status == 'signed' %}
+  <a href="{{ url_for('dean.archive_order', id=order.id) }}" class="btn btn-outline-secondary px-3"
+     onclick="return confirm('Переместить в архив?')"><i class="bi bi-archive me-1"></i>В архив</a>
+  {% endif %}
+</div>
+
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm p-4" style="border-radius:16px">
+      <h6 class="fw-bold mb-3">Информация</h6>
+      <table class="table table-sm table-borderless mb-0">
+        <tr><td class="text-muted small fw-semibold">Номер</td><td class="small">{{ order.order_number }}</td></tr>
+        <tr><td class="text-muted small fw-semibold">Тип</td><td class="small">{{ order.type_label }}</td></tr>
+        <tr><td class="text-muted small fw-semibold">Дата</td><td class="small">{{ order.date.strftime('%d.%m.%Y') if order.date else '—' }}</td></tr>
+        <tr><td class="text-muted small fw-semibold">Статус</td>
+            <td><span class="badge {{ 'bg-warning text-dark' if order.status=='draft' else ('bg-success' if order.status=='signed' else 'bg-secondary') }}">{{ order.status_label }}</span></td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="col-md-8">
+    {% if order.content %}
+    <div class="card border-0 shadow-sm p-4 mb-3" style="border-radius:16px">
+      <h6 class="fw-bold mb-2">Содержание</h6>
+      <p class="small text-muted mb-0">{{ order.content }}</p>
+    </div>
+    {% endif %}
+    {% if order.students %}
+    <div class="card border-0 shadow-sm p-4" style="border-radius:16px">
+      <h6 class="fw-bold mb-3">Студенты ({{ order.students|length }})</h6>
+      <div class="d-flex flex-wrap gap-2">
+        {% for s in order.students %}
+        <a href="{{ url_for('dean.student_detail', id=s.id) }}" class="badge bg-light text-dark border" style="font-size:.8rem;font-weight:500">
+          {{ s.full_name }}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

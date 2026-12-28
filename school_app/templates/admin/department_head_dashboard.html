@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}{{ term.department }} {{ department.name }} • {{ term.dept_head }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ department.name }}</h1>
+    <p class="text-muted small mb-0">
+      {% if department.faculty %}<i class="bi bi-building me-1"></i>{{ department.faculty.name }}{% endif %}
+    </p>
+  </div>
+</div>
+
+<!-- Статистика -->
+<div class="row g-3 mb-4">
+  {% for label, val, icon, color in [
+    ('Преподавателей', stats.teachers_count, 'bi-person-video3', 'blue'),
+    ('Часов нагрузки', stats.total_workload_hours, 'bi-clock', 'green'),
+    ('Ведомостей', stats.gradesheets_count, 'bi-file-earmark-text', 'amber'),
+    ('Учебных планов', stats.plans_count, 'bi-calendar3', 'violet'),
+  ] %}
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm p-3" style="border-radius:14px">
+      <div class="d-flex align-items-center gap-3">
+        <div style="width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;
+          background:{{ {'blue':'#eff6ff','green':'#f0fdf4','amber':'#fffbeb','violet':'#f5f3ff'}[color] }};
+          color:{{ {'blue':'#2563eb','green':'#16a34a','amber':'#d97706','violet':'#7c3aed'}[color] }}">
+          <i class="bi {{ icon }}"></i>
+        </div>
+        <div>
+          <div class="fw-bold fs-5 lh-1">{{ val }}</div>
+          <div class="text-muted" style="font-size:.78rem">{{ label }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Преподаватели кафедры -->
+<div class="card border-0 shadow-sm" style="border-radius:16px;overflow:hidden">
+  <div class="card-header bg-white border-0 px-4 pt-4 pb-2">
+    <h6 class="fw-bold mb-0">Преподаватели кафедры</h6>
+  </div>
+  <table class="table table-hover mb-0">
+    <thead style="background:#f8fafc">
+      <tr>
+        <th class="ps-4 py-3 small text-muted fw-semibold">{{ term.teacher }}</th>
+        <th class="py-3 small text-muted fw-semibold">Нагрузка (часов)</th>
+        <th class="py-3 small text-muted fw-semibold">Ведомостей</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for teacher in teachers %}
+      {% set tw = teacher_workloads.get(teacher.id, {}) %}
+      {% set gs = teacher_gradesheets.get(teacher.id, []) %}
+      <tr>
+        <td class="ps-4 py-3">
+          <div class="fw-semibold small">{{ teacher.name }}</div>
+          <div class="text-muted" style="font-size:.75rem">{{ teacher.email or '—' }}</div>
+        </td>
+        <td class="py-3">
+          <span class="badge bg-primary bg-opacity-10 text-primary">{{ tw.get('total_hours', 0) }} ч</span>
+        </td>
+        <td class="py-3 small text-muted">{{ gs|length }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="3" class="text-center py-4 text-muted small">Преподавателей нет</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

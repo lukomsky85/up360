@@ -1,0 +1,341 @@
+{% extends 'base.html' %}
+{% block title %}SEO{% endblock %}
+{% block page_title %}SEO сайта{% endblock %}
+{% block content %}
+<style>
+.sx{--ln:#e6eaf0;--mut:#64748b;--ink:#0f172a;--blue:#1a56db}
+.sx-tabs{display:flex;gap:2px;border-bottom:1px solid var(--ln);margin-bottom:18px;flex-wrap:wrap}
+.sx-tabs a{padding:9px 16px;font-size:.86rem;font-weight:600;color:var(--mut);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px}
+.sx-tabs a:hover{color:var(--ink)}
+.sx-tabs a.on{color:var(--blue);border-bottom-color:var(--blue)}
+.sx-tabs .badge{font-size:.68rem;margin-left:4px;vertical-align:1px}
+.sx-card{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:20px 22px;margin-bottom:16px}
+.sx-card h2{font-size:1rem;font-weight:700;margin:0 0 4px}
+.sx-card .sub{font-size:.82rem;color:var(--mut);margin:0 0 14px}
+.sx-f{margin-bottom:16px}
+.sx-f:last-child{margin-bottom:0}
+.sx-l{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:.82rem;font-weight:600;color:#334155;margin-bottom:5px}
+.sx-n{font-size:.74rem;font-weight:600;font-variant-numeric:tabular-nums;color:#15803d}
+.sx-n.warn{color:#b45309}.sx-n.bad{color:#dc2626}.sx-n.mute{color:#94a3b8}
+.sx-in{width:100%;padding:9px 12px;border:1px solid #d6dde8;border-radius:9px;font-size:.88rem;font-family:inherit;background:#fff}
+.sx-in:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,86,219,.12)}
+textarea.sx-in{resize:vertical;min-height:72px;line-height:1.45}
+.sx-h{font-size:.76rem;color:var(--mut);margin-top:5px}
+.sx-rec{font-size:.76rem;color:var(--mut);margin-top:5px}
+.sx-rec button{border:0;background:none;color:var(--blue);padding:0;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
+.sx-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+.sx-sticky{position:sticky;top:16px}
+.snip{border:1px solid var(--ln);border-radius:10px;padding:14px 16px;background:#fff;margin-bottom:12px;font-family:Arial,sans-serif}
+.snip .who{font-size:.72rem;color:var(--mut);font-weight:600;margin-bottom:8px;font-family:inherit}
+.snip.y .t{color:#0d0dc5;font-size:18px;line-height:1.3;margin-bottom:3px}
+.snip.y .u{color:#007700;font-size:13px;margin-bottom:3px}
+.snip.g .u{color:#202124;font-size:13px;margin-bottom:2px}
+.snip.g .t{color:#1a0dab;font-size:19px;line-height:1.3;margin-bottom:3px}
+.snip .d{color:#4d5156;font-size:13px;line-height:1.45}
+.snip .cut{color:#94a3b8}
+.soc{border:1px solid var(--ln);border-radius:10px;overflow:hidden;background:#fff}
+.soc img,.soc .ph{display:block;width:100%;aspect-ratio:1200/630;object-fit:cover;background:linear-gradient(135deg,#1a56db,#4f46e5)}
+.soc .ph{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+.soc .b{padding:10px 12px}
+.soc .dm{font-size:.7rem;color:#94a3b8}
+.soc .tt{font-size:.9rem;font-weight:700;color:var(--ink);line-height:1.3;margin:2px 0}
+.soc .dd{font-size:.8rem;color:var(--mut);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sx-save{display:flex;gap:10px;align-items:center;margin-top:4px}
+.sx-btn{display:inline-flex;align-items:center;gap:6px;padding:9px 20px;border-radius:9px;border:1px solid transparent;font-weight:600;font-size:.88rem;cursor:pointer;text-decoration:none}
+.sx-btn.pri{background:var(--blue);color:#fff}.sx-btn.pri:hover{background:#1446b5}
+.sx-btn.sec{background:#fff;border-color:#d6dde8;color:#334155}.sx-btn.sec:hover{background:#f8fafc}
+.sx-score{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.sx-ring{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-size:1.5rem;font-weight:800;flex:none}
+.sx-chk{list-style:none;margin:0;padding:0}
+.sx-chk li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;padding:10px 0;border-bottom:1px solid #f1f5f9;align-items:start}
+.sx-chk li:last-child{border-bottom:0}
+.sx-chk .ic{font-size:1rem;line-height:1.3}
+.sx-chk .ok .ic{color:#16a34a}.sx-chk .warn .ic{color:#d97706}.sx-chk .fail .ic{color:#dc2626}
+.sx-chk b{font-weight:600;font-size:.9rem}
+.sx-chk .dt{font-size:.8rem;color:var(--mut)}
+.sx-chk .fx{font-size:.8rem;color:#92400e;margin-top:2px}
+.sx-chk .fail .fx{color:#b91c1c}
+.sx-chk a.go{font-size:.78rem;white-space:nowrap}
+.sx-grp{font-size:.74rem;font-weight:700;color:var(--mut);margin:14px 0 2px}
+.sx-links{display:flex;flex-wrap:wrap;gap:8px}
+.sx-code{width:100%;font-family:ui-monospace,Menlo,monospace;font-size:.8rem;border:1px solid #d6dde8;border-radius:9px;padding:10px 12px;background:#f8fafc;resize:vertical}
+.sx-auto{font-size:.74rem;font-weight:600;padding:2px 8px;border-radius:6px;background:#ecfdf3;color:#15803d}
+.sx-auto.c{background:#fffbeb;color:#92400e}
+.sx-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.sx-kpi div{background:#fff;border:1px solid var(--ln);border-radius:12px;padding:14px 16px}
+.sx-kpi b{display:block;font-size:1.5rem;font-weight:800;line-height:1}
+.sx-kpi span{font-size:.75rem;color:var(--mut)}
+@media (max-width:960px){.sx-grid{grid-template-columns:minmax(0,1fr)}.sx-sticky{position:static}}
+</style>
+
+<div class="sx">
+<div style="margin:0 0 14px;padding:10px 14px;border:1px solid #dde5f2;border-radius:10px;background:#f5f8ff;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:.86rem">
+  <span>Телефон, почта, мессенджеры и реквизиты на главной</span>
+  <a href="{{ url_for('admin.admin_contacts') }}" class="sx-btn sec" style="margin-left:auto;padding:6px 14px">Контакты на сайте</a>
+</div>
+
+<nav class="sx-tabs">
+  <a href="?tab=editor" class="{{ 'on' if tab == 'editor' }}">Тексты и превью</a>
+  <a href="?tab=checks" class="{{ 'on' if tab == 'checks' }}">Проверка сайта</a>
+  <a href="?tab=stats" class="{{ 'on' if tab == 'stats' }}">Посещения</a>
+  <a href="?tab=files" class="{{ 'on' if tab == 'files' }}">Файлы</a>
+</nav>
+
+{% if tab == 'editor' %}
+<form method="POST">
+  <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="_tab" value="editor">
+  <div class="sx-grid">
+    <div>
+      <div class="sx-card">
+        <h2>Как сайт выглядит в поиске</h2>
+        <p class="sub">Заголовок и описание — то, что человек видит в выдаче Яндекса и Google до того, как зайти на сайт.</p>
+        {% for key, label, multi in [('title', 'Заголовок страницы (title)', false), ('description', 'Описание (description)', true)] %}
+        <div class="sx-f">
+          <label class="sx-l" for="f-{{ key }}"><span>{{ label }}</span><span class="sx-n" id="n-{{ key }}"></span></label>
+          {% if multi %}<textarea class="sx-in" id="f-{{ key }}" name="{{ key }}" rows="3" data-lim="{{ limits[key]|join(',') }}">{{ seo[key] }}</textarea>
+          {% else %}<input class="sx-in" id="f-{{ key }}" name="{{ key }}" value="{{ seo[key] }}" data-lim="{{ limits[key]|join(',') }}">{% endif %}
+          <div class="sx-rec">Лучше {{ limits[key][0] }}–{{ limits[key][1] }} знаков. Рекомендация: «{{ recommend[key] }}» —
+            <button type="button" data-fill="{{ key }}" data-val="{{ recommend[key] }}">подставить</button></div>
+        </div>
+        {% endfor %}
+        <div class="sx-f">
+          <label class="sx-l" for="f-keywords"><span>Ключевые слова</span></label>
+          <input class="sx-in" id="f-keywords" name="keywords" value="{{ seo.keywords }}">
+          <div class="sx-h">Яндекс и Google их почти не учитывают — заполнять не обязательно.</div>
+        </div>
+        <div class="sx-f">
+          <label class="sx-l" for="f-canonical"><span>Канонический адрес</span></label>
+          <input class="sx-in" id="f-canonical" name="canonical" value="{{ seo.canonical }}">
+        </div>
+      </div>
+
+      <div class="sx-card">
+        <h2>Как ссылка выглядит в мессенджерах</h2>
+        <p class="sub">Telegram, ВКонтакте, Max и WhatsApp показывают карточку с картинкой, заголовком и описанием.</p>
+        {% for key, label, multi in [('og_title', 'Заголовок карточки', false), ('og_description', 'Описание карточки', true)] %}
+        <div class="sx-f">
+          <label class="sx-l" for="f-{{ key }}"><span>{{ label }}</span><span class="sx-n" id="n-{{ key }}"></span></label>
+          {% if multi %}<textarea class="sx-in" id="f-{{ key }}" name="{{ key }}" rows="2" data-lim="{{ limits[key]|join(',') }}">{{ seo[key] }}</textarea>
+          {% else %}<input class="sx-in" id="f-{{ key }}" name="{{ key }}" value="{{ seo[key] }}" data-lim="{{ limits[key]|join(',') }}">{% endif %}
+          <div class="sx-rec">Рекомендация: «{{ recommend[key] }}» — <button type="button" data-fill="{{ key }}" data-val="{{ recommend[key] }}">подставить</button></div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="sx-card">
+        <h2>Поисковики и аналитика</h2>
+        <p class="sub">Коды подтверждения нужны, чтобы видеть запросы, по которым находят сайт, и ошибки индексации. Можно вставить весь тег — код возьмётся из него.</p>
+        <div class="sx-f">
+          <label class="sx-l" for="f-yv"><span>Яндекс Вебмастер — код подтверждения</span></label>
+          <input class="sx-in" id="f-yv" name="yandex_verification" value="{{ seo.yandex_verification }}" placeholder='например 1a2b3c4d5e6f7a8b или &lt;meta name="yandex-verification" …&gt;'>
+          <div class="sx-h">webmaster.yandex.ru → «Добавить сайт» → способ «Метатег».</div>
+        </div>
+        <div class="sx-f">
+          <label class="sx-l" for="f-gv"><span>Google Search Console — код подтверждения</span></label>
+          <input class="sx-in" id="f-gv" name="google_verification" value="{{ seo.google_verification }}" placeholder='или &lt;meta name="google-site-verification" …&gt;'>
+          <div class="sx-h">search.google.com/search-console → ресурс с префиксом URL → «Тег HTML».</div>
+        </div>
+        <div class="sx-f">
+          <label class="sx-l" for="f-ym"><span>Яндекс Метрика — номер счётчика</span></label>
+          <input class="sx-in" id="f-ym" name="ym_id" value="{{ seo.ym_id }}" inputmode="numeric" placeholder="например 12345678">
+        </div>
+        <div class="sx-f">
+          <label class="sx-l" for="f-ga"><span>Google Analytics — идентификатор</span></label>
+          <input class="sx-in" id="f-ga" name="ga_id" value="{{ seo.ga_id }}" placeholder="G-XXXXXXXXXX">
+        </div>
+        <div class="sx-f">
+          <label class="sx-l" for="f-vk"><span>ВКонтакте — ссылка на группу</span></label>
+          <input class="sx-in" id="f-vk" type="url" name="vk_url" value="{{ seo.vk_url }}" placeholder="https://vk.com/…">
+        </div>
+        <div class="sx-f">
+          <label class="sx-l" for="f-max"><span>Max — ссылка на канал</span></label>
+          <input class="sx-in" id="f-max" type="url" name="max_url" value="{{ seo.max_url }}" placeholder="https://max.ru/…">
+          <div class="sx-h">Соцсети попадают в подвал главной и в разметку организации для поисковиков.</div>
+        </div>
+      </div>
+      <div class="sx-save"><button class="sx-btn pri"><i class="bi bi-check-lg"></i>Сохранить</button>
+        <a href="?tab=checks" class="sx-btn sec">Проверить сайт</a></div>
+    </div>
+
+    <div class="sx-sticky">
+      <div class="snip y"><div class="who">Яндекс</div>
+        <div class="t" id="p-yt"></div><div class="u">{{ base_domain }}</div><div class="d" id="p-yd"></div></div>
+      <div class="snip g"><div class="who">Google</div>
+        <div class="u">{{ base_domain }}</div><div class="t" id="p-gt"></div><div class="d" id="p-gd"></div></div>
+      <div class="soc">
+        {% if og_image_exists %}<img src="/static/og-image.png?{{ cache_bust }}" alt="Картинка для соцсетей">{% else %}<div class="ph">Картинка не загружена</div>{% endif %}
+        <div class="b"><div class="dm">{{ base_domain }}</div><div class="tt" id="p-ot"></div><div class="dd" id="p-od"></div></div>
+      </div>
+      <p class="sx-h mt-2">Поисковик обрезает длинные строки — обрезанная часть показана серым.</p>
+    </div>
+  </div>
+</form>
+
+{% elif tab == 'checks' %}
+{% set a = audit %}
+{% set ring = '#16a34a' if a.score >= 85 else ('#d97706' if a.score >= 60 else '#dc2626') %}
+<div class="sx-card">
+  <div class="sx-score">
+    <div class="sx-ring" style="background:conic-gradient({{ ring }} {{ a.score }}%, #eef2f7 0);"><span style="background:#fff;width:66px;height:66px;border-radius:50%;display:grid;place-items:center;color:{{ ring }}">{{ a.score }}</span></div>
+    <div>
+      <h2 style="margin-bottom:6px">{% if a.fail %}Есть ошибки: {{ a.fail }}{% elif a.warn %}Можно улучшить: {{ a.warn }}{% else %}Всё в порядке{% endif %}</h2>
+      <p class="sub" style="margin:0">Главная, robots.txt, карта сайта и разметка проверены так, как их видит поисковый робот. Проверка занимает пару секунд.</p>
+    </div>
+    <a href="?tab=checks" class="sx-btn sec" style="margin-left:auto"><i class="bi bi-arrow-repeat"></i>Проверить снова</a>
+  </div>
+</div>
+<div class="sx-card">
+  {% for g in a['items']|map(attribute='group')|unique %}
+  <div class="sx-grp">{{ g }}</div>
+  <ul class="sx-chk">
+    {% for x in a['items'] if x.group == g %}
+    <li class="{{ x.status }}">
+      <span class="ic"><i class="bi {{ 'bi-check-circle-fill' if x.status == 'ok' else ('bi-exclamation-circle-fill' if x.status == 'warn' else 'bi-x-circle-fill') }}"></i></span>
+      <div><b>{{ x.title }}</b>{% if x.detail %}<div class="dt">{{ x.detail }}</div>{% endif %}{% if x.fix and x.status != 'ok' %}<div class="fx">{{ x.fix }}</div>{% endif %}</div>
+      {% if x.field and x.status != 'ok' %}<a class="go" href="?tab=editor#f-{{ {'yandex_verification': 'yv', 'google_verification': 'gv', 'ym_id': 'ym'}.get(x.field, x.field) }}">Исправить</a>{% else %}<span></span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endfor %}
+</div>
+<div class="sx-card">
+  <h2>Проверить в самих поисковиках</h2>
+  <div class="sx-links mt-2">
+    <a href="https://webmaster.yandex.ru" target="_blank" rel="noopener" class="sx-btn sec">Яндекс Вебмастер</a>
+    <a href="https://search.google.com/search-console" target="_blank" rel="noopener" class="sx-btn sec">Google Search Console</a>
+    <a href="https://webmaster.yandex.ru/tools/microtest/" target="_blank" rel="noopener" class="sx-btn sec">Валидатор разметки Яндекса</a>
+    <a href="https://search.google.com/test/rich-results?url=https://{{ base_domain }}/" target="_blank" rel="noopener" class="sx-btn sec">Расширенные результаты Google</a>
+  </div>
+</div>
+
+{% elif tab == 'stats' %}
+<div class="sx-kpi">
+  <div><b>{{ today_visits }}</b><span>людей сегодня</span></div>
+  <div><b>{{ stats|sum(attribute='bot_unique') }}</b><span>роботов за 14 дней</span></div>
+  <div><b style="color:#1a56db">{{ total_visits_period }}</b><span>людей за 14 дней</span></div>
+  <div><b style="color:#15803d">{{ total_regs_period }}</b><span>регистраций за 14 дней</span></div>
+  <div><b style="color:#b45309">{{ conv_rate }}%</b><span>конверсия в регистрацию</span></div>
+</div>
+<div class="sx-card">
+  <h2>Посещения и регистрации за 14 дней</h2>
+  {% if conv_stats %}
+  <canvas id="convChart" height="90"></canvas>
+  <script src="/static/vendor/chart.min.js"></script>
+  <script>
+    new Chart(document.getElementById('convChart'), {
+      type: 'bar',
+      data: {
+        labels: {{ conv_stats | map(attribute='day') | list | tojson }},
+        datasets: [
+          {type: 'bar', label: 'Люди', data: {{ conv_stats | map(attribute='visits') | list | tojson }}, backgroundColor: '#93b4f5', borderRadius: 4, yAxisID: 'y'},
+          {type: 'bar', label: 'Регистрации', data: {{ conv_stats | map(attribute='regs') | list | tojson }}, backgroundColor: '#16a34a', borderRadius: 4, yAxisID: 'y'},
+          {type: 'line', label: 'Конверсия, %', data: {{ conv_stats | map(attribute='rate') | list | tojson }}, borderColor: '#d97706', backgroundColor: '#d97706', yAxisID: 'y1', tension: .3}
+        ]
+      },
+      options: {responsive: true, plugins: {legend: {position: 'top'}},
+        scales: {y: {beginAtZero: true, ticks: {precision: 0}}, y1: {beginAtZero: true, position: 'right', grid: {drawOnChartArea: false}, ticks: {callback: function (v) { return v + '%'; }}}}}
+    });
+  </script>
+  {% else %}<p class="sub mb-0">Данных пока нет — посещения начнут считаться с первого визита.</p>{% endif %}
+  <p class="sx-h mt-3 mb-0">Человек — заход, где страница ожила в браузере: движение мыши, прокрутка, касание или 8 секунд на странице. Сканеры, превью ссылок, скрипты и подделки под браузер считаются роботами и в люди не попадают. Уникальность — по хэшу IP за день (сам IP не хранится). Конверсия — регистрации ÷ уникальные визиты.</p>
+</div>
+<div class="sx-card">
+  <h2>Люди и роботы по дням</h2>
+  <div style="overflow-x:auto"><table class="table table-sm mb-2" style="font-size:.88rem">
+    <thead><tr><th>День</th><th class="text-end">Людей</th><th class="text-end">Просмотров людьми</th><th class="text-end">Роботов</th><th class="text-end">Запросов роботов</th><th></th></tr></thead>
+    <tbody>{% for s in stats|reverse %}<tr{% if s.legacy %} style="color:#94a3b8"{% endif %}>
+      <td>{{ s.day }}</td><td class="text-end"><b>{{ s.unique }}</b></td><td class="text-end">{{ s.views }}</td>
+      <td class="text-end">{{ s.bot_unique }}</td><td class="text-end">{{ s.bot_views }}</td>
+      <td class="small">{% if s.legacy %}до честного учёта: известные роботы отсеяны задним числом, людей браузер не подтверждал{% elif s.pending %}ещё ждут подтверждения: {{ s.pending }}{% endif %}</td></tr>
+    {% else %}<tr><td colspan="6" class="text-muted">Заходов пока нет.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if bot_reasons %}<h2 style="margin-top:14px">Кого считаем роботами (14 дней)</h2>
+  <table class="table table-sm mb-0" style="font-size:.88rem"><thead><tr><th>Признак</th><th class="text-end">Адресов</th><th class="text-end">Запросов</th></tr></thead>
+    <tbody>{% for why, u, n in bot_reasons %}<tr><td>{{ why }}</td><td class="text-end">{{ u }}</td><td class="text-end">{{ n }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+
+</div>
+
+{% elif tab == 'files' %}
+<div class="sx-card">
+  <h2>Картинка для соцсетей</h2>
+  <p class="sub">Показывается в карточке ссылки в мессенджерах. Размер 1200×630, PNG, JPG или WEBP — уменьшится сама.</p>
+  <div class="sx-grid" style="grid-template-columns:minmax(0,320px) minmax(0,1fr)">
+    <div class="soc">{% if og_image_exists %}<img src="/static/og-image.png?{{ cache_bust }}" alt="Текущая картинка для соцсетей">{% else %}<div class="ph">Не загружена</div>{% endif %}</div>
+    <form method="POST" action="{{ url_for('admin.admin_seo_og_image_upload') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="file" name="og_image" accept=".png,.jpg,.jpeg,.webp" required class="sx-in mb-2">
+      <button class="sx-btn pri"><i class="bi bi-upload"></i>Загрузить</button>
+    </form>
+  </div>
+</div>
+
+{% for kind, label, url, name, action, is_custom, content in [
+     ('robots', 'robots.txt', '/robots.txt', 'robots_txt', url_for('admin.admin_seo_robots_save'), robots_is_custom, robots_custom),
+     ('sitemap', 'Карта сайта (sitemap.xml)', '/sitemap.xml', 'sitemap_xml', url_for('admin.admin_seo_sitemap_save'), sitemap_is_custom, sitemap_custom)] %}
+<div class="sx-card" id="{{ kind }}-editor">
+  <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+    <h2 class="m-0">{{ label }}</h2>
+    <span class="sx-auto{{ ' c' if is_custom }}">{{ 'свой вариант' if is_custom else 'собирается автоматически' }}</span>
+    <a href="{{ url }}" target="_blank" rel="noopener" class="ms-auto small">Открыть</a>
+  </div>
+  {% if is_custom %}
+  <p class="sub">Сейчас на сайте ваш вариант. Очистите поле и сохраните — вернётся автоматический{% if kind == 'sitemap' %}: он сам добавляет новые статьи блога и ставит настоящие даты изменений{% endif %}.</p>
+  {% else %}
+  <p class="sub">Ниже — то, что сейчас отдаёт сайт. Менять не нужно{% if kind == 'sitemap' %}: новые статьи блога попадают сюда сами{% endif %}. Свой вариант — только если точно знаете зачем.</p>
+  {% endif %}
+  <form method="POST" action="{{ action }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if is_custom %}
+    <textarea name="{{ name }}" rows="{{ 12 if kind == 'sitemap' else 9 }}" class="sx-code">{{ content }}</textarea>
+    {% else %}
+    <textarea rows="{{ 12 if kind == 'sitemap' else 9 }}" class="sx-code" readonly>{{ content }}</textarea>
+    <details class="mt-2"><summary class="small" style="cursor:pointer">Задать свой вариант</summary>
+      <textarea name="{{ name }}" rows="8" class="sx-code mt-2" placeholder="Пустое поле — автоматически"></textarea>
+    </details>
+    {% endif %}
+    <div class="mt-2"><button class="sx-btn sec"><i class="bi bi-save"></i>Сохранить {{ 'robots.txt' if kind == 'robots' else 'карту сайта' }}</button></div>
+  </form>
+</div>
+{% endfor %}
+{% endif %}
+</div>
+
+<script>
+(function () {
+  if (location.hash === '#robots-editor' || location.hash === '#sitemap-editor') {
+    if (!/[?&]tab=files/.test(location.search)) { location.replace('?tab=files' + location.hash); return; }
+  }
+  var f = {t: document.getElementById('f-title'), d: document.getElementById('f-description'),
+           ot: document.getElementById('f-og_title'), od: document.getElementById('f-og_description')};
+  if (!f.t) return;
+  function cut(el, text, max) {
+    el.textContent = '';
+    if (text.length <= max) { el.textContent = text; return; }
+    var i = text.lastIndexOf(' ', max); if (i < max * 0.6) i = max;
+    el.appendChild(document.createTextNode(text.slice(0, i) + ' '));
+    var s = document.createElement('span'); s.className = 'cut'; s.textContent = '… ' + text.slice(i).trim(); el.appendChild(s);
+  }
+  function count(input) {
+    var lim = (input.dataset.lim || '0,9999').split(',').map(Number), n = input.value.length;
+    var el = document.getElementById('n-' + input.name);
+    if (!el) return;
+    el.textContent = n + ' из ' + lim[0] + '–' + lim[1];
+    el.className = 'sx-n' + (n === 0 ? ' bad' : n > lim[1] ? ' bad' : n < lim[0] ? ' warn' : '');
+  }
+  function upd() {
+    cut(document.getElementById('p-yt'), f.t.value, 70); cut(document.getElementById('p-yd'), f.d.value, 160);
+    cut(document.getElementById('p-gt'), f.t.value, 60); cut(document.getElementById('p-gd'), f.d.value, 155);
+    document.getElementById('p-ot').textContent = f.ot.value || f.t.value;
+    document.getElementById('p-od').textContent = f.od.value || f.d.value;
+    [f.t, f.d, f.ot, f.od].forEach(count);
+  }
+  [f.t, f.d, f.ot, f.od].forEach(function (x) { x.addEventListener('input', upd); });
+  document.querySelectorAll('[data-fill]').forEach(function (b) {
+    b.addEventListener('click', function () { var el = document.getElementById('f-' + b.dataset.fill); el.value = b.dataset.val; el.focus(); upd(); });
+  });
+  upd();
+  if (location.hash) { var el = document.querySelector(location.hash); if (el) { el.focus(); el.scrollIntoView({block: 'center'}); } }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Статистика • {{ teacher.name }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-4">
+  <a href="{{ url_for('teacher.dashboard') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+  <h1 class="h4 fw-bold mb-0">Моя статистика</h1>
+</div>
+<div class="row g-3 mb-4">
+  {% for label, val, icon, bg, clr in [
+    ('Часов нагрузки',    total_hours,        'bi-clock',           '#eff6ff','#2563eb'),
+    ('Записей нагрузки',  workloads_count,    'bi-list-ul',         '#f0fdf4','#16a34a'),
+    ('Ведомостей',        grade_sheets_count, 'bi-file-earmark-text','#fffbeb','#d97706'),
+    ('Оценок выставлено', grades_count,       'bi-check-all',       '#f5f3ff','#7c3aed'),
+  ] %}
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm p-4 text-center" style="border-radius:14px">
+      <div style="width:44px;height:44px;border-radius:12px;background:{{ bg }};color:{{ clr }};display:flex;align-items:center;justify-content:center;font-size:1.1rem;margin:0 auto 10px">
+        <i class="bi {{ icon }}"></i>
+      </div>
+      <div class="fw-bold fs-4 lh-1 mb-1" style="color:#0f172a">{{ val }}</div>
+      <div class="text-muted small">{{ label }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% if semester_stats %}
+<div class="card border-0 shadow-sm p-4" style="border-radius:16px">
+  <h6 class="fw-bold mb-3">По семестрам</h6>
+  {% set max_h = (semester_stats.values()|map(attribute='hours')|max) or 1 %}
+  {% for sem, st in semester_stats.items() %}
+  <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+    <span class="small fw-semibold">{{ sem }}</span>
+    <div class="d-flex align-items-center gap-3">
+      <div style="width:160px;height:6px;background:#e2e8f0;border-radius:3px;overflow:hidden">
+        <div style="width:{{ ((st.hours/max_h)*100)|round }}%;height:100%;background:#2563eb;border-radius:3px"></div>
+      </div>
+      <span class="badge bg-primary bg-opacity-10 text-primary">{{ st.hours }} ч · {{ st.subjects }} дисц.</span>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

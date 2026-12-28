@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Зачётка{% endblock %}
+{% block extra_css %}{% include 'student/_style.html' %}
+<style>.rb{width:100%;border-collapse:collapse}.rb th{font-size:.76rem;font-weight:600;color:var(--mut);text-align:left;padding:8px 18px;border-bottom:1px solid var(--ln);background:#f8fafc}
+.rb td{padding:10px 18px;border-bottom:1px solid #f1f5f9;font-size:.92rem;vertical-align:middle}.rb tr:last-child td{border-bottom:0}.rb .g{text-align:right}
+.rb tr.bad td{background:#fef2f2}@media (max-width:640px){.rb .hide-sm{display:none}.rb td,.rb th{padding:9px 12px}}</style>{% endblock %}
+{% block content %}
+<div class="stu">
+  <div class="stu-h"><h1>Зачётка</h1><p>Итоговые оценки из ведомостей{% if st.record_book %} · № {{ st.record_book }}{% endif %}</p></div>
+  {% if rb.debts %}<div class="alert-debt"><b>Задолженности: {{ rb.debts|length }}.</b> {% for x in rb.debts %}{{ x.subject }}{{ ', ' if not loop.last }}{% endfor %}. Уточните у куратора, когда пересдача.</div>{% endif %}
+  {% for t in rb.terms %}
+  <div class="stu-card">
+    <div class="hd"><h2>{{ t.year ~ ', ' if t.year }}{{ t.semester ~ ' семестр' if t.semester else 'без семестра' }}</h2>{% if t.avg %}<span style="color:var(--mut);font-size:.86rem">средний {{ ('%.2f'|format(t.avg)).replace('.', ',') }}</span>{% endif %}</div>
+    <table class="rb">
+      <thead><tr><th>Дисциплина</th><th class="hide-sm">Форма</th><th class="hide-sm">Дата</th><th class="g">Оценка</th></tr></thead>
+      <tbody>{% for r in t.rows %}<tr class="{{ 'bad' if r.bad }}"><td>{{ r.subject }}{% if r.teacher %}<div style="font-size:.8rem;color:var(--mut)">{{ r.teacher }}</div>{% endif %}</td><td class="hide-sm">{{ r.form }}</td><td class="hide-sm">{{ r.date.strftime('%d.%m.%Y') if r.date and r.date.strftime is defined else (r.date or '') }}</td><td class="g"><span class="mk m{{ r.grade }}">{{ r.grade }}</span></td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="stu-card"><div class="stu-empty">Итоговых оценок пока нет — они появятся, когда преподаватель заполнит ведомость.</div></div>
+  {% endfor %}
+</div>
+{% endblock %}

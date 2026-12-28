@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Печать{% endblock %}</title>
+    
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    
+    <!-- Динамические стили для печати (через Jinja2) -->
+    <style id="print-styles">
+        :root {
+            --print-font-size: {{ print_settings.font_size|default('10pt') }};
+            --print-line-height: {{ print_settings.line_height|default('1.3') }};
+            --print-margin-top: {{ print_settings.margin_top|default('1.5cm') }};
+            --print-margin-bottom: {{ print_settings.margin_bottom|default('1.5cm') }};
+            --print-margin-left: {{ print_settings.margin_left|default('1cm') }};
+            --print-margin-right: {{ print_settings.margin_right|default('1cm') }};
+            --print-header-color: {{ print_settings.header_color|default('#1e2b37') }};
+            --print-border-color: {{ print_settings.border_color|default('#000') }};
+            --print-show-stats: {{ 'block' if print_settings.show_stats else 'none' }};
+            --print-show-signature: {{ 'block' if print_settings.show_signature else 'none' }};
+            --print-show-filters: {{ 'inline' if print_settings.show_filters else 'none' }};
+            --print-show-page-numbers: {{ 'inline' if print_settings.show_page_numbers else 'none' }};
+        }
+        
+        @page {
+            size: A4 {{ print_settings.orientation|default('portrait') }};
+            margin: {{ print_settings.margin_top|default('1.5cm') }} 
+                    {{ print_settings.margin_right|default('1cm') }} 
+                    {{ print_settings.margin_bottom|default('1.5cm') }} 
+                    {{ print_settings.margin_left|default('1cm') }};
+        }
+    </style>
+    
+    <style>
+        /* ===== БАЗОВЫЕ СТИЛИ ===== */
+        
+        /* ===== ЭКРАН (предпросмотр) ===== */
+        @media screen {
+            body {
+                background: #f8f9fa;
+                padding: 2rem;
+                font-family: system-ui, -apple-system, sans-serif;
+            }
+            .print-container {
+                max-width: 210mm;
+                min-height: 297mm;
+                margin: 0 auto;
+                background: #fff;
+                padding: 2cm;
+                box-shadow: 0 0 20px rgba(0,0,0,0.1);
+                position: relative;
+            }
+            .no-print {
+                display: block !important;
+            }
+            .print-controls {
+                position: fixed;
+                top: 1rem;
+                right: 1rem;
+                background: #fff;
+                padding: 1rem;
+                border-radius: 8px;
+                box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+                z-index: 1000;
+                min-width: 200px;
+            }
+            .print-preview-hint {
+                position: fixed;
+                bottom: 1rem;
+                left: 50%;
+                transform: translateX(-50%);
+                background: #fff;
+                padding: 0.5rem 1rem;
+                border-radius: 4px;
+                box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+                font-size: 0.85rem;
+                color: #666;
+            }
+        }
+        
+        /* ===== ПЕЧАТЬ ===== */
+        @media print {
+            /* Скрыть ВСЁ кроме контента */
+            .no-print,
+            .print-controls,
+            .btn,
+            nav,
+            footer,
+            .alert,
+            .modal,
+            .dropdown,
+            form:not(.print-form) {
+                display: none !important;
+                visibility: hidden !important;
+            }
+            
+            body {
+                background: #fff !important;
+                color: #000 !important;
+                font-size: var(--print-font-size) !important;
+                line-height: var(--print-line-height) !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                font-family: Arial, "Helvetica Neue", Helvetica, sans-serif !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            
+            .print-container {
+                max-width: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+                width: 100% !important;
+            }
+            
+            /* Разрывы страниц */
+            .page-break-before { page-break-before: always !important; }
+            .page-break-after { page-break-after: always !important; }
+            .page-break-inside-avoid { page-break-inside: avoid !important; }
+            tr, .print-row { page-break-inside: avoid !important; }
+            
+            /* Таблицы для печати */
+            .print-table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                font-size: 9pt !important;
+            }
+            .print-table th,
+            .print-table td {
+                border: 1px solid var(--print-border-color) !important;
+                padding: 4px 6px !important;
+                background: #fff !important;
+                color: #000 !important;
+                vertical-align: top !important;
+            }
+            .print-table thead {
+                background: #f8f9fa !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .print-table th {
+                font-weight: bold !important;
+                text-transform: uppercase !important;
+                font-size: 8pt !important;
+                text-align: left !important;
+            }
+            .print-table td strong {
+                font-weight: bold !important;
+            }
+            .print-table .text-muted {
+                color: #666 !important;
+                font-size: 8pt !important;
+            }
+            
+            /* Заголовки для печати */
+            .print-header {
+                border-bottom: 2px solid var(--print-header-color) !important;
+                padding-bottom: 1rem !important;
+                margin-bottom: 1.5rem !important;
+                display: block !important;
+            }
+            .print-header h1,
+            .print-header h2 {
+                color: var(--print-header-color) !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            
+            /* Статистика для печати */
+            .print-stats {
+                display: var(--print-show-stats) !important;
+                grid-template-columns: repeat({{ print_settings.stats_columns|default(4) }}, 1fr) !important;
+                gap: 0.5rem !important;
+                margin-bottom: 1rem !important;
+            }
+            .print-stat {
+                border: 1px solid var(--print-border-color) !important;
+                padding: 0.5rem !important;
+                text-align: center !important;
+                font-size: 9pt !important;
+            }
+            .print-stat .value {
+                font-size: 14pt !important;
+                font-weight: bold !important;
+                display: block !important;
+            }
+            .print-stat .label {
+                font-size: 8pt !important;
+                color: #666 !important;
+            }
+            
+            /* Бейджи для печати */
+            .print-badge {
+                border: 1px solid var(--print-border-color) !important;
+                background: #fff !important;
+                color: #000 !important;
+                font-size: 8pt !important;
+                padding: 2px 4px !important;
+                font-weight: normal !important;
+            }
+            
+            /* Футер для печати */
+            .print-footer {
+                border-top: 1px solid var(--print-border-color) !important;
+                margin-top: 2rem !important;
+                padding-top: 1rem !important;
+                font-size: 9pt !important;
+                display: block !important;
+            }
+            
+            /* Подписи для печати */
+            .print-signature {
+                display: var(--print-show-signature) !important;
+                margin-top: 2rem !important;
+            }
+            .print-signature-line {
+                border-top: 1px solid var(--print-border-color) !important;
+                width: 200px !important;
+                padding-top: 0.25rem !important;
+                text-align: center !important;
+                font-size: 8pt !important;
+            }
+            
+            /* Фильтры в заголовке */
+            .print-header .small {
+                display: var(--print-show-filters) !important;
+            }
+            
+            /* Нумерация страниц */
+            .page-number::after {
+                content: counter(page);
+                display: var(--print-show-page-numbers) !important;
+            }
+            .total-pages::after {
+                content: counter(pages);
+                display: var(--print-show-page-numbers) !important;
+            }
+            
+            /* Цвета для экономии чернил */
+            .text-primary { color: #000 !important; }
+            .text-muted { color: #666 !important; }
+            .border-primary { border-color: #000 !important; }
+            .bg-primary, .bg-success, .bg-warning, .bg-danger {
+                background: #fff !important;
+                color: #000 !important;
+                border: 1px solid #000 !important;
+            }
+        }
+        
+        /* Скрыть элементы печати на экране */
+        .print-header,
+        .print-footer,
+        .print-stats,
+        .print-signature,
+        .d-print-block {
+            display: none;
+        }
+        
+        @media print {
+            .d-print-block { display: block !important; }
+            .d-print-none { display: none !important; }
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Панель управления (только для экрана) -->
+    <div class="print-controls no-print">
+        <h6 class="mb-2"><i class="bi bi-printer me-1"></i>Печать</h6>
+        <button class="btn btn-primary btn-sm w-100 mb-2" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i>Печать / PDF
+        </button>
+        <button class="btn btn-outline-secondary btn-sm w-100" onclick="window.close()">
+            <i class="bi bi-x-lg me-1"></i>Закрыть
+        </button>
+    </div>
+    
+    <!-- Подсказка для экрана -->
+    <div class="print-preview-hint no-print">
+        <i class="bi bi-info-circle me-1"></i>
+        Нажмите «Печать» и выберите «Сохранить как PDF» для экспорта
+    </div>
+    
+    <!-- Контейнер для печати -->
+    <div class="print-container">
+        <!-- Заголовок документа -->
+        {% block print_header %}
+        <div class="print-header mb-4">
+            <div class="text-center">
+                {% if logo_url %}
+                <img src="{{ logo_url }}" alt="" style="height:48px;max-width:200px;object-fit:contain;margin-bottom:8px;display:inline-block">
+                {% endif %}
+                <h1 class="mb-1">{{ print_settings.organization_name|default('Учебный План 360°') }}</h1>
+                <p class="mb-1">{{ print_settings.document_title|default('Документ') }}</p>
+                <p class="small text-muted">
+                    Сформирован: {{ now().strftime('%d.%m.%Y %H:%M') }}
+                    {% if print_settings.show_filters and filters %}
+                    <br>Фильтры: {% for key, value in filters.items() %}{% if value %}{{ key }}: {{ value }} {% endif %}{% endfor %}
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+        {% endblock %}
+        
+        <!-- Статистика -->
+        {% block print_stats %}
+        {% if print_settings.show_stats and stats %}
+        <div class="print-stats mb-3">
+            {% for stat in stats %}
+            <div class="print-stat">
+                <span class="value">{{ stat.value }}</span>
+                <span class="label">{{ stat.label }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endblock %}
+        
+        <!-- Основной контент (переопределяется в дочерних шаблонах) -->
+        {% block print_content %}{% endblock %}
+        
+        <!-- Подписи -->
+        {% block print_signature %}
+        {% if print_settings.show_signature %}
+        <div class="print-signature mt-4 pt-3 border-top">
+            <div class="print-signature-line">
+                {{ print_settings.signature_left|default('Ответственный') }}<br>
+                ____________________
+            </div>
+            <div class="print-signature-line">
+                {{ print_settings.signature_right|default('Дата') }}<br>
+                {{ now().strftime('%d.%m.%Y') }}
+            </div>
+        </div>
+        {% endif %}
+        {% endblock %}
+        
+        <!-- Футер документа -->
+        {% block print_footer %}
+        <div class="print-footer">
+            <div class="row">
+                <div class="col-6">
+                    <small class="text-muted">
+                        {{ print_settings.footer_left|default('Документ сформирован в системе «Учебный План 360°»') }}
+                    </small>
+                </div>
+                <div class="col-6 text-end">
+                    <small class="text-muted">
+                        Стр. <span class="page-number"></span> из <span class="total-pages"></span>
+                    </small>
+                </div>
+            </div>
+        </div>
+        {% endblock %}
+    </div>
+    
+    {% block extra_js %}{% endblock %}
+    
+    <!-- Скрипты для печати -->
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Обновить дату при открытии
+        const sigDate = document.getElementById('printSigDate');
+        if (sigDate) {
+            sigDate.textContent = new Date().toLocaleDateString('ru-RU');
+        }
+        
+        // Обработка перед печатью
+        window.onbeforeprint = function() {
+            // Скрыть элементы управления
+            document.querySelectorAll('.no-print').forEach(el => {
+                el.style.display = 'none';
+            });
+        };
+        
+        // Обработка после печати
+        window.onafterprint = function() {
+            // Восстановить элементы (если окно не закрылось)
+            document.querySelectorAll('.no-print').forEach(el => {
+                el.style.display = '';
+            });
+        };
+        
+        // Закрытие по Escape
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                window.close();
+            }
+        });
+    });
+    </script>
+</body>
+</html>

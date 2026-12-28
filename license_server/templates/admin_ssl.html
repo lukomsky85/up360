@@ -1,0 +1,335 @@
+{% extends 'base.html' %}
+{% block title %}SSL-сертификаты{% endblock %}
+{% block page_title %}SSL-сертификаты{% endblock %}
+
+{% block content %}
+<style>
+.sl{--ln:#e6eaf0;--mut:#64748b;--ink:#0f172a;--ok:#15803d;--okbg:#ecfdf3;--bad:#b91c1c;--badbg:#fef2f2;--warn:#92400e;--warnbg:#fffbeb;--blue:#1a56db;--bluebg:#eff6ff;color:#1e293b}
+.sl-head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
+.sl-head p{margin:0;color:var(--mut);font-size:.85rem;max-width:78ch}
+.sl-acts{display:flex;gap:8px;flex-wrap:wrap}
+.sl-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.sl-k{background:#fff;border:1px solid var(--ln);border-radius:12px;padding:14px 16px;min-width:0}
+.sl-k b{display:block;font-size:1.6rem;font-weight:800;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.sl-k span{display:block;font-size:.75rem;color:var(--mut);margin-top:5px}
+.sl-k small{display:block;font-size:.72rem;color:#94a3b8;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sl-k.ok b{color:var(--ok)}.sl-k.bad b{color:var(--bad)}.sl-k.warn b{color:var(--warn)}.sl-k.zero b{color:#cbd5e1}
+.sl-k.wait b{color:#cbd5e1}
+.sl-alert{display:none;border:1px solid #fecaca;background:var(--badbg);color:#991b1b;border-radius:12px;padding:10px 14px;font-size:.85rem;margin-bottom:12px}
+.sl-alert.on{display:block}
+.sl-alert ul{margin:4px 0 0;padding-left:18px}
+.sl-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.sl-search{flex:1 1 220px;max-width:340px;position:relative}
+.sl-search input{width:100%;padding:7px 12px 7px 32px;border:1px solid var(--ln);border-radius:9px;font-size:.85rem;background:#fff}
+.sl-search i{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:#94a3b8}
+.sl-seg{display:inline-flex;border:1px solid var(--ln);border-radius:9px;overflow:hidden;background:#fff}
+.sl-seg button{border:0;background:transparent;padding:6px 12px;font-size:.8rem;color:#475569;cursor:pointer;white-space:nowrap}
+.sl-seg button+button{border-left:1px solid var(--ln)}
+.sl-seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.sl-seg button small{opacity:.7;margin-left:3px}
+.sl-when{margin-left:auto;font-size:.75rem;color:#94a3b8}
+.sl-card{background:#fff;border:1px solid var(--ln);border-radius:14px;overflow:hidden}
+.sl-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) 150px auto;gap:16px;align-items:center;padding:12px 18px;border-top:1px solid #f1f5f9}
+.sl-row:first-child{border-top:0}
+.sl-row.hd{background:#f8fafc;font-size:.72rem;font-weight:600;color:var(--mut);padding:9px 18px}
+.sl-dom{font-weight:700;color:var(--ink);font-size:.93rem;word-break:break-all}
+.sl-dom a{color:inherit;text-decoration:none}.sl-dom a:hover{color:var(--blue);text-decoration:underline}
+.sl-sub{font-size:.75rem;color:var(--mut);margin-top:2px;word-break:break-all}
+.sl-own{font-size:.82rem;min-width:0}
+.sl-own .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sl-own .s{font-size:.72rem;color:var(--mut)}
+.sl-own.none .t{color:var(--warn);font-weight:600}
+.sl-st{display:inline-flex;align-items:center;gap:6px;font-size:.74rem;font-weight:700;padding:3px 10px;border-radius:14px;line-height:1.35}
+.sl .vh{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.sl-st::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0}
+.sl-st.ok{background:var(--okbg);color:var(--ok)}
+.sl-st.bad{background:var(--badbg);color:var(--bad)}
+.sl-st.warn{background:var(--warnbg);color:var(--warn)}
+.sl-st.wait{background:#f1f5f9;color:#94a3b8}
+.sl-st.wait::before{animation:slp 1s infinite ease-in-out}
+@keyframes slp{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.sl-st.wait::before{animation:none}}
+.sl-det{font-size:.72rem;color:var(--mut);margin-top:4px}
+.sl-exp .d{font-weight:700;font-variant-numeric:tabular-nums;font-size:.88rem}
+.sl-exp .d.ok{color:var(--ok)}.sl-exp .d.warn{color:var(--warn)}.sl-exp .d.bad{color:var(--bad)}
+.sl-exp .w{font-size:.74rem;color:var(--mut)}
+.sl-life{height:5px;background:#eef2f7;border-radius:3px;margin-top:5px;overflow:hidden}
+.sl-life i{display:block;height:100%;border-radius:3px;background:#22c55e}
+.sl-life i.warn{background:#f59e0b}.sl-life i.bad{background:#ef4444}
+.sl-btns{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.sl-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border:1px solid var(--ln);background:#fff;color:#334155;
+  border-radius:8px;font-size:.76rem;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap;line-height:1.5}
+.sl-btn:hover{background:#f8fafc;color:var(--ink)}
+.sl-btn:focus-visible,.sl-seg button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.sl-btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.sl-btn.pri:hover{background:#1446b5;color:#fff}
+.sl-btn.danger{color:#be123c;border-color:#fecdd3}
+.sl-btn.danger:hover{background:#fff1f2}
+.sl-btn[disabled]{opacity:.45;cursor:not-allowed}
+.sl-more{display:none;grid-column:1/-1;background:#f8fafc;border-radius:10px;padding:10px 14px;font-size:.78rem;color:#334155}
+.sl-more.on{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 18px}
+.sl-more b{font-weight:600;color:var(--mut);margin-right:4px}
+.sl-more code{font-size:.72rem;color:#475569;word-break:break-all}
+.sl-empty{padding:30px;text-align:center;color:var(--mut)}
+.sl-new{display:none;background:#fff;border:1px solid var(--ln);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+.sl-new.on{display:block}
+.sl-new form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end}
+.sl-new label{font-size:.78rem;font-weight:600;color:#334155;display:block;margin-bottom:3px}
+.sl-new input,.sl-dlg input,.sl-dlg select{width:100%;padding:7px 10px;border:1px solid var(--ln);border-radius:8px;font-size:.85rem;background:#fff}
+.sl-new p{font-size:.78rem;color:var(--mut);margin:8px 0 0}
+.sl-dlg{border:0;border-radius:14px;padding:0;max-width:520px;width:calc(100% - 32px);box-shadow:0 20px 50px rgba(15,23,42,.25)}
+.sl-dlg::backdrop{background:rgba(15,23,42,.45)}
+.sl-dlg form{padding:20px 22px}
+.sl-dlg h3{font-size:1.05rem;font-weight:700;margin:0 0 6px}
+.sl-dlg p{font-size:.84rem;color:#475569;margin:0 0 12px}
+.sl-dlg label{font-size:.78rem;font-weight:600;color:#334155;display:block;margin:10px 0 3px}
+.sl-dlg .warn{background:var(--warnbg);color:var(--warn);border-radius:9px;padding:8px 11px;font-size:.8rem;margin:0 0 4px}
+.sl-dlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.sl-foot{font-size:.76rem;color:#94a3b8;margin-top:12px;line-height:1.6}
+@media (max-width:1100px){
+  .sl-row{grid-template-columns:minmax(0,1fr);gap:8px}
+  .sl-row.hd{display:none}
+  .sl-btns{justify-content:flex-start}
+  .sl-exp{max-width:320px}
+  .sl-new form{grid-template-columns:1fr}
+  .sl-when{margin-left:0;width:100%}
+}
+</style>
+
+<div class="sl">
+  <div class="sl-head">
+    <p>Сертификаты Let's Encrypt на этом сервере. Срок и домены берутся из самих файлов сертификатов, а состояние — из живой проверки:
+      куда указывает DNS, какой сертификат на самом деле отдаёт сайт и доверяет ли ему браузер.</p>
+    <div class="sl-acts">
+      <button type="button" class="sl-btn" id="slRecheck"><i class="bi bi-arrow-repeat"></i>Проверить сейчас</button>
+      <button type="button" class="sl-btn pri" id="slNewBtn" aria-expanded="false" aria-controls="slNew"><i class="bi bi-plus-lg"></i>Получить сертификат</button>
+    </div>
+  </div>
+
+  {% if err %}<div class="sl-alert on">Не удалось прочитать сертификаты: {{ err }}</div>{% endif %}
+
+  <div class="sl-new" id="slNew">
+    <form method="post" action="{{ url_for('admin.admin_ssl_obtain') }}">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <div><label for="slDom">Домен</label><input id="slDom" name="domain" placeholder="college.{{ base or 'up-360.ru' }}" required autocomplete="off"></div>
+      <div><label for="slMail">Email для писем Let's Encrypt</label><input id="slMail" name="email" type="email" value="{{ op_email }}"></div>
+      <button class="sl-btn pri" style="height:36px">Получить</button>
+    </form>
+    <p>Домен уже должен указывать на этот сервер, а сайт для него — быть в nginx. Новые инстансы получают сертификат сами при развёртывании.</p>
+  </div>
+
+  <div class="sl-top" aria-live="polite">
+    <div class="sl-k"><b>{{ stats.total }}</b><span>сертификатов</span></div>
+    <div class="sl-k wait" id="kOk"><b>…</b><span>работают</span><small>проверяю сайты</small></div>
+    <div class="sl-k wait" id="kBad"><b>…</b><span>требуют внимания</span><small>&nbsp;</small></div>
+    <div class="sl-k {{ 'warn' if stats.soon else 'zero' }}"><b>{{ stats.soon }}</b><span>истекают за 30 дней</span>
+      <small>{% if stats.nearest %}ближайший: {{ stats.nearest.domains[0] }}, {{ stats.nearest.days_left }} дн.{% else %}&nbsp;{% endif %}</small></div>
+    <div class="sl-k {{ 'warn' if stats.unused else 'zero' }}"><b>{{ stats.unused }}</b><span>не используются</span><small>нет ни сайта, ни инстанса</small></div>
+    <div class="sl-k {{ 'ok' if timer.active else 'bad' }}"><b>{{ 'вкл' if timer.active else 'выкл' }}</b><span>автопродление</span>
+      <small>{% if timer.next %}следующее: {{ timer.next }}{% elif timer.kind == 'cron' %}по расписанию cron{% else %}таймер certbot не запущен{% endif %}</small></div>
+  </div>
+
+  <div class="sl-alert" id="slProblems" role="status"></div>
+
+  <div class="sl-bar">
+    <div class="sl-search"><i class="bi bi-search" aria-hidden="true"></i>
+      <input type="search" id="slQ" placeholder="Домен или организация" aria-label="Поиск по домену или организации"></div>
+    <div class="sl-seg" role="group" aria-label="Фильтр">
+      <button type="button" data-f="all" aria-pressed="true">Все<small>{{ stats.total }}</small></button>
+      <button type="button" data-f="bad" aria-pressed="false">Требуют внимания<small id="fBad">…</small></button>
+      <button type="button" data-f="unused" aria-pressed="false">Не используются<small>{{ stats.unused }}</small></button>
+    </div>
+    <span class="sl-when" id="slWhen"></span>
+  </div>
+
+  <div class="sl-card">
+    <div class="sl-row hd"><div>Домен</div><div>Чей</div><div>Состояние</div><div>Действует до</div><div></div></div>
+    {% for c in certs %}
+    {% set dl = c.days_left %}
+    {% set cls = 'bad' if dl is none or dl < 7 else ('warn' if dl <= 30 else 'ok') %}
+    <div class="sl-row" data-name="{{ c.name }}" data-unused="{{ 1 if c.unused else 0 }}"
+         data-q="{{ (c.domains|join(' ') ~ ' ' ~ (c.owner.label if c.owner else ''))|lower }}">
+      <div>
+        <div class="sl-dom"><a href="https://{{ c.domains[0] }}" target="_blank" rel="noopener">{{ c.domains[0] }}</a></div>
+        <div class="sl-sub">{% if c.domains|length > 1 %}+ {{ c.domains[1:]|join(', ') }} · {% endif %}{{ [c.issuer_org ~ (' ' ~ c.issuer if c.issuer else ''), c.key]|select|join(', ') }}</div>
+      </div>
+      <div class="sl-own {{ 'none' if c.unused }}">
+        {% if c.owner %}
+          <div class="t" title="{{ c.owner.label }}">{% if c.owner.kind == 'site' %}<i class="bi bi-globe2 me-1"></i>{% else %}<i class="bi bi-hdd-stack me-1"></i>{% endif %}{{ c.owner.label }}</div>
+          <div class="s">{% if c.owner.kind == 'instance' %}инстанс {{ c.owner.sub }}{% if c.owner.status %} · {{ c.owner.status }}{% endif %}{% if not c.owner.has_dir %} · папки нет{% endif %}{% else %}основной домен{% endif %}</div>
+        {% elif c.nginx %}
+          <div class="t">{{ 'Остался только в nginx' if c.unhook_ok else 'Сайт в nginx' }}</div><div class="s">{{ c.nginx|join(', ') }}{% if c.unhook_ok %} — инстанса нет, можно убрать и отозвать{% endif %}</div>
+        {% else %}
+          <div class="t">Не используется</div><div class="s">нет сайта в nginx и инстанса — можно отозвать</div>
+        {% endif %}
+      </div>
+      <div class="sl-live"><span class="sl-st wait">проверяю…</span><div class="sl-det"></div></div>
+      <div class="sl-exp">
+        <div><span class="d {{ cls }}">{% if dl is none %}?{% elif dl < 0 %}истёк{% else %}{{ dl }} дн.{% endif %}</span> <span class="w">до {{ c.expiry }}</span></div>
+        <div class="sl-life" aria-hidden="true"><i class="{{ cls }}" style="width:{{ c.life_pct }}%"></i></div>
+      </div>
+      <div class="sl-btns">
+        <button type="button" class="sl-btn" data-more aria-expanded="false" title="Подробнее"><i class="bi bi-chevron-down"></i><span class="vh">Подробнее о {{ c.name }}</span></button>
+        <form method="post" action="{{ url_for('admin.admin_ssl_renew', name=c.name) }}" onsubmit="return confirm('Перевыпустить сертификат {{ c.name }}? Займёт до минуты.')">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <button class="sl-btn" title="Перевыпустить сейчас, не дожидаясь автопродления"><i class="bi bi-arrow-clockwise"></i>Перевыпустить</button>
+        </form>
+        {% if c.protected %}
+          <button type="button" class="sl-btn danger" disabled title="Сертификат основного сайта отзывать нельзя">Отозвать</button>
+        {% else %}
+          <button type="button" class="sl-btn danger" data-revoke="{{ c.name }}" data-nginx="{{ c.nginx|join(', ') }}" data-unhook="{{ 1 if c.unhook_ok else 0 }}"
+                  data-owner="{{ c.owner.label if c.owner else '' }}">Отозвать</button>
+        {% endif %}
+      </div>
+      <div class="sl-more">
+        <div><b>Имя</b><code>{{ c.name }}</code></div>
+        <div><b>Выпущен</b>{{ c.issued or '?' }}</div>
+        <div><b>Подключён в nginx</b>{{ c.nginx|join(', ') if c.nginx else 'нет' }}</div>
+        <div><b>Автопродление</b>{{ 'настроено' if c.renew_conf else 'нет файла продления' }}</div>
+        <div><b>Серийный номер</b><code>{{ c.serial or '?' }}</code></div>
+        <div class="lv-ips"><b>DNS</b>—</div>
+        <div class="lv-http"><b>Ответ сайта</b>—</div>
+        <div class="lv-fp"><b>Отдаёт этот же сертификат</b>—</div>
+        {% if c.error %}<div style="color:var(--bad)"><b>Ошибка чтения</b>{{ c.error }}</div>{% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="sl-empty">Сертификатов в /etc/letsencrypt нет.</div>
+    {% endfor %}
+  </div>
+
+  <div class="sl-foot">
+    Let's Encrypt продлевает сертификаты автоматически за 30 дней до конца срока; nginx подхватывает новый после перечитывания настроек.
+    «Сайт отдаёт другой сертификат» обычно значит, что nginx не перечитал настройки после продления — помогает «Перевыпустить».
+    Отзыв сообщает Let's Encrypt, что сертификат больше недействителен, и удаляет его файлы с сервера. Отменить отзыв нельзя.
+  </div>
+</div>
+
+<dialog class="sl-dlg" id="slDlg" aria-labelledby="slDlgT">
+  <form method="post" id="slDlgForm">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="unhook" id="slUnhook" value="0">
+    <h3 id="slDlgT">Отозвать сертификат</h3>
+    <p id="slDlgP"></p>
+    <div class="warn" id="slDlgW" hidden></div>
+    <label for="slReason">Причина</label>
+    <select name="reason" id="slReason">
+      {% for k, v in reasons.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}
+    </select>
+    <label for="slConfirm">Чтобы подтвердить, введите имя сертификата: <code id="slDlgN"></code></label>
+    <input name="confirm" id="slConfirm" autocomplete="off" required>
+    <div class="row">
+      <button type="button" class="sl-btn" id="slDlgCancel">Отмена</button>
+      <button class="sl-btn danger" id="slDlgOk" disabled>Отозвать и удалить</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(function () {
+  var rows = Array.prototype.slice.call(document.querySelectorAll('.sl-row[data-name]'));
+  var filter = 'all', bad = {};
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+
+  function apply() {
+    var q = document.getElementById('slQ').value.trim().toLowerCase();
+    rows.forEach(function (r) {
+      var ok = (!q || r.dataset.q.indexOf(q) >= 0) &&
+               (filter === 'all' || (filter === 'unused' && r.dataset.unused === '1') || (filter === 'bad' && bad[r.dataset.name]));
+      r.style.display = ok ? '' : 'none';
+    });
+  }
+  document.getElementById('slQ').addEventListener('input', apply);
+  document.querySelectorAll('.sl-seg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.sl-seg button').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
+      b.setAttribute('aria-pressed', 'true'); filter = b.dataset.f; apply();
+    });
+  });
+  document.getElementById('slNewBtn').addEventListener('click', function () {
+    var p = document.getElementById('slNew'), on = p.classList.toggle('on');
+    this.setAttribute('aria-expanded', on); if (on) document.getElementById('slDom').focus();
+  });
+  document.querySelectorAll('[data-more]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var m = b.closest('.sl-row').querySelector('.sl-more'), on = m.classList.toggle('on');
+      b.setAttribute('aria-expanded', on);
+      b.querySelector('i').className = on ? 'bi bi-chevron-up' : 'bi bi-chevron-down';
+    });
+  });
+
+  var CLS = {ok: 'ok', other: 'bad', untrusted: 'bad', down: 'bad', dns: 'warn', elsewhere: 'warn', error: 'bad'};
+  function setK(id, n, cls, note) {
+    var k = document.getElementById(id);
+    k.className = 'sl-k ' + (n ? cls : 'zero');
+    k.querySelector('b').textContent = n;
+    k.querySelector('small').textContent = note || ' ';
+  }
+  function load(fresh) {
+    rows.forEach(function (r) { var s = r.querySelector('.sl-live .sl-st'); s.className = 'sl-st wait'; s.textContent = 'проверяю…'; });
+    document.getElementById('slWhen').textContent = 'проверяю сайты…';
+    fetch('{{ url_for("admin.admin_ssl_live") }}' + (fresh ? '?fresh=1' : ''), {credentials: 'same-origin'})
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) {
+        var nOk = 0, nBad = 0, probs = [];
+        bad = {};
+        rows.forEach(function (r) {
+          var it = d.items[r.dataset.name] || {state: 'down', text: 'нет данных'};
+          var cls = CLS[it.state] || 'warn';
+          var s = r.querySelector('.sl-live .sl-st'), det = r.querySelector('.sl-live .sl-det');
+          s.className = 'sl-st ' + cls; s.textContent = it.text;
+          var bits = [];
+          if (it.state === 'ok' && it.http) bits.push('HTTP ' + it.http + (it.ms ? ' · ' + it.ms + ' мс' : ''));
+          if (it.detail) bits.push(it.detail);
+          if (it.state === 'elsewhere' && it.ips) bits.push('DNS: ' + it.ips.join(', '));
+          det.textContent = bits.join(' · ');
+          var more = r.querySelector('.sl-more');
+          more.querySelector('.lv-ips').innerHTML = '<b>DNS</b>' + esc(it.ips ? it.ips.join(', ') + (it.here === true ? ' — этот сервер' : it.here === false ? ' — другой сервер' : '') : '—');
+          more.querySelector('.lv-http').innerHTML = '<b>Ответ сайта</b>' + esc(it.http || '—');
+          more.querySelector('.lv-fp').innerHTML = '<b>Отдаёт этот же сертификат</b>' + (it.same === true ? 'да' : it.same === false ? 'нет — nginx отдаёт другой' : '—');
+          if (it.state === 'ok') nOk++;
+          else { nBad++; bad[r.dataset.name] = 1; probs.push('<li><b>' + esc(r.querySelector('.sl-dom').textContent.trim()) + '</b>: ' + esc(it.text) + '</li>'); }
+        });
+        setK('kOk', nOk, 'ok', 'проверено в ' + d.checked_at);
+        setK('kBad', nBad, 'bad', nBad ? 'см. список ниже' : 'всё в порядке');
+        document.getElementById('fBad').textContent = nBad;
+        var a = document.getElementById('slProblems');
+        a.classList.toggle('on', nBad > 0);
+        a.innerHTML = nBad ? 'Требуют внимания:<ul>' + probs.join('') + '</ul>' : '';
+        document.getElementById('slWhen').textContent = 'проверено в ' + d.checked_at + (d.public_ips && d.public_ips.length ? ' · внешний IP ' + d.public_ips.join(', ') : '') + (d.server_ips && d.server_ips.length ? ' · внутренний ' + d.server_ips.join(', ') : '');
+        apply();
+      })
+      .catch(function (e) {
+        document.getElementById('slWhen').textContent = 'проверка не удалась (' + e.message + ') — нажмите «Проверить сейчас»';
+        rows.forEach(function (r) { var s = r.querySelector('.sl-live .sl-st'); s.className = 'sl-st wait'; s.textContent = 'не проверено'; });
+      });
+  }
+  document.getElementById('slRecheck').addEventListener('click', function () { load(true); });
+  load(false);
+
+  var dlg = document.getElementById('slDlg'), name = '';
+  var inp = document.getElementById('slConfirm'), ok = document.getElementById('slDlgOk');
+  document.querySelectorAll('[data-revoke]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      name = b.dataset.revoke;
+      document.getElementById('slDlgForm').action = '{{ url_for("admin.admin_ssl_revoke", name="__N__") }}'.replace('__N__', encodeURIComponent(name));
+      document.getElementById('slDlgN').textContent = name;
+      document.getElementById('slDlgP').textContent = 'Let\'s Encrypt пометит сертификат ' + name + ' недействительным, файлы будут удалены с сервера. Отменить нельзя.';
+      var w = document.getElementById('slDlgW'), msg = '';
+      var unhook = b.dataset.unhook === '1';
+      document.getElementById('slUnhook').value = unhook ? '1' : '0';
+      ok.textContent = unhook ? 'Убрать из nginx и отозвать' : 'Отозвать и удалить';
+      if (b.dataset.nginx && unhook) msg = 'Сайт этого домена ещё прописан в nginx (' + b.dataset.nginx + '). Его блоки будут убраны (копия — в /root/nginx_backup_ssl_…), nginx проверит и перечитает настройки, затем сертификат будет отозван.';
+      else if (b.dataset.nginx) msg = 'Сертификат подключён в nginx (' + b.dataset.nginx + ') и нужен работающему сайту. Отзыв не пройдёт.';
+      else if (b.dataset.owner) msg = 'Сертификат принадлежит «' + b.dataset.owner + '». После отзыва сайт перестанет открываться по HTTPS.';
+      w.hidden = !msg; w.textContent = msg;
+      inp.value = ''; ok.disabled = true;
+      document.getElementById('slReason').value = b.dataset.owner || b.dataset.nginx ? 'superseded' : 'cessationofoperation';
+      dlg.showModal(); inp.focus();
+    });
+  });
+  inp.addEventListener('input', function () { ok.disabled = inp.value.trim().toLowerCase() !== name.toLowerCase(); });
+  document.getElementById('slDlgCancel').addEventListener('click', function () { dlg.close(); });
+})();
+</script>
+{% endblock %}

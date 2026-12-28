@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}{{ grade_sheet.name }} • Деканат{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-4 flex-wrap no-print">
+  <a href="{{ url_for('dean.gradesheets') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+  <div class="flex-grow-1">
+    <h1 class="h4 fw-bold mb-0">{{ grade_sheet.name }}</h1>
+    <p class="text-muted small mb-0">
+      {{ grade_sheet.group.name if grade_sheet.group else '—' }} ·
+      {{ grade_sheet.subject.title if grade_sheet.subject else '—' }} ·
+      {{ grade_sheet.semester }} · {{ grade_sheet.academic_year }}
+    </p>
+  </div>
+  <a href="{{ url_for('dean.group_summary', group_id=grade_sheet.group_id, semester=grade_sheet.semester) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-table me-1"></i>Сводная группы</a>
+  {% if grade_sheet.status in ('pending', 'submitted') %}
+  <button type="button" class="btn btn-outline-warning px-3" data-bs-toggle="collapse" data-bs-target="#ret" aria-expanded="false" aria-controls="ret">
+    <i class="bi bi-arrow-return-left me-1"></i>Вернуть на доработку</button>
+  {% endif %}
+  {% if grade_sheet.status != 'signed' %}
+  <form method="POST" action="{{ url_for('dean.sign_gradesheet', id=grade_sheet.id) }}" class="d-inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" name="action" value="sign" class="btn btn-success px-4"
+            onclick="return confirm('{{ 'Подписать ведомость?' if grade_sheet.status != 'draft' else 'Преподаватель ещё не отправил ведомость. Подписать всё равно?' }}')"><i class="bi bi-pen me-1"></i>Подписать</button>
+  </form>
+  {% endif %}
+</div>
+{% if grade_sheet.status in ('pending', 'submitted') %}
+<div class="collapse no-print mb-3" id="ret">
+  <form method="POST" action="{{ url_for('dean.sign_gradesheet', id=grade_sheet.id) }}" class="card card-body border-warning-subtle" style="border-radius:12px">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="reason" class="form-label small fw-semibold">Что исправить — преподаватель увидит это в ведомости</label>
+    <div class="d-flex gap-2 flex-wrap">
+      <input id="reason" name="reason" class="form-control" style="max-width:520px" maxlength="300" placeholder="Например: у Иванова неявка, а в журнале он был" required>
+      <button type="submit" name="action" value="reject" class="btn btn-warning">Вернуть</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+<div class="no-print small text-muted mb-3">Статус: <b>{{ {'draft':'черновик — у преподавателя','pending':'на подписи','submitted':'на подписи','signed':'подписана'}.get(grade_sheet.status, grade_sheet.status) }}</b></div>
+
+<form method="POST" action="{{ url_for('dean.assign_gradesheet_teacher', id=grade_sheet.id) }}"
+      class="no-print d-flex flex-wrap align-items-center gap-2 mb-3 p-2 rounded-3 {{ 'border border-warning bg-warning-subtle' if no_teacher else 'border' }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label for="asgT" class="small fw-semibold mb-0">{{ 'Преподаватель не определён — назначьте:' if no_teacher else 'Преподаватель ведомости:' }}</label>
+  <select id="asgT" name="teacher_id" class="form-select form-select-sm" style="max-width:320px">
+    {% if no_teacher %}<option value="">— выберите —</option>{% endif %}
+    {% for t in teachers %}<option value="{{ t.id }}" {{ 'selected' if t.id == grade_sheet.teacher_id }}>{{ t.name }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-sm {{ 'btn-warning' if no_teacher else 'btn-outline-secondary' }}">{{ 'Назначить' if no_teacher else 'Сменить' }}</button>
+  <span class="small text-muted">Повторный перенос из ММИС назначенного преподавателя не изменит.</span>
+</form>
+{% include 'gradesheets/_sheet.html' %}
+{% endblock %}

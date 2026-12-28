@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /manage-sys/
+Disallow: /dashboard
+Disallow: /login
+
+Sitemap: https://up-360.ru/sitemap.xml

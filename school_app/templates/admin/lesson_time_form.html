@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Редактировать пару' if lesson_time else 'Добавить пару' }} • Администратор{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+<div class="col-lg-5">
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <a href="{{ url_for('admin.lesson_times') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+    <h1 class="h4 fw-bold mb-0">{{ 'Редактировать пару' if lesson_time else 'Новая пара' }}</h1>
+  </div>
+  <div class="card border-0 shadow-sm" style="border-radius:16px">
+    <div class="card-body p-4">
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Номер пары <span class="text-danger">*</span></label>
+          <input type="number" name="lesson_number" class="form-control" value="{{ lesson_time.lesson_number if lesson_time else '' }}" required min="1" max="10" style="border-radius:10px">
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <label class="form-label fw-semibold small">Начало <span class="text-danger">*</span></label>
+            <input type="time" name="start_time" class="form-control" value="{{ lesson_time.start_time if lesson_time else '' }}" required style="border-radius:10px">
+          </div>
+          <div class="col-6">
+            <label class="form-label fw-semibold small">Конец <span class="text-danger">*</span></label>
+            <input type="time" name="end_time" class="form-control" value="{{ lesson_time.end_time if lesson_time else '' }}" required style="border-radius:10px">
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Перерыв после (мин)</label>
+          <input type="number" name="break_duration" class="form-control" value="{{ lesson_time.break_duration if lesson_time else 10 }}" min="0" max="60" style="border-radius:10px">
+        </div>
+        <div class="mb-4">
+          <div class="form-check">
+            <input type="checkbox" name="is_active" class="form-check-input" id="isActive" {{ 'checked' if not lesson_time or lesson_time.is_active }}>
+            <label class="form-check-label small fw-semibold" for="isActive">Активная пара</label>
+          </div>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Сохранить</button>
+          <a href="{{ url_for('admin.lesson_times') }}" class="btn btn-light px-4">Отмена</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+</div>
+{% endblock %}

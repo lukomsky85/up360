@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% block title %}Уведомления{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4" style="max-width:860px">
+
+  <!-- Заголовок -->
+  <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+    <div>
+      <h1 class="h3 fw-bold mb-1">
+        <i class="bi bi-bell me-2 text-primary"></i>Уведомления
+      </h1>
+      <p class="text-muted small mb-0">
+        {{ notifications|length }} всего
+        {% if unread_count > 0 %}
+        · <span class="text-primary fw-semibold">{{ unread_count }} непрочитанных</span>
+        {% endif %}
+      </p>
+    </div>
+    {% if unread_count > 0 %}
+    <button id="markAllReadBtn"
+            style="padding:7px 16px;border:1.5px solid #bfdbfe;background:#eff6ff;
+                   color:#1a56db;border-radius:9px;font-size:.845rem;font-weight:600;
+                   cursor:pointer;display:flex;align-items:center;gap:6px">
+      <i class="bi bi-check2-all"></i>Прочитать все
+    </button>
+    {% endif %}
+  </div>
+
+  {% if notifications %}
+  <div style="display:flex;flex-direction:column;gap:8px">
+    {% for notif in notifications %}
+
+    {% set icon_map = {
+      'warning':  ('bi-exclamation-triangle-fill', '#f59e0b', '#fffbeb', '#fde68a'),
+      'success':  ('bi-check-circle-fill',         '#16a34a', '#f0fdf4', '#bbf7d0'),
+      'error':    ('bi-x-circle-fill',             '#dc2626', '#fff1f2', '#fecdd3'),
+      'info':     ('bi-info-circle-fill',           '#1a56db', '#eff6ff', '#bfdbfe'),
+      'danger':   ('bi-x-circle-fill',             '#dc2626', '#fff1f2', '#fecdd3'),
+    } %}
+    {% set icon, clr, bg, border = icon_map.get(notif.type, ('bi-bell-fill','#64748b','#f8fafc','#e8ecf0')) %}
+
+    {% set is_feedback_notif = notif.link and ('feedback' in notif.link) %}
+    <a href="{{ notif.link or '#' }}"
+       
+       style="text-decoration:none;display:block;background:#fff;
+              border-radius:12px;border:1.5px solid {{ border if not notif.is_read else '#f1f5f9' }};
+              padding:14px 18px;transition:box-shadow .15s,transform .1s;
+              {{ 'border-left:4px solid ' + clr + ';' if not notif.is_read else '' }}"
+       onmouseover="this.style.boxShadow='0 4px 16px rgba(0,0,0,.07)';this.style.transform='translateY(-1px)'"
+       onmouseout="this.style.boxShadow='';this.style.transform=''"
+       data-id="{{ notif.id }}">
+      <div style="display:flex;align-items:flex-start;gap:12px">
+
+        <!-- Иконка -->
+        <div style="width:36px;height:36px;border-radius:9px;background:{{ bg }};
+                    display:flex;align-items:center;justify-content:center;
+                    flex-shrink:0;font-size:.9rem">
+          <i class="bi {{ icon }}" style="color:{{ clr }}"></i>
+        </div>
+
+        <!-- Контент -->
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;flex-wrap:wrap">
+            <span style="font-weight:700;font-size:.875rem;color:#0d1117">{{ notif.title }}</span>
+            {% if not notif.is_read %}
+            <span style="width:7px;height:7px;border-radius:50%;background:#1a56db;
+                         display:inline-block;flex-shrink:0"></span>
+            {% endif %}
+            {% if is_feedback_notif %}
+            <span style="font-size:.68rem;font-weight:700;text-transform:uppercase;
+                         letter-spacing:.4px;padding:1px 6px;border-radius:3px;
+                         background:#fff7ed;color:#d97706">Обращение</span>
+            {% endif %}
+          </div>
+          <p style="margin:0 0 5px;font-size:.82rem;color:#374151">{{ notif.message }}</p>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="font-size:.75rem;color:#94a3b8">
+              <i class="bi bi-clock me-1"></i>
+              {% set _mn = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'] %}
+              {% set _d = user_last_login_local or notif.created_at %}
+              {{ notif.created_at.strftime('%d') }} {{ _mn[notif.created_at.month-1] }} {{ notif.created_at.strftime('%Y %H:%M') }}
+            </span>
+            {% if notif.link and notif.link != '#' %}
+            <span style="font-size:.75rem;color:#1a56db;display:flex;align-items:center;gap:3px">
+              <i class="bi bi-arrow-right"></i>Подробнее
+            </span>
+            {% endif %}
+          </div>
+        </div>
+
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:64px 24px;background:#fff;
+              border-radius:16px;border:1px solid #e8ecf0">
+    <i class="bi bi-bell-slash" style="font-size:3rem;color:#cbd5e1;display:block;margin-bottom:12px"></i>
+    <p style="color:#94a3b8;margin:0;font-size:.9rem">Уведомлений нет</p>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+document.getElementById('markAllReadBtn')?.addEventListener('click', function() {
+  if (!confirm('Отметить все как прочитанные?')) return;
+  fetch('/notifications/mark-all-read', {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+      'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || ''
+    }
+  }).then(r => r.json()).then(d => {
+    if (d && d.status === 'ok') location.reload();
+  }).catch(() => location.reload());
+});
+</script>
+{% endblock %}

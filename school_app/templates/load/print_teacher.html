@@ -1,0 +1,60 @@
+{% extends 'load/print_base.html' %}
+{% macro short(n) %}{% set p = (n or '').split() %}{{ (p[1][0] ~ '. ' if p|length > 1 else '') ~ (p[2][0] ~ '. ' if p|length > 2 else '') ~ (p[0] if p else '') }}{% endmacro %}
+{% macro h(v) %}{{ ('%g'|format(v)) if v else '' }}{% endmacro %}
+{% block title %}{{ 'Нагрузка — ' ~ cards[0].t.name if cards|length == 1 else 'Нагрузка преподавателей' }} · {{ year }}{% endblock %}
+{% block tbtitle %}{{ 'Нагрузка преподавателя' if cards|length == 1 else 'Карточки нагрузки: ' ~ cards|length }}{% endblock %}
+{% block tbextra %}<label class="chk"><input type="checkbox" id="det" {{ 'checked' if detail }} style="width:auto"> По дисциплинам</label>
+<script>document.addEventListener('DOMContentLoaded',function(){var d=document.getElementById('det');function s(){document.querySelectorAll('.det').forEach(function(e){e.hidden=!d.checked;});}d.addEventListener('change',s);s();});</script>{% endblock %}
+{% block body %}
+{% if not cards %}<div class="sheet portrait"><p class="empty">На {{ year }} учебный год нагрузки у преподавателей {{ W.unit_of }} нет.</p></div>{% endif %}
+{% for c in cards %}{% set t = c.t %}
+<div class="sheet portrait {{ 'page-break' if not loop.first }}">
+  {% include 'load/_print_top.html' %}
+  <h1 class="doc">{{ W.card_title }}</h1>
+  <p class="doc-sub">на {{ year|replace('-', '–') }} учебный год</p>
+  <table class="meta">
+    <tr><td>Преподаватель</td><td><b>{{ t.name }}</b></td></tr>
+    {% if t.department %}<tr><td>{{ W.unit_title }}</td><td>{{ t.department.name }}</td></tr>{% endif %}
+    {% if t.position %}<tr><td>Должность</td><td>{{ t.position }}</td></tr>{% endif %}
+    {% if t.degree or t.academic_title %}<tr><td>Степень, звание</td><td>{{ [t.degree, t.academic_title]|select|join(', ') }}</td></tr>{% endif %}
+    {% if norm and c.card.total.year %}<tr><td>Нагрузка в ставках</td><td>{{ ('%.2f'|format(c.card.total.year / norm))|replace('.', ',') }} ({{ c.card.total.year|round|int }} ч ÷ {{ norm }} ч за ставку)</td></tr>{% endif %}
+    {% if t.rate or t.employment %}<tr><td>Ставка</td><td>{{ (('%g'|format(t.rate))|replace('.', ',') ~ ' ст.') if t.rate }}{% if t.rate and t.employment %}, {% endif %}{{ t.employment or '' }}</td></tr>{% endif %}
+  </table>
+
+  {% if c.card.kinds %}
+  <h2 class="sec">1. Нагрузка по видам {{ 'педагогической' if inst == 'spo' else 'учебной' }} работы, часов</h2>
+  <table class="grid">
+    <thead><tr><th style="text-align:left">Вид работы</th><th class="n" style="width:24mm">Осенний семестр</th><th class="n" style="width:24mm">Весенний семестр</th><th class="n" style="width:22mm">За год</th></tr></thead>
+    <tbody>{% for k in c.card.kinds %}<tr><td>{{ k.title }}</td><td class="n">{{ h(k.autumn) }}</td><td class="n">{{ h(k.spring) }}</td><td class="n">{{ h(k.year) }}</td></tr>{% endfor %}
+      <tr class="sub"><td>Итого аудиторных</td><td class="n">{{ h(c.card.auditory.autumn) }}</td><td class="n">{{ h(c.card.auditory.spring) }}</td><td class="n">{{ h(c.card.auditory.year) }}</td></tr>
+      <tr class="tot"><td>Всего</td><td class="n">{{ h(c.card.total.autumn) }}</td><td class="n">{{ h(c.card.total.spring) }}</td><td class="n">{{ h(c.card.total.year) }}</td></tr></tbody>
+  </table>
+
+  <div class="det">
+  <h2 class="sec">2. Нагрузка по дисциплинам и группам</h2>
+  <table class="grid">
+    <thead><tr><th style="width:8mm">№</th><th style="text-align:left">Дисциплина</th><th style="width:22mm">Группа</th><th style="width:10mm">Курс</th><th style="width:11mm">Студ.</th><th style="width:13mm">Вид</th><th class="n" style="width:15mm">Часов</th></tr></thead>
+    <tbody>
+    {% set ns = namespace(i=0) %}
+    {% for term in c.terms %}
+      <tr class="sub"><td colspan="7">{{ term.label }}</td></tr>
+      {% for r in term.rows %}{% set ns.i = ns.i + 1 %}
+      <tr><td class="c">{{ ns.i }}</td><td>{{ r.title }}</td><td class="c">{{ r.gname }}</td><td class="c">{{ r.course or '' }}</td><td class="c">{{ r.students or '' }}</td><td class="c">{{ r.kind or '' }}</td><td class="n">{{ h(r.hours) }}</td></tr>
+      {% endfor %}
+      <tr class="sub"><td colspan="6" style="text-align:right">Итого за {{ term.label|lower }}</td><td class="n">{{ h(term.total) }}</td></tr>
+    {% endfor %}
+      <tr class="tot"><td colspan="6" style="text-align:right">Всего за год</td><td class="n">{{ h(c.card.total.year) }}</td></tr>
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="empty">На {{ year }} учебный год нагрузка преподавателю не распределена.</p>
+  {% endif %}
+
+  {% set signers = [('Преподаватель', short(t.name), None)] %}
+  {% if dept_head or t.department %}{% set signers = signers + [(W.head, short(dept_head.name) if dept_head else '', None)] %}{% endif %}
+  {% set signers = signers + [(sig.compiler_title, sig.compiler_name, 'compiler')] %}
+  {% include 'load/_print_signs.html' %}
+</div>
+{% endfor %}
+{% endblock %}

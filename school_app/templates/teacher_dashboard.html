@@ -1,0 +1,337 @@
+{% extends 'base.html' %}
+
+{% block title %}Личный кабинет - {{ teacher.name }}{% endblock %}
+
+{% block content %}
+<!-- Заголовок страницы -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1 text-dark">👨‍🏫 Личный кабинет преподавателя</h1>
+        <p class="text-muted mb-0">{{ teacher.name }}{% if teacher.department %} • {{ teacher.department }}{% endif %}</p>
+    </div>
+    <div>
+        <span class="badge bg-success p-2 shadow-sm">👤 {{ current_user.username }} (Преподаватель)</span>
+    </div>
+</div>
+
+<!-- Статистика -->
+<div class="row g-4 mb-4">
+    <div class="col-12 col-md-3">
+        <div class="card border-0 shadow-sm h-100 bg-gradient-primary">
+            <div class="card-body text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="mb-1 opacity-75 small">Всего часов</p>
+                        <h2 class="mb-0 fw-bold">{{ total_hours }}</h2>
+                    </div>
+                    <div class="bg-white bg-opacity-25 rounded-circle p-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71V3.5z"/>
+                            <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0z"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <small class="opacity-75">⏱️ Нагрузка в неделю</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-3">
+        <div class="card border-0 shadow-sm h-100 bg-gradient-success">
+            <div class="card-body text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="mb-1 opacity-75 small">Записей нагрузки</p>
+                        <h2 class="mb-0 fw-bold">{{ workloads|length }}</h2>
+                    </div>
+                    <div class="bg-white bg-opacity-25 rounded-circle p-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4zm-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10c-2.29 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10z"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <small class="opacity-75">📋 Активных записей</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-3">
+        <div class="card border-0 shadow-sm h-100 bg-gradient-info">
+            <div class="card-body text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="mb-1 opacity-75 small">Учебных планов</p>
+                        <h2 class="mb-0 fw-bold">{{ plans|length }}</h2>
+                    </div>
+                    <div class="bg-white bg-opacity-25 rounded-circle p-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M1 2.828c.885-.37 2.154-.769 3.388-.893 1.33-.134 2.458.063 3.112.752v9.746c-.935-.53-2.12-.603-3.213-.493-1.18.12-2.37.461-3.287.811V2.828zm7.5-.141c.654-.689 1.782-.886 3.112-.752 1.234.124 2.503.523 3.388.893v9.923c-.918-.35-2.107-.692-3.287-.81-1.094-.111-2.278-.039-3.213.492V2.687z"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <small class="opacity-75">📚 Планов обучения</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-3">
+        <div class="card border-0 shadow-sm h-100 bg-gradient-warning">
+            <div class="card-body text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="mb-1 opacity-75 small">Ведомостей</p>
+                        <h2 class="mb-0 fw-bold">{{ grade_sheets|length }}</h2>
+                    </div>
+                    <div class="bg-white bg-opacity-25 rounded-circle p-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M14 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h12zM2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2z"/>
+                            <path d="M10.97 4.97a.75.75 0 0 1 1.071 1.05l-3.992 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425a.235.235 0 0 1 .02-.022z"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <small class="opacity-75">📝 Для заполнения</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Основные разделы: две колонки -->
+<div class="row g-4">
+    <!-- Левая колонка: Нагрузка и Планы -->
+    <div class="col-12 col-lg-7">
+        <!-- Моя нагрузка -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">📅 Моя учебная нагрузка</h5>
+                <span class="badge bg-primary">{{ workloads|length }} записей</span>
+            </div>
+            <div class="card-body">
+                {% if workloads %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Предмет</th>
+                                <th>Вид занятия</th>
+                                <th>Часов</th>
+                                <th>Семестр</th>
+                                <th>План</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for load in workloads %}
+                            <tr>
+                                <td><strong>{{ load.subject.title }}</strong></td>
+                                <td>
+                                    {% if load.class_type %}
+                                    <span class="badge bg-info">{{ load.class_type.icon }} {{ load.class_type.name }}</span>
+                                    {% else %}
+                                    <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+									<span class="fw-bold {% if load.total_hours > 20 %}text-danger{% elif load.total_hours > 10 %}text-warning{% else %}text-success{% endif %}">
+										{{ load.total_hours }}
+									</span>
+                                </td>
+                                <td>{{ load.semester }}</td>
+                                <td>
+                                    {% if load.plan %}
+                                    <span class="badge bg-secondary">{{ load.plan.name }}</span>
+                                    {% else %}
+                                    <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr>
+                                <th colspan="2">Итого:</th>
+                                <th><strong class="text-primary">{{ total_hours }} часов</strong></th>
+                                <th colspan="2"></th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <div class="h1 mb-3">📭</div>
+                    <p class="text-muted mb-3">Нагрузка пока не распределена</p>
+                    <p class="small text-muted">Обратитесь к методисту для распределения нагрузки</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Мои учебные планы -->
+        {% if plans %}
+        <div class="card shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">📚 Мои учебные планы</h5>
+                <span class="badge bg-info">{{ plans|length }} планов</span>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    {% for plan in plans %}
+                    <div class="col-md-6">
+                        <div class="card bg-light border-0 h-100">
+                            <div class="card-body">
+                                <h6 class="card-title fw-bold">{{ plan.name }}</h6>
+                                <p class="card-text small text-muted mb-2">{{ plan.specialty or 'Общий план' }}</p>
+                                <div class="d-flex gap-2 flex-wrap">
+                                    <span class="badge bg-primary">{{ plan.year }}</span>
+                                    <span class="badge bg-secondary">{{ plan.total_hours }} часов</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Правая колонка: Ведомости -->
+    <div class="col-12 col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">📝 Мои ведомости</h5>
+                <span class="badge bg-warning text-dark">{{ grade_sheets|length }} ведомостей</span>
+            </div>
+            <div class="card-body">
+                {% if grade_sheets %}
+                <div class="list-group list-group-flush">
+                    {% for sheet in grade_sheets %}
+                    <div class="list-group-item list-group-item-action p-3 mb-2 rounded border">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <h6 class="mb-1 fw-bold">{{ sheet.name }}</h6>
+                                <small class="text-muted">{{ sheet.subject.title }}</small>
+                            </div>
+                            <div class="text-end">
+                                {% if sheet.status == 'draft' %}
+                                <span class="badge bg-warning text-dark">Черновик</span>
+                                {% elif sheet.status == 'signed' %}
+                                <span class="badge bg-success">Подписана</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Архив</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div>
+                                <small class="text-muted d-block">👥 {{ sheet.group.name }}</small>
+                                <small class="text-muted d-block">📅 {{ sheet.semester }} | {{ sheet.academic_year }}</small>
+                            </div>
+                            <div class="text-end">
+                                <small class="text-muted d-block">{{ sheet.exam_type }}</small>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="/dean/gradesheet/{{ sheet.id }}" class="btn btn-sm btn-primary flex-grow-1">
+                                ✏️ Заполнить
+                            </a>
+                            <a href="/dean/gradesheet/{{ sheet.id }}/export" class="btn btn-sm btn-outline-success">
+                                📥 Экспорт
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <div class="h1 mb-3">📝</div>
+                    <h6 class="mb-2">Ведомостей пока нет</h6>
+                    <p class="text-muted small mb-3">Ведомости создаются методистом или деканатом</p>
+                    <div class="alert alert-info small mb-0">
+                        <strong>ℹ️ Информация:</strong><br>
+                        Обратитесь к методисту для создания ведомостей на текущий семестр
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% if grade_sheets %}
+            <div class="card-footer bg-white border-0">
+                <div class="d-grid">
+                    <a href="/dean/gradesheets" class="btn btn-outline-primary btn-sm">
+                        📋 Все ведомости →
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Быстрые действия -->
+<div class="row g-4 mt-4">
+    <div class="col-12">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">⚡ Быстрые действия</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-6 col-md-3">
+                        <a href="/teachers/{{ current_user.teacher_id }}/workload" class="btn btn-outline-primary w-100 py-3">
+                            <div class="h4 mb-1">📊</div>
+                            <div class="small fw-bold">Детали нагрузки</div>
+                        </a>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <a href="/teachers/{{ current_user.teacher_id }}/plans" class="btn btn-outline-info w-100 py-3">
+                            <div class="h4 mb-1">📖</div>
+                            <div class="small fw-bold">Мои планы</div>
+                        </a>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <a href="/dean/gradesheets" class="btn btn-outline-warning w-100 py-3">
+                            <div class="h4 mb-1">📝</div>
+                            <div class="small fw-bold">Все ведомости</div>
+                        </a>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <a href="/teachers/{{ current_user.teacher_id }}" class="btn btn-outline-success w-100 py-3">
+                            <div class="h4 mb-1">👤</div>
+                            <div class="small fw-bold">Мой профиль</div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Дополнительные стили -->
+<style>
+    .bg-gradient-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    .bg-gradient-success {
+        background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+    }
+    .bg-gradient-info {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    }
+    .bg-gradient-warning {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+    .list-group-item {
+        transition: all 0.2s ease;
+    }
+    .list-group-item:hover {
+        transform: translateX(5px);
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .table-hover tbody tr:hover {
+        background-color: rgba(0, 123, 255, 0.05);
+    }
+</style>
+{% endblock %}

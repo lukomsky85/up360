@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}Активация полного доступа{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6 col-md-8">
+        <div class="card shadow-sm" style="border-radius: 0;">
+            <div class="card-header bg-success text-white py-4 text-center">
+                <i class="fas fa-rocket fs-1"></i>
+                <h4 class="mt-3 mb-0">Активация полного доступа</h4>
+                <small>Перенос данных из демо-базы в основную</small>
+            </div>
+            <div class="card-body p-4">
+                <div class="alert alert-info mb-4">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Что произойдёт:</strong>
+                    <ul class="mb-0 mt-2">
+                        <li>Все ваши данные будут перенесены в основную базу</li>
+                        <li>Демо-база будет сохранена как архив</li>
+                        <li>Вы получите полный доступ без ограничений</li>
+                        <li>Статус изменится с "Demo" на "Full"</li>
+                    </ul>
+                </div>
+                
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <i class="fas fa-envelope me-1"></i>Главный Email <span class="text-danger">*</span>
+                        </label>
+                        <input type="email" name="main_email" class="form-control" 
+                               placeholder="ваш@email.ru" required value="{{ user.email }}">
+                        <small class="text-muted">К этому email будет привязана основная учётная запись</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <i class="fas fa-lock me-1"></i>Новый пароль <span class="text-danger">*</span>
+                        </label>
+                        <input type="password" name="new_password" class="form-control" 
+                               placeholder="Минимум 6 символов" required minlength="6">
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="form-label">
+                            <i class="fas fa-lock me-1"></i>Подтверждение пароля <span class="text-danger">*</span>
+                        </label>
+                        <input type="password" name="confirm_password" class="form-control" required>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-success btn-lg">
+                            <i class="fas fa-check-circle me-2"></i>Активировать полный доступ
+                        </button>
+                    </div>
+                </form>
+                
+                <hr class="my-4">
+                
+                <div class="text-center">
+                    <a href="/pricing" class="text-decoration-none">← Вернуться к тарифам</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

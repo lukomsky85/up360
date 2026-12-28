@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% block title %}Замены в расписании{% endblock %}
+{% block content %}
+<style>
+.sb-box{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.sb-row{display:grid;grid-template-columns:56px minmax(0,1fr) minmax(0,1.6fr);gap:12px;align-items:start;padding:12px 16px;border-bottom:1px solid var(--line-soft)}
+.sb-row:last-child{border-bottom:none}
+.sb-n{width:36px;height:36px;border-radius:10px;background:var(--surface);display:grid;place-items:center;font-weight:700;color:var(--ink)}
+.sb-row.has .sb-n{background:#fef3c7;color:#92400e}.sb-row.cancel .sb-n{background:#fee2e2;color:#b91c1c}
+.sb-what b{display:block;font-size:.9rem}.sb-what span{font-size:.8rem;color:var(--ink-muted)}
+.sb-form{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sb-form .form-select,.sb-form .form-control{font-size:.82rem;max-width:230px}
+.sb-now{font-size:.84rem;padding:6px 10px;border-radius:9px;background:#fffbeb;border:1px solid #fde68a;margin-bottom:6px}
+.sb-row.cancel .sb-now{background:#fef2f2;border-color:#fecaca}
+.sb-list td,.sb-list th{font-size:.84rem;padding:8px 12px;vertical-align:top}
+.sb-list thead th{background:var(--surface);color:var(--ink-muted);font-weight:600}
+.sb-old{color:var(--ink-muted);text-decoration:line-through}
+.sb-past{opacity:.6}
+@media(max-width:760px){.sb-row{grid-template-columns:44px 1fr}.sb-row .sb-act{grid-column:1/-1}}
+</style>
+
+<div class="d-flex align-items-end justify-content-between flex-wrap gap-3 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Замены в расписании</h1>
+    <p class="text-muted small mb-0">Заменяющий получает доступ к журналу группы, пара засчитывается ему в табеле часов, замена видна в публичном расписании.</p>
+  </div>
+  {% if can_edit and current_teacher_id %}
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('substitutions.index', mine='0' if mine else '1', date=day.isoformat()) }}">{{ 'Все замены' if mine else 'Только мои' }}</a>
+  {% endif %}
+</div>
+
+{% if can_edit %}
+<form method="get" class="d-flex flex-wrap gap-2 align-items-center mb-2">
+  <div class="btn-group btn-group-sm" role="group" aria-label="День">
+    <a class="btn btn-outline-secondary" href="{{ url_for('substitutions.index', date=(day - timedelta_days(1)).isoformat()) }}" aria-label="Предыдущий день"><i class="bi bi-chevron-left"></i></a>
+    <input type="date" name="date" value="{{ day.isoformat() }}" class="form-control form-control-sm" style="width:150px" onchange="this.form.submit()" aria-label="Дата">
+    <a class="btn btn-outline-secondary" href="{{ url_for('substitutions.index', date=(day + timedelta_days(1)).isoformat()) }}" aria-label="Следующий день"><i class="bi bi-chevron-right"></i></a>
+  </div>
+  <span class="fw-semibold">{{ day.strftime('%d.%m.%Y') }}, {{ weekdays[day.weekday()] }}</span>
+  {% if day != today %}<a class="small" href="{{ url_for('substitutions.index') }}">сегодня</a>{% endif %}
+</form>
+
+<div class="sb-box mb-4">
+  {% for e in entries %}
+  {% set s = existing.get((e.group_id, e.lesson_number)) %}
+  <div class="sb-row {{ 'cancel' if s and s.kind == 'cancel' else ('has' if s else '') }}">
+    <div class="sb-n" title="Номер пары">{{ e.lesson_number or '?' }}</div>
+    <div class="sb-what">
+      <b>{{ e.group.name if e.group else '—' }} · {{ e.subject.title if e.subject else '—' }}</b>
+      <span>{{ e.teacher.name if e.teacher else '—' }}{% if e.auditorium %}, ауд. {{ e.auditorium.number }}{% endif %}{% if e.time_display %}, {{ e.time_display }}{% endif %}</span>
+    </div>
+    <div class="sb-act">
+      {% if s %}
+      <div class="sb-now d-flex flex-wrap align-items-center gap-2">
+        <span>{% if s.kind == 'cancel' %}<b>Пара отменена</b>{% else %}Ведёт <b>{{ s.new_teacher.name if s.new_teacher else '—' }}</b>{% if s.new_subject %}, «{{ s.new_subject.title }}»{% endif %}{% if s.new_auditorium %}, ауд. {{ s.new_auditorium.number }}{% endif %}{% endif %}{% if s.reason %} <span class="text-muted">— {{ s.reason }}</span>{% endif %}</span>
+        <form method="post" action="{{ url_for('substitutions.delete', sid=s.id) }}" class="ms-auto">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-link text-danger p-0">Снять</button>
+        </form>
+      </div>
+      {% endif %}
+      <form method="post" action="{{ url_for('substitutions.create') }}" class="sb-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="entry_id" value="{{ e.id }}">
+        <input type="hidden" name="date" value="{{ day.isoformat() }}">
+        {% set b = busy.get(e.lesson_number, []) %}
+        <select name="new_teacher_id" class="form-select form-select-sm" aria-label="Кто проведёт пару" required>
+          <option value="">{{ 'Изменить замену…' if s else 'Назначить замену…' }}</option>
+          <option value="cancel">Пара отменяется</option>
+          <optgroup label="Свободны в это время">
+          {% for t in teachers if t.id != e.teacher_id and t.id not in b %}<option value="{{ t.id }}" {{ 'selected' if s and s.new_teacher_id == t.id }}>{{ t.name }}</option>{% endfor %}
+          </optgroup>
+          <optgroup label="Заняты (ведут другую пару)">
+          {% for t in teachers if t.id != e.teacher_id and t.id in b %}<option value="{{ t.id }}" disabled>{{ t.name }}</option>{% endfor %}
+          </optgroup>
+        </select>
+        <select name="new_subject_id" class="form-select form-select-sm" aria-label="Дисциплина">
+          <option value="">та же дисциплина</option>
+          {% for sj in subjects if sj.id != e.subject_id %}<option value="{{ sj.id }}" {{ 'selected' if s and s.new_subject_id == sj.id }}>{{ sj.title }}</option>{% endfor %}
+        </select>
+        <select name="new_auditorium_id" class="form-select form-select-sm" style="max-width:130px" aria-label="Аудитория">
+          <option value="">та же ауд.</option>
+          {% for a in auditoriums %}<option value="{{ a.id }}" {{ 'selected' if s and s.new_auditorium_id == a.id }}>{{ a.number }}</option>{% endfor %}
+        </select>
+        <input name="reason" class="form-control form-control-sm" maxlength="300" placeholder="Причина (видна сотрудникам)" value="{{ s.reason if s and s.reason else '' }}">
+        <button class="btn btn-sm btn-primary">{{ 'Сохранить' if s else 'Назначить' }}</button>
+      </form>
+    </div>
+  </div>
+  {% else %}
+  <div class="p-4 text-center text-muted">По расписанию на {{ day.strftime('%d.%m.%Y') }} пар нет.</div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<h2 class="h6 fw-bold mb-2">{{ 'Мои замены' if mine else 'Замены' }}: прошедшая неделя и вперёд</h2>
+{% if subs %}
+<div class="sb-box"><div class="table-responsive">
+<table class="table mb-0 sb-list">
+  <thead><tr><th>Дата, пара</th><th>Группа</th><th>По расписанию</th><th>Фактически</th><th>Причина</th></tr></thead>
+  <tbody>
+  {% for s in subs %}
+  <tr class="{{ 'sb-past' if s.date < today }}">
+    <td class="text-nowrap">{% if can_edit %}<a href="{{ url_for('substitutions.index', date=s.date.isoformat()) }}">{{ s.date.strftime('%d.%m') }}</a>{% else %}{{ s.date.strftime('%d.%m') }}{% endif %}, {{ weekdays[s.date.weekday()][:2] }} · {{ s.lesson_number }} пара</td>
+    <td>{{ s.group.name if s.group else '—' }}</td>
+    <td class="sb-old">{{ s.subject.title if s.subject else '—' }}, {{ s.teacher.name if s.teacher else '—' }}</td>
+    <td>{% if s.kind == 'cancel' %}<b class="text-danger">отменена</b>{% else %}{{ (s.new_subject or s.subject).title if (s.new_subject or s.subject) else '—' }}, <b>{{ s.new_teacher.name if s.new_teacher else '—' }}</b>{% if s.new_auditorium %}, ауд. {{ s.new_auditorium.number }}{% endif %}{% endif %}</td>
+    <td class="text-muted">{{ s.reason or '' }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div></div>
+{% else %}
+<div class="sb-box p-4 text-center text-muted">Замен нет.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,479 @@
+{% extends 'base.html' %}
+{% block title %}📡 Настройки Коллектор Server{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Заголовок -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="h4 mb-1">
+                <i class="bi bi-cloud-arrow-up-fill me-2 text-success"></i>
+                Настройки Коллектор Server
+            </h2>
+            <p class="text-muted mb-0 small">Подключение к серверу сбора данных</p>
+        </div>
+    </div>
+
+    <!-- Форма настроек -->
+    <form method="POST" action="{{ url_for('admin.settings') }}" id="settingsForm" novalidate>
+        <!-- ✅ CSRF токен ВСЕГДА (без условия!) -->
+        {{ csrf_token() }}
+        
+        <div class="card shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="bi bi-plug me-2"></i>Подключение к серверу
+                </h5>
+                <span id="collectorStatus" class="badge bg-secondary">
+                    <i class="bi bi-circle me-1"></i>Не проверено
+                </span>
+            </div>
+            <div class="card-body">
+                
+                <!-- Включение/отключение -->
+                <div class="setting-item mb-4" data-key="collector_enabled">
+                    <div class="form-check form-switch">
+                        <!-- ✅ Скрытое поле для unchecked состояния -->
+                        <input type="hidden" name="setting_collector_enabled" value="false">
+                        
+                        <input class="form-check-input setting-input" type="checkbox" 
+                               id="setting_collector_enabled" 
+                               name="setting_collector_enabled"
+                               value="true"
+                               {% if settings_dict.get('collector_enabled', 'false')|lower in ('true', '1', 'yes') %}checked{% endif %}>
+                        <label class="form-check-label fw-bold" for="setting_collector_enabled">
+                            🔗 Включить отправку данных на Коллектор Server
+                        </label>
+                    </div>
+                    <div class="form-text">При включении статистика, фидбек и логи будут отправляться на удалённый сервер</div>
+                    <input type="hidden" name="setting_collector_enabled_original" 
+                           value="{{ settings_dict.get('collector_enabled', 'false') }}">
+                </div>
+
+                <!-- URL сервера -->
+                <div class="setting-item mb-3" data-key="collector_url">
+                    <label for="setting_collector_url" class="form-label">🌐 Адрес Коллектор Server</label>
+                    <div class="input-group">
+                        <span class="input-group-text">https://</span>
+                        <input type="url" class="form-control setting-input" 
+                               id="setting_collector_url" 
+                               name="setting_collector_url"
+                               value="{{ (settings_dict.get('collector_url', '')|replace('https://', '')|replace('http://', '')) }}"
+                               placeholder="192.0.2.10:5001">
+                        <span class="input-group-text">:5001</span>
+                    </div>
+                    <div class="form-text">Адрес сервера сбора данных (без http://)</div>
+                    <input type="hidden" name="setting_collector_url_original" 
+                           value="{{ settings_dict.get('collector_url', '') }}">
+                </div>
+
+                <!-- API Key -->
+                <div class="setting-item mb-3" data-key="collector_api_key">
+                    <label for="setting_collector_api_key" class="form-label">🔑 API Key</label>
+                    <div class="input-group">
+                        <input type="password" class="form-control setting-input" 
+                               id="setting_collector_api_key" 
+                               name="setting_collector_api_key"
+                               value="{{ settings_dict.get('collector_api_key', '') }}"
+                               placeholder="sk_live_abc123...">
+                        <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('setting_collector_api_key')">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                        <button class="btn btn-outline-primary" type="button" onclick="generateApiKey()">
+                            <i class="bi bi-key"></i>
+                        </button>
+                    </div>
+                    <div class="form-text">Ключ аутентификации (получите в админке Коллектор Server)</div>
+                    <input type="hidden" name="setting_collector_api_key_original" 
+                           value="{{ settings_dict.get('collector_api_key', '') }}">
+                </div>
+
+                <!-- Тест подключения -->
+                <div class="p-3 bg-light rounded mb-4 mt-4">
+                    <h6 class="mb-3"><i class="bi bi-wifi me-2"></i>Проверка подключения</h6>
+                    <div class="input-group">
+                        <button type="button" class="btn btn-primary" onclick="testКоллекторConnection()">
+                            <i class="bi bi-arrow-repeat me-1"></i>Проверить соединение
+                        </button>
+                        <button type="button" class="btn btn-outline-success" onclick="sendTestData()">
+                            <i class="bi bi-send me-1"></i>Отправить тестовые данные
+                        </button>
+                    </div>
+                    <div id="collectorTestResult" class="mt-2 d-none"></div>
+                </div>
+
+                <!-- ✅ НОВАЯ СЕКЦИЯ: Отправка произвольного сообщения (ИСПРАВЛЕНО: div вместо form) -->
+                <div class="p-3 bg-info bg-opacity-10 border border-info rounded mb-4">
+                    <h6 class="mb-3"><i class="bi bi-chat-dots me-2"></i>Отправить сообщение на Коллектор</h6>
+                    <!-- ✅ ЗАМЕНЕНО: <form> на <div> (нельзя вкладывать формы) -->
+                    <div id="customFeedbackForm">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small">Тип обращения</label>
+                                <select class="form-select form-select-sm" id="customType">
+                                    <option value="bug">🐛 Ошибка</option>
+                                    <option value="feature" selected>✨ Функция</option>
+                                    <option value="question">❓ Вопрос</option>
+                                    <option value="other">📝 Другое</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small">Приоритет</label>
+                                <select class="form-select form-select-sm" id="customPriority">
+                                    <option value="low">🟢 Низкий</option>
+                                    <option value="medium" selected>🟡 Средний</option>
+                                    <option value="high">🟠 Высокий</option>
+                                    <option value="critical">🔴 Критический</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small">Заголовок *</label>
+                                <input type="text" class="form-control form-control-sm" id="customTitle" 
+                                       placeholder="Краткое описание" required minlength="5">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small">Описание *</label>
+                                <textarea class="form-control form-control-sm" id="customDescription" 
+                                          rows="3" placeholder="Подробности..." required minlength="20"></textarea>
+                            </div>
+                        </div>
+                        <div class="mt-3 d-flex gap-2">
+                            <button type="button" class="btn btn-info btn-sm" onclick="sendCustomFeedback()">
+                                <i class="bi bi-send me-1"></i>Отправить сообщение
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearCustomForm()">
+                                <i class="bi bi-x-lg me-1"></i>Очистить
+                            </button>
+                        </div>
+                        <div id="customFeedbackResult" class="mt-2 small"></div>
+                    </div>
+                </div>
+
+                <!-- Информация -->
+                <div class="alert alert-info">
+                    <h6 class="alert-heading"><i class="bi bi-info-circle me-2"></i>Что отправляется?</h6>
+                    <ul class="mb-0 small">
+                        <li>📊 Статистика: количество пользователей, групп, оценок</li>
+                        <li>🐛 Обращения пользователей (фидбек)</li>
+                        <li>📝 Системные логи (уровень ERROR и выше)</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Кнопка сохранения -->
+        <div class="card shadow-sm mt-4">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-6">
+                        <button type="submit" class="btn btn-primary btn-lg" id="saveBtn" disabled>
+                            <i class="bi bi-save-fill me-2"></i>Сохранить изменения
+                        </button>
+                    </div>
+                    <div class="col-md-6 text-md-end">
+                        <span class="text-muted small">
+                            Изменено: <strong class="text-primary" id="changedCount">0</strong>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- 🔔 Toast-уведомления -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1100">
+    <div id="successToast" class="toast" role="alert">
+        <div class="toast-header bg-success text-white">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <strong class="me-auto">Успешно</strong>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
+        </div>
+        <div class="toast-body" id="successToastMessage">Настройки сохранены!</div>
+    </div>
+    <div id="errorToast" class="toast" role="alert">
+        <div class="toast-header bg-danger text-white">
+            <i class="bi bi-exclamation-circle-fill me-2"></i>
+            <strong class="me-auto">Ошибка</strong>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
+        </div>
+        <div class="toast-body" id="errorToastMessage">Произошла ошибка</div>
+    </div>
+</div>
+
+<!-- Стили -->
+<style>
+.setting-item {
+    transition: all 0.2s ease;
+    border-left: 4px solid transparent;
+}
+.setting-item.changed {
+    background-color: rgba(255, 193, 7, 0.1);
+    border-left-color: #ffc107;
+}
+#collectorStatus.ok { background-color: #198754 !important; }
+#collectorStatus.error { background-color: #dc3545 !important; }
+#collectorStatus.warning { background-color: #ffc107 !important; color: #000 !important; }
+</style>
+
+<!-- Скрипты -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    checkChanges();
+    
+    document.querySelectorAll('.setting-input').forEach(input => {
+        input.addEventListener('input', checkChanges);
+        input.addEventListener('change', checkChanges);
+    });
+});
+
+function checkChanges() {
+    let changedCount = 0;
+    document.querySelectorAll('.setting-item').forEach(item => {
+        const input = item.querySelector('.setting-input');
+        if (!input) return;
+        
+        const originalInput = item.querySelector('input[type="hidden"][name$="_original"]');
+        if (!originalInput) return;
+        
+        const original = originalInput.value;
+        const current = input.type === 'checkbox' 
+            ? (input.checked ? 'true' : 'false') 
+            : input.value;
+        
+        const isChanged = original !== current;
+        item.classList.toggle('changed', isChanged);
+        if (isChanged) changedCount++;
+    });
+    
+    document.getElementById('changedCount').textContent = changedCount;
+    document.getElementById('saveBtn').disabled = changedCount === 0;
+}
+
+function togglePassword(inputId) {
+    const input = document.getElementById(inputId);
+    const icon = input.nextElementSibling.querySelector('i');
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.replace('bi-eye', 'bi-eye-slash');
+    } else {
+        input.type = 'password';
+        icon.classList.replace('bi-eye-slash', 'bi-eye');
+    }
+}
+
+function generateApiKey() {
+    const key = 'sk_live_' + Array(48).fill(0).map(() => 
+        'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[Math.floor(Math.random() * 62)]
+    ).join('');
+    document.getElementById('setting_collector_api_key').value = key;
+    checkChanges();
+    showToast('success', '🔑 Сгенерирован тестовый ключ');
+}
+
+async function testКоллекторConnection() {
+    const urlInput = document.getElementById('setting_collector_url');
+    const keyInput = document.getElementById('setting_collector_api_key');
+    const statusBadge = document.getElementById('collectorStatus');
+    const resultDiv = document.getElementById('collectorTestResult');
+    
+    let url = urlInput.value.trim();
+    const apiKey = keyInput.value.trim();
+    
+    if (!url) {
+        showToast('error', 'Введите адрес Коллектор Server');
+        return;
+    }
+    
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+        url = 'http://' + url;
+    }
+    url = url.replace(/:\d+$/, '');
+    
+    statusBadge.className = 'badge bg-warning';
+    statusBadge.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Проверка...';
+    resultDiv.className = 'alert alert-info';
+    resultDiv.innerHTML = '🔄 Подключение...';
+    resultDiv.classList.remove('d-none');
+    
+    try {
+        const response = await fetch('/dispatcher/api/ping', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrf_token]')?.value || ''
+            },
+            body: JSON.stringify({ url: url, api_key: apiKey })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok && data.status === 'ok') {
+            statusBadge.className = 'badge bg-success ok';
+            statusBadge.innerHTML = '<i class="bi bi-check-circle me-1"></i>Подключено';
+            resultDiv.className = 'alert alert-success';
+            resultDiv.innerHTML = `✅ <strong>Успешно!</strong><br>Сервер: ${data.service || 'data-collector'}`;
+            showToast('success', '✅ Коллектор Server доступен!');
+        } else {
+            throw new Ошибка(data.message || 'Неверный ответ сервера');
+        }
+    } catch (err) {
+        statusBadge.className = 'badge bg-danger error';
+        statusBadge.innerHTML = '<i class="bi bi-x-circle me-1"></i>Ошибка';
+        resultDiv.className = 'alert alert-danger';
+        resultDiv.innerHTML = `❌ <strong>Ошибка:</strong><br>${err.message}`;
+        showToast('error', '❌ Ошибка подключения: ' + err.message);
+    }
+}
+
+async function sendTestData() {
+    const urlInput = document.getElementById('setting_collector_url');
+    const keyInput = document.getElementById('setting_collector_api_key');
+    
+    let url = urlInput.value.trim();
+    const apiKey = keyInput.value.trim();
+    
+    if (!url || !apiKey) {
+        showToast('error', 'Заполните адрес сервера и API-ключ');
+        return;
+    }
+    
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+        url = 'http://' + url;
+    }
+    url = url.replace(/:\d+$/, '');
+    
+    const btn = event.target;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Отправка...';
+    
+    try {
+        const response = await fetch('/dispatcher/api/ping', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrf_token]')?.value || ''
+            },
+            body: JSON.stringify({ url: url, api_key: apiKey })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok && data.status === 'ok') {
+            showToast('success', `✅ Тестовые данные отправлены!`);
+        } else {
+            throw new Ошибка(data.message || 'Ошибка сервера');
+        }
+    } catch (err) {
+        showToast('error', '❌ Ошибка отправки: ' + err.message);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-send me-1"></i>Отправить тестовые данные';
+    }
+}
+
+// ✅ НОВАЯ ФУНКЦИЯ: Отправка произвольного сообщения на Коллектор
+async function sendCustomFeedback() {
+    const type = document.getElementById('customType').value;
+    const priority = document.getElementById('customPriority').value;
+    const title = document.getElementById('customTitle').value.trim();
+    const description = document.getElementById('customDescription').value.trim();
+    const resultDiv = document.getElementById('customFeedbackResult');
+    
+    // Валидация
+    if (!title || title.length < 5) {
+        resultDiv.className = 'text-danger';
+        resultDiv.innerHTML = '❌ Заголовок должен содержать минимум 5 символов';
+        resultDiv.classList.remove('d-none');
+        return;
+    }
+    
+    if (!description || description.length < 20) {
+        resultDiv.className = 'text-danger';
+        resultDiv.innerHTML = '❌ Описание должно содержать минимум 20 символов';
+        resultDiv.classList.remove('d-none');
+        return;
+    }
+    
+    // Получаем настройки из формы
+    const urlInput = document.getElementById('setting_collector_url');
+    const keyInput = document.getElementById('setting_collector_api_key');
+    let url = urlInput.value.trim();
+    const apiKey = keyInput.value.trim();
+    
+    if (!url || !apiKey) {
+        resultDiv.className = 'text-danger';
+        resultDiv.innerHTML = '❌ Сначала заполните настройки Коллектор (URL и API Key)';
+        resultDiv.classList.remove('d-none');
+        return;
+    }
+    
+    // Формируем URL
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+        url = 'http://' + url;
+    }
+    url = url.replace(/:\d+$/, '') + ':5001';
+    
+    // ✅ ИСПРАВЛЕНО: user_id как число или null (не строка!)
+    const userId = {{ session.get('user_id')|tojson }};
+    const username = {{ session.get('username', 'admin')|tojson }};
+    
+    // Отправляем
+    resultDiv.className = 'text-info';
+    resultDiv.innerHTML = '🔄 Отправка...';
+    resultDiv.classList.remove('d-none');
+    
+    try {
+        const response = await fetch(`${url}/api/v1/feedback/submit`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-API-Key': apiKey
+            },
+            body: JSON.stringify({
+                type: type,
+                title: title,
+                description: description,
+                priority: priority,
+                user_id: userId,
+                username: username,
+                page_url: window.location.href,
+                source_system: 'school_app_admin'
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (response.status === 201) {
+            resultDiv.className = 'text-success';
+            resultDiv.innerHTML = `✅ Отправлено! ID: ${data.feedback_id}`;
+            showToast('success', '✅ Сообщение отправлено на Коллектор');
+            clearCustomForm();
+        } else {
+            throw new Ошибка(data.message || `HTTP ${response.status}`);
+        }
+    } catch (err) {
+        resultDiv.className = 'text-danger';
+        resultDiv.innerHTML = `❌ Ошибка: ${err.message}`;
+        showToast('error', '❌ Ошибка отправки: ' + err.message);
+    }
+}
+
+function clearCustomForm() {
+    document.getElementById('customTitle').value = '';
+    document.getElementById('customDescription').value = '';
+    document.getElementById('customFeedbackResult').className = 'd-none';
+    document.getElementById('customFeedbackResult').innerHTML = '';
+}
+
+function showToast(type, message) {
+    const toastId = type === 'success' ? 'successToast' : 'errorToast';
+    const toastEl = document.getElementById(toastId);
+    const messageEl = document.getElementById(toastId.replace('Toast', 'Message'));
+    if (messageEl) messageEl.textContent = message;
+    
+    const toast = bootstrap.Toast.getOrCreateInstance(toastEl);
+    toast.show();
+}
+</script>
+{% endblock %}

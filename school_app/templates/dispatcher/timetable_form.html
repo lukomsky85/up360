@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Редактировать' if entry else 'Добавить' }} запись расписания • Диспетчер{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-4">
+  <a href="{{ url_for('dispatcher.timetable') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+  <h1 class="h4 fw-bold mb-0">{{ 'Редактировать запись' if entry else 'Новая запись расписания' }}</h1>
+</div>
+<div class="row justify-content-center">
+<div class="col-lg-7">
+  <div class="card border-0 shadow-sm" style="border-radius:16px">
+    <div class="card-body p-4">
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Группа <span class="text-danger">*</span></label>
+            <select name="group_id" class="form-select" required style="border-radius:10px">
+              <option value="">— выберите —</option>
+              {% for g in groups %}<option value="{{ g.id }}" {{ 'selected' if entry and entry.group_id==g.id }}>{{ g.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Предмет <span class="text-danger">*</span></label>
+            <select name="subject_id" class="form-select" required style="border-radius:10px">
+              <option value="">— выберите —</option>
+              {% for s in subjects %}<option value="{{ s.id }}" {{ 'selected' if entry and entry.subject_id==s.id }}>{{ s.title }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Преподаватель <span class="text-danger">*</span></label>
+            <select name="teacher_id" class="form-select" required style="border-radius:10px">
+              <option value="">— выберите —</option>
+              {% for t in teachers %}<option value="{{ t.id }}" {{ 'selected' if entry and entry.teacher_id==t.id }}>{{ t.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Аудитория</label>
+            <select name="auditorium_id" class="form-select" style="border-radius:10px">
+              <option value="">— нет —</option>
+              {% for a in auditoriums %}<option value="{{ a.id }}" {{ 'selected' if entry and entry.auditorium_id==a.id }}>{{ a.number }}{% if a.building %} ({{ a.building }}){% endif %}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold small">День недели <span class="text-danger">*</span></label>
+            <select name="day_of_week" class="form-select" required style="border-radius:10px">
+              {% for d, n in [(1,'Понедельник'),(2,'Вторник'),(3,'Среда'),(4,'Четверг'),(5,'Пятница'),(6,'Суббота')] %}
+              <option value="{{ d }}" {{ 'selected' if entry and entry.day_of_week==d }}>{{ n }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold small">Номер пары <span class="text-danger">*</span></label>
+            <select name="lesson_number" class="form-select" required style="border-radius:10px">
+              {% for n in range(1, 9) %}<option value="{{ n }}" {{ 'selected' if entry and entry.lesson_number==n }}>{{ n }} пара</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold small">Чётность недели</label>
+            <select name="week_type" class="form-select" style="border-radius:10px">
+              <option value="both"  {{ 'selected' if not entry or entry.week_type=='both'  }}>Все недели</option>
+              <option value="odd"   {{ 'selected' if entry and entry.week_type=='odd'   }}>Нечётные</option>
+              <option value="even"  {{ 'selected' if entry and entry.week_type=='even'  }}>Чётные</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Вид занятия</label>
+            <select name="class_type_id" class="form-select" style="border-radius:10px">
+              <option value="">—</option>
+              {% for ct in class_types %}<option value="{{ ct.id }}" {{ 'selected' if entry and entry.class_type_id==ct.id }}>{{ ct.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">{{ term.semester }}</label>
+            <select name="semester" class="form-select" style="border-radius:10px">
+              {% for s in term.semester_options %}
+              <option value="{{ s }}" {{ 'selected' if (entry and entry.semester==s) or (not entry and loop.first) }}>{{ s }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-12">
+            <div class="form-check">
+              <input type="checkbox" name="is_recurring" class="form-check-input" id="isRec" {{ 'checked' if not entry or entry.is_recurring }}>
+              <label class="form-check-label small fw-semibold" for="isRec">Повторяющееся занятие</label>
+            </div>
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-semibold small">Примечание</label>
+            <textarea name="notes" class="form-control" rows="2" style="border-radius:10px">{{ entry.notes if entry else '' }}</textarea>
+          </div>
+        </div>
+        <div class="d-flex gap-2 mt-4">
+          <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Сохранить</button>
+          <a href="{{ url_for('dispatcher.timetable') }}" class="btn btn-light px-4">Отмена</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% block title %}Панель администратора • Учебный План{% endblock %}
+{% block extra_css %}
+<style>
+.ah{--ink:#0f172a;--mut:#64748b;--line:#e8edf3;--soft:#f6f8fb;--acc:#2563eb;--ok:#15803d;--warn:#b45309;--bad:#b91c1c}
+.ah-card{background:#fff;border:1px solid var(--line);border-radius:14px}
+.ah-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.ah-head h1{font-size:1.55rem;font-weight:800;margin:0 0 4px;color:var(--ink)}
+.ah-sub{color:var(--mut);font-size:.88rem}
+.ah-sec{display:flex;justify-content:space-between;align-items:baseline;padding:16px 20px 10px}
+.ah-sec h2{font-size:1rem;font-weight:700;margin:0;color:var(--ink)}
+.ah-sec a{font-size:.82rem;text-decoration:none}
+.kpi{padding:16px 20px;height:100%;display:block;text-decoration:none;color:var(--ink)}
+.kpi:hover{border-color:#bfd3f8;color:var(--ink)}
+.kpi-l{font-size:.8rem;color:var(--mut)}
+.kpi-v{font-size:1.7rem;font-weight:800;line-height:1.1;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.kpi-v small{font-size:.9rem;font-weight:600;color:var(--mut)}
+.todo{display:flex;gap:12px;align-items:flex-start;padding:12px 20px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.todo:hover{background:var(--soft);color:var(--ink)}
+.todo-c{min-width:38px;height:34px;padding:0 6px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:.95rem;font-variant-numeric:tabular-nums}
+.todo.warn .todo-c{background:#fef3c7;color:var(--warn)}.todo.bad .todo-c{background:#fee2e2;color:var(--bad)}.todo.info .todo-c{background:#eff6ff;color:var(--acc)}
+.todo-t{font-size:.88rem;line-height:1.35}.todo-s{font-size:.77rem;color:var(--mut);margin-top:3px}
+.allok{display:flex;gap:10px;align-items:center;padding:16px 20px 20px;border-top:1px solid var(--line);color:var(--ok);font-size:.88rem}
+.st{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 20px;border-top:1px solid var(--line);font-size:.86rem}
+.st-k{color:var(--mut)}
+.st-v{color:var(--ink);overflow-wrap:anywhere}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.dot.ok{background:#16a34a}.dot.warn{background:#d97706}.dot.bad{background:#dc2626}
+.st a{font-size:.8rem;text-decoration:none;white-space:nowrap}
+.rl{display:flex;flex-wrap:wrap;gap:6px;padding:4px 20px 18px}
+.rl span{font-size:.8rem;padding:4px 10px;border-radius:20px;background:var(--soft);color:var(--ink)}
+.rl b{font-variant-numeric:tabular-nums}
+.lg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:9px 20px;border-top:1px solid var(--line);font-size:.84rem}
+.lg-d{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.lg-w{color:var(--mut);font-size:.76rem}
+.lg-t{color:var(--mut);font-size:.76rem;white-space:nowrap;text-align:right}
+.ah a:focus-visible{outline:3px solid rgba(37,99,235,.35);outline-offset:2px}
+@media(max-width:600px){.ah-sec,.todo,.st,.lg,.allok{padding-left:16px;padding-right:16px}.st{grid-template-columns:110px 1fr}.st a{grid-column:2}.rl{padding-left:16px;padding-right:16px}}
+</style>
+{% endblock %}
+
+{% block content %}
+{% set h = home or {} %}{% set st = h.status %}{% set ac = h.activity %}
+<div class="ah">
+  <div class="ah-head">
+    <div>
+      <h1>Панель администратора</h1>
+      <div class="ah-sub">{{ day[0]|upper }}{{ day[1:] }}{% if st %} · версия {{ st.version }}{% endif %}</div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{{ url_for('import_data.index') }}" class="btn btn-outline-secondary btn-sm px-3"><i class="bi bi-cloud-upload me-1"></i>Импорт данных</a>
+      <a href="{{ url_for('admin.admin_users') }}" class="btn btn-primary btn-sm px-3"><i class="bi bi-person-plus me-1"></i>Пользователи</a>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3">
+      <a class="ah-card kpi" href="{{ url_for('admin.admin_users') }}">
+        <div class="kpi-l">Пользователи</div>
+        <div class="kpi-v">{{ ac.active if ac else users_count }} <small>активных</small></div>
+        <div class="kpi-l">{% if ac %}входили за неделю {{ ac.week }} · сейчас в системе {{ ac.online }}{% else %}всего {{ users_count }}{% endif %}</div>
+      </a>
+    </div>
+    <div class="col-6 col-lg-3">
+      <a class="ah-card kpi" href="{{ url_for('methodist.teachers') }}">
+        <div class="kpi-l">{{ term.teachers }}</div>
+        <div class="kpi-v">{{ teachers_count }}</div>
+        <div class="kpi-l">в справочнике</div>
+      </a>
+    </div>
+    <div class="col-6 col-lg-3">
+      <a class="ah-card kpi" href="{{ url_for('dean.students') }}">
+        <div class="kpi-l">{{ term.students }}</div>
+        <div class="kpi-v">{{ students_count }}</div>
+        <div class="kpi-l">в {{ groups_count }} группах</div>
+      </a>
+    </div>
+    <div class="col-6 col-lg-3">
+      <a class="ah-card kpi" href="{{ url_for('updates.index') }}">
+        <div class="kpi-l">Версия системы</div>
+        <div class="kpi-v">{{ st.version if st else '—' }}</div>
+        <div class="kpi-l">{% if st and st.has_update %}<span style="color:var(--acc);font-weight:600">доступно обновление</span>{% else %}обновлений нет{% endif %}</div>
+      </a>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-lg-6">
+      <div class="ah-card h-100">
+        <div class="ah-sec"><h2>Требует внимания</h2></div>
+        {% if h.todo %}
+          {% for t in h.todo %}
+          <a class="todo {{ t.tone }}" href="{{ t.href }}">
+            <span class="todo-c">{{ t.count }}</span>
+            <span style="min-width:0"><span class="todo-t d-block">{{ t.text }}</span>{% if t.sub %}<span class="todo-s d-block">{{ t.sub }}</span>{% endif %}</span>
+          </a>
+          {% endfor %}
+        {% elif h.todo is not none %}
+          <div class="allok"><i class="bi bi-check2-circle fs-5"></i>Почта работает, копии свежие, у всех пользователей подтверждён email.</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="ah-card h-100">
+        <div class="ah-sec"><h2>Состояние системы</h2><a href="{{ url_for('admin.settings') }}">Настройки</a></div>
+        {% if st %}
+        <div class="st"><span class="st-k">Лицензия</span><span class="st-v"><i class="dot {{ 'ok' if st.license_ok else 'warn' }}"></i>{{ st.license }}{% if st.customer %} · {{ st.customer }}{% endif %}</span><span></span></div>
+        <div class="st"><span class="st-k">Почта</span><span class="st-v"><i class="dot {{ 'ok' if st.mail else 'bad' }}"></i>{% if st.mail %}{{ 'через сервер up-360' if st.cloud else 'настроена' }}{% else %}не настроена{% endif %}</span><a href="{{ url_for('admin.settings') }}#email-tab">{{ 'Проверить' if st.mail else 'Настроить' }}</a></div>
+        <div class="st"><span class="st-k">Резервные копии</span><span class="st-v">
+          {% if st.cloud %}<i class="dot ok"></i>на сервере up-360 по расписанию
+          {% elif st.backup %}<i class="dot {{ 'ok' if st.backup_days < 7 else 'warn' }}"></i>последняя {{ st.backup[0].strftime('%d.%m.%Y %H:%M') }}{% if st.backup_days %} ({{ st.backup_days }} дн. назад){% endif %}
+          {% else %}<i class="dot bad"></i>копий нет{% endif %}</span><a href="{{ url_for('admin.backup') }}">Копии</a></div>
+        <div class="st"><span class="st-k">База данных</span><span class="st-v">{{ st.db_size }}</span><span></span></div>
+        <div class="st"><span class="st-k">Обновления</span><span class="st-v"><i class="dot {{ 'warn' if st.has_update else 'ok' }}"></i>{{ 'есть новая версия' if st.has_update else 'установлена последняя' }}</span><a href="{{ url_for('updates.index') }}">Обновления</a></div>
+        {% endif %}
+        {% if ac and ac.roles %}
+        <div class="ah-sec" style="padding-top:14px"><h2 style="font-size:.88rem">Пользователи по ролям</h2></div>
+        <div class="rl">{% for r, n in ac.roles %}<span>{{ role_labels.get(r, r) if role_labels is defined else r }}: <b>{{ n }}</b></span>{% endfor %}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="ah-card">
+    <div class="ah-sec"><h2>Последние действия</h2><a href="{{ url_for('admin.logs') }}">Журнал событий</a></div>
+    {% for log in recent_logs %}
+    <div class="lg">
+      <div style="min-width:0"><div class="lg-d">{{ log.details or log.action }}</div>
+        <div class="lg-w">{{ (log.user.full_name or log.user.username) if log.user else 'Система' }}</div></div>
+      <div class="lg-t">{{ log.created_at.strftime('%d.%m %H:%M') if log.created_at else '—' }}</div>
+    </div>
+    {% else %}
+    <div class="allok" style="color:var(--mut)">Событий пока нет.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

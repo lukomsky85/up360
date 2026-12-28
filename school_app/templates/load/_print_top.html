@@ -1,0 +1,7 @@
+<div class="doc-top">
+  <div class="doc-org"><b>{{ org.org or 'Образовательная организация' }}</b>{% if org.branch %}{{ org.branch }}<br>{% endif %}{% if dept %}{{ dept.name }}{% endif %}</div>
+  <div class="approve"><div class="cap">УТВЕРЖДАЮ</div>
+    <div data-sig="approver_title">{{ sig.approver_title }}</div>
+    <div><span class="line" style="min-width:30mm"></span> <span data-sig="approver_name">{{ sig.approver_name }}</span></div>
+    <div>«<span class="line" style="min-width:8mm"></span>» <span class="line" style="min-width:26mm"></span> {{ year[:4] if year else '' }} г.</div></div>
+</div>

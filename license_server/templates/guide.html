@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Инструкция — Учебный План 360°</title>
+<meta name="description" content="Как работать в Учебном Плане 360°: первый запуск, настройка учебного года, расписание, журнал, КТП, ведомости, нагрузка, филиалы и кабинет студента — по шагам для каждой роли.">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#1a56db">
+<link rel="canonical" href="https://up-360.ru/guide">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Учебный План 360°">
+<meta property="og:title" content="Инструкция — Учебный План 360°">
+<meta property="og:description" content="Как работать в системе: по шагам для администратора, методиста, диспетчера, преподавателя, деканата и студента.">
+<meta property="og:url" content="https://up-360.ru/guide">
+<meta property="og:image" content="https://up-360.ru/static/og-image.png">
+<meta property="og:locale" content="ru_RU">
+<link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+<link href="/static/fonts/golos/golos.css?v=1" rel="stylesheet">
+<link href="/static/vendor/bootstrap-icons.min.css" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --ink:#15233f;--ink-2:#3a4a66;--muted:#5b6b85;
+  --paper:#fbfcfe;--rule:#dde5f2;--rule-2:#eef2f9;--white:#fff;
+  --blue:#1a56db;--blue-dk:#1442ad;--blue-lt:#ebf1fe;
+  --pen:#d33a2c;--green:#15803d;--amber:#b45309;
+  --wrap:1160px;--gut:clamp(16px,4vw,40px);
+}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;scroll-padding-top:84px}
+body{font-family:'Golos Text',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);background:var(--paper);
+     font-size:16px;line-height:1.65;overflow-x:hidden}
+a{color:var(--blue)}
+a:hover{color:var(--blue-dk)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:6px}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--gut)}
+
+/* шапка — как на главной */
+.top{position:sticky;top:0;z-index:50;background:rgba(251,252,254,.92);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--rule)}
+.top .wrap{height:64px;display:flex;align-items:center;gap:20px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;color:var(--ink);text-decoration:none}
+.brand-ico{width:30px;height:30px;border-radius:50%;overflow:hidden;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:1.05rem;flex-shrink:0}
+.top-links{margin-left:auto;display:flex;gap:8px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border-radius:9px;
+     font:700 .88rem/1 inherit;font-family:inherit;border:2px solid transparent;text-decoration:none;white-space:nowrap}
+.btn-main{background:var(--blue);color:#fff}.btn-main:hover{background:var(--blue-dk);color:#fff}
+.btn-line{border-color:var(--rule);color:var(--ink);background:var(--white)}.btn-line:hover{border-color:var(--blue);color:var(--blue)}
+@media (max-width:640px){.top-links .btn-line{display:none}.brand-txt{display:none}}
+
+/* заголовок страницы */
+.intro{padding:clamp(36px,6vw,72px) 0 28px}
+.intro h1{font-size:clamp(2rem,4.4vw,3.1rem);line-height:1.08;font-weight:800;letter-spacing:-.03em;margin-bottom:16px}
+.intro p{font-size:1.08rem;color:var(--ink-2);max-width:40em}
+
+/* выбор роли — главный элемент страницы */
+.who{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:30px 0 8px}
+.who a{display:flex;flex-direction:column;gap:4px;padding:16px 18px 15px;background:var(--white);border:1px solid var(--rule);
+       border-radius:14px;text-decoration:none;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.who a:hover{border-color:var(--blue);box-shadow:0 10px 24px -18px rgba(26,86,219,.6)}
+.who i{font-size:1.3rem;color:var(--blue);margin-bottom:6px}
+.who b{font-size:1rem}
+.who span{font-size:.84rem;color:var(--muted);line-height:1.4}
+@media (max-width:900px){.who{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* раскладка: оглавление + текст */
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:56px;padding:28px 0 96px;border-top:1px solid var(--rule)}
+.toc{position:sticky;top:88px;align-self:start;max-height:calc(100vh - 110px);overflow:auto;font-size:.9rem;padding-right:6px}
+.toc a{display:block;padding:5px 10px;border-radius:7px;color:var(--ink-2);text-decoration:none;border-left:2px solid transparent}
+.toc a:hover{background:var(--rule-2);color:var(--ink)}
+.toc a.on{color:var(--blue);background:var(--blue-lt);font-weight:600}
+.toc .sub{padding-left:22px;font-size:.84rem;color:var(--muted)}
+.toc-mob{display:none}
+@media (max-width:960px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:0}
+  .toc{display:none}
+  .toc-mob{display:block;margin:0 0 8px}
+  .toc-mob select{width:100%;min-height:46px;padding:0 14px;border:1px solid var(--rule);border-radius:10px;background:var(--white);
+                  font:inherit;font-size:.95rem;color:var(--ink)}
+}
+
+/* текст */
+.doc{max-width:46em}
+.part{padding-top:44px}
+.part:first-child{padding-top:8px}
+.part>h2{font-size:clamp(1.55rem,3vw,2.05rem);line-height:1.15;font-weight:800;letter-spacing:-.022em;margin-bottom:10px;
+         display:flex;align-items:center;gap:12px}
+.part>h2 i{width:44px;height:44px;border-radius:12px;background:var(--blue-lt);color:var(--blue);display:grid;place-items:center;font-size:1.2rem;flex-shrink:0}
+.part>.lead{color:var(--ink-2);font-size:1.03rem;margin-bottom:6px}
+.doc h3{font-size:1.18rem;font-weight:700;letter-spacing:-.01em;margin:30px 0 8px}
+.doc p{margin:0 0 12px}
+.doc ul,.doc ol{margin:0 0 14px 1.3em}
+.doc li{margin:4px 0;padding-left:4px}
+.doc ol>li::marker{font-weight:700;color:var(--blue)}
+.doc b{font-weight:600}
+
+/* путь по меню — как кнопки в системе */
+.path{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;vertical-align:baseline}
+.path span{display:inline-block;padding:1px 9px;border:1px solid var(--rule);border-bottom-width:2px;border-radius:7px;background:var(--white);
+           font-size:.86em;font-weight:600;color:var(--ink);white-space:nowrap;line-height:1.6}
+.path i{font-size:.75em;color:var(--muted)}
+kbd{display:inline-block;min-width:1.7em;padding:0 6px;border:1px solid var(--rule);border-bottom-width:2px;border-radius:6px;background:var(--white);
+    font:600 .85em/1.6 inherit;font-family:inherit;text-align:center}
+
+/* заметки */
+.note{display:flex;gap:12px;padding:14px 16px;border-radius:12px;background:var(--rule-2);margin:14px 0 18px;font-size:.95rem;color:var(--ink-2)}
+.note i{color:var(--blue);font-size:1.1rem;margin-top:2px}
+.note.warn{background:#fff7ed}.note.warn i{color:var(--amber)}
+.note p:last-child{margin:0}
+
+/* таблица */
+.tbl{width:100%;border-collapse:collapse;margin:8px 0 18px;font-size:.93rem}
+.tbl th{text-align:left;font-size:.8rem;font-weight:600;color:var(--muted);padding:8px 12px;border-bottom:1px solid var(--rule)}
+.tbl td{padding:9px 12px;border-bottom:1px solid var(--rule-2);vertical-align:top}
+.tbl td:first-child{font-weight:600;white-space:nowrap}
+@media (max-width:640px){
+  .tbl td:first-child{white-space:normal}
+  .tbl.steps thead{display:none}
+  .tbl.steps tr{display:block;padding:10px 0;border-bottom:1px solid var(--rule-2)}
+  .tbl.steps td{display:block;border:0;padding:2px 0}
+  .tbl.steps td:nth-child(2){font-size:.84rem;color:var(--muted)}
+}
+
+/* вопросы */
+.faq details{border-bottom:1px solid var(--rule)}
+.faq summary{cursor:pointer;list-style:none;padding:15px 34px 15px 0;font-weight:600;position:relative}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'+';position:absolute;right:4px;top:12px;font-size:1.3rem;color:var(--muted)}
+.faq details[open] summary::after{content:'−'}
+.faq details p{padding:0 0 16px;color:var(--ink-2);margin:0}
+
+.top-link{display:inline-flex;gap:6px;align-items:center;font-size:.86rem;margin-top:14px;color:var(--muted);text-decoration:none}
+
+footer{border-top:1px solid var(--rule);padding:32px 0 40px;font-size:.88rem;color:var(--muted)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+footer nav{display:flex;flex-wrap:wrap;gap:6px 18px}
+footer a{color:var(--ink-2);text-decoration:none}footer a:hover{color:var(--blue)}
+
+@media print{
+  .top,.toc,.toc-mob,.who,footer,.top-link{display:none}
+  .layout{display:block;border:0;padding:0}
+  body{background:#fff;font-size:12pt}
+  .part{break-inside:auto}
+  .doc{max-width:none}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.brand-ico img{width:30px;height:30px;border-radius:50%;object-fit:cover;display:block}
+</style>
+{% include '_metrika.html' %}
+{% include '_newyear_head.html' %}
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a href="/" class="brand" aria-label="Учебный План 360°, на главную"><span class="brand-ico">{% if logo_url %}<img src="{{ logo_url }}" alt="" width="30" height="30">{% else %}<i class="bi bi-mortarboard-fill"></i>{% endif %}</span><span class="brand-txt">Учебный План 360°</span></a>
+    <div class="top-links">
+      <a href="https://demo.up-360.ru/login" class="btn btn-line">Демо</a>
+      <a href="/register" class="btn btn-main">Создать систему</a>
+    </div>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+  <section class="intro">
+    <h1>Инструкция</h1>
+    <p>Как работать в Учебном Плане 360° — от первого входа до конца учебного года. Выберите свою роль: в каждом разделе только то, что видно в вашем меню. Любой шаг можно попробовать в <a href="https://demo.up-360.ru/login">демо-версии</a> — там есть входы для всех ролей.</p>
+    <nav class="who" aria-label="Выберите роль">
+      <a href="#admin"><i class="bi bi-gear"></i><b>Администратор</b><span>Первый запуск, структура, люди, копии</span></a>
+      <a href="#methodist"><i class="bi bi-journal-check"></i><b>Методист</b><span>Учебные планы, нагрузка, проверка КТП</span></a>
+      <a href="#dispatcher"><i class="bi bi-calendar-week"></i><b>Диспетчер</b><span>Расписание, аудитории, замены</span></a>
+      <a href="#teacher"><i class="bi bi-person-video3"></i><b>Преподаватель</b><span>Журнал, КТП, ведомости</span></a>
+      <a href="#dept"><i class="bi bi-building"></i><b>Заведующий кафедрой</b><span>Кафедра, нагрузка, ведомости</span></a>
+      <a href="#dean"><i class="bi bi-people"></i><b>Деканат</b><span>Группы, студенты, приказы, подпись</span></a>
+      <a href="#student"><i class="bi bi-mortarboard"></i><b>Студент</b><span>Расписание, оценки, зачётка</span></a>
+      <a href="#year"><i class="bi bi-signpost-split"></i><b>Запуск с нуля</b><span>Порядок на начало учебного года</span></a>
+    </nav>
+  </section>
+</div>
+
+<div class="wrap layout">
+  <nav class="toc" id="toc" aria-label="Содержание">
+    <a href="#start">Вход и профиль</a>
+    <a href="#year">Запуск с нуля</a>
+    <a href="#admin">Администратор</a>
+    <a class="sub" href="#admin-mode">Режим работы</a>
+    <a class="sub" href="#admin-settings">Настройки и учебный год</a>
+    <a class="sub" href="#admin-structure">Структура и люди</a>
+    <a class="sub" href="#admin-import">Импорт данных</a>
+    <a class="sub" href="#admin-bells">Время пар</a>
+    <a class="sub" href="#admin-rights">Права ролей</a>
+    <a class="sub" href="#admin-branches">Филиалы</a>
+    <a class="sub" href="#admin-backup">Копии и обновления</a>
+    <a href="#methodist">Методист</a>
+    <a class="sub" href="#methodist-journals">Ведение журнала</a>
+    <a class="sub" href="#methodist-library">РПД и библиотека</a>
+    <a href="#dispatcher">Диспетчер</a>
+    <a class="sub" href="#dispatcher-limits">Ограничения и вычитка</a>
+    <a href="#teacher">Преподаватель</a>
+    <a class="sub" href="#teacher-journal">Журнал</a>
+    <a class="sub" href="#teacher-works">Работы студентов</a>
+    <a class="sub" href="#teacher-ktp">КТП</a>
+    <a class="sub" href="#teacher-sheets">Ведомости</a>
+    <a class="sub" href="#teacher-curator">Куратору</a>
+    <a href="#dept">Заведующий кафедрой</a>
+    <a href="#dean">Деканат</a>
+    <a class="sub" href="#dean-accounts">Входы студентов</a>
+    <a href="#student">Студент</a>
+    <a href="#parent">Родителю</a>
+    <a href="#faq">Частые вопросы</a>
+  </nav>
+
+  <div class="doc">
+    <div class="toc-mob">
+      <label class="sr" for="tocSel" style="position:absolute;left:-9999px">Раздел инструкции</label>
+      <select id="tocSel" aria-label="Раздел инструкции">
+        <option value="">Перейти к разделу…</option>
+        <option value="start">Вход и профиль</option>
+        <option value="year">Запуск с нуля</option>
+        <option value="admin">Администратор</option>
+        <option value="methodist">Методист</option>
+        <option value="dispatcher">Диспетчер</option>
+        <option value="teacher">Преподаватель</option>
+        <option value="dept">Заведующий кафедрой</option>
+        <option value="dean">Деканат</option>
+        <option value="student">Студент</option>
+        <option value="faq">Частые вопросы</option>
+      </select>
+    </div>
+
+    <!-- ── Вход ── -->
+    <section class="part" id="start">
+      <h2><i class="bi bi-box-arrow-in-right"></i>Вход и профиль</h2>
+      <p class="lead">Это нужно всем: как войти, сменить пароль и куда приходят уведомления.</p>
+
+      <h3>Адрес системы</h3>
+      <p>У каждого учреждения своя система со своим адресом, например <b>college.up-360.ru</b>. Адрес, логин и пароль администратора приходят на почту сразу после <a href="/register">регистрации</a>. Остальным сотрудникам и студентам входы выдаёт администратор или деканат.</p>
+
+      <h3>Первый вход</h3>
+      <ol>
+        <li>Откройте адрес системы и введите логин и пароль.</li>
+        <li>Если вход выдали вам с временным паролем, система сразу попросит придумать свой. Без этого дальше не пустит.</li>
+        <li>Откроется ваша главная страница — у каждой роли своя: у преподавателя «Мой кабинет», у методиста «Панель методиста», у студента — его кабинет.</li>
+      </ol>
+      <p>Забыли пароль — нажмите «Забыли пароль?» на странице входа: ссылка придёт на подтверждённую почту. Если почта не указана, новый пароль выдаст администратор.</p>
+
+      <h3>Профиль</h3>
+      <p>Щёлкните по своему имени в правом верхнем углу → <span class="path"><span>Мой профиль</span></span>. Здесь:</p>
+      <ul>
+        <li><b>Личные данные</b> — почта и телефон. Почту подтвердите письмом: без этого уведомления на неё не приходят и пароль не восстановить.</li>
+        <li><b>Пароль</b> — смена пароля. Лучше фраза из нескольких слов, которую вы нигде больше не используете.</li>
+        <li><b>Входы и действия</b> — когда и откуда входили. Если видите чужой вход — смените пароль и сообщите администратору.</li>
+      </ul>
+      <p>Колокольчик в шапке — уведомления: ведомость вернули на доработку, КТП утверждён, назначена замена. Вопрос или ошибку можно отправить через <span class="path"><span>Мои обращения</span></span> в том же меню.</p>
+
+      <p>Значок <b>?</b> в шапке открывает эту инструкцию сразу на разделе вашей роли. После обновления системы сверху появляется плашка <b>«Новая версия»</b> — только то, что изменилось в ваших разделах; «Понятно» скрывает её до следующего обновления.</p>
+      <div class="note"><i class="bi bi-phone"></i><p>Система работает в браузере на компьютере, планшете и телефоне — ничего устанавливать не нужно. На телефоне меню открывается кнопкой внизу экрана.</p></div>
+    </section>
+
+    <!-- ── Запуск с нуля ── -->
+    <section class="part" id="year">
+      <h2><i class="bi bi-signpost-split"></i>Запуск с нуля</h2>
+      <p class="lead">Порядок, в котором удобнее всего заполнить новую систему. Каждый шаг опирается на предыдущий: расписание берёт группы и нагрузку, журнал — расписание и КТП, ведомости — журнал.</p>
+      <table class="tbl steps">
+        <thead><tr><th>Шаг</th><th>Кто</th><th>Что сделать</th></tr></thead>
+        <tbody>
+          <tr><td>1. Режим и настройки</td><td>Администратор</td><td>Выбрать режим работы, указать название, логотип, почту, границы учебного года</td></tr>
+          <tr><td>2. Структура</td><td>Администратор</td><td>Отделения (факультеты), кафедры или цикловые комиссии, филиалы — если есть</td></tr>
+          <tr><td>3. Люди</td><td>Администратор</td><td>Импорт преподавателей, приглашения по почте — каждый сам задаёт пароль</td></tr>
+          <tr><td>4. Группы и студенты</td><td>Администратор, деканат</td><td>Импорт групп и студентов</td></tr>
+          <tr><td>5. Время пар</td><td>Администратор</td><td>Звонки: номер пары → время</td></tr>
+          <tr><td>6. Праздники</td><td>Методист</td><td>Праздники и каникулы — в эти дни пар не будет</td></tr>
+          <tr><td>7. Учебные планы и нагрузка</td><td>Методист</td><td>Учебные планы специальностей, затем нагрузка преподавателей</td></tr>
+          <tr><td>8. Расписание</td><td>Диспетчер</td><td>Шаблон недели → разложить на даты семестра</td></tr>
+          <tr><td>9. КТП</td><td>Преподаватели, методист</td><td>Составить, расставить даты по расписанию, утвердить</td></tr>
+          <tr><td>10. Работа</td><td>Все</td><td>Журнал, замены, ведомости, входы студентам</td></tr>
+        </tbody>
+      </table>
+      <div class="note"><i class="bi bi-arrow-repeat"></i><p>Переходить из ММИС? Администратору доступен <span class="path"><span>Структура</span><i class="bi bi-chevron-right"></i><span>Перенос из ММИС</span></span>: группы, студенты, преподаватели, учебные планы и расписание переносятся разом. Напишите в поддержку — поможем с выгрузкой.</p></div>
+    </section>
+
+    <!-- ── Администратор ── -->
+    <section class="part" id="admin">
+      <h2><i class="bi bi-gear"></i>Администратор</h2>
+      <p class="lead">Администратор настраивает систему, заводит структуру и людей, следит за копиями и обновлениями. Главная страница — <span class="path"><span>Панель</span></span>: что требует внимания, состояние системы, пользователи по ролям, последние действия.</p>
+
+      <h3 id="admin-mode">Режим работы</h3>
+      <p>При первом входе новая система спрашивает, как устроено учреждение. От ответа зависит, какие разделы будут в меню:</p>
+      <ul>
+        <li><b>Одна организация</b> — без филиалов. Пункта «Филиалы» в меню не будет.</li>
+        <li><b>С филиалами на одном сервере</b> — у филиалов свои группы, расписание и звонки, но система общая.</li>
+        <li><b>Головная организация</b> или <b>сервер филиала</b> — если у филиала свой сервер. Подробнее — в разделе <a href="#admin-branches">«Филиалы»</a>.</li>
+      </ul>
+      <p>Режим можно поменять позже: <span class="path"><span>Система</span><i class="bi bi-chevron-right"></i><span>Режим работы</span></span>.</p>
+
+      <h3 id="admin-settings">Настройки и учебный год</h3>
+      <p><span class="path"><span>Система</span><i class="bi bi-chevron-right"></i><span>Настройки</span></span> — название учреждения, логотип, почта для уведомлений (кнопкой «Отправить тестовое письмо» проверьте, что письма доходят).</p>
+      <p><span class="path"><span>Учебный процесс</span><i class="bi bi-chevron-right"></i><span>Учебный год и семестры</span></span> — даты один раз, без года:</p>
+      <ul>
+        <li>начало учебного года и конец осеннего семестра;</li>
+        <li>начало весеннего семестра и конец учебного года;</li>
+        <li>день перехода на следующий год — с него система считает текущим новый учебный год, чтобы летом готовить расписание и группы.</li>
+      </ul>
+      <p>Журнал, нагрузка, КТП и расписание берут год и семестр отсюда. Каждый год всё переключается само — менять ничего не нужно.</p>
+
+      <h3 id="admin-structure">Структура и люди</h3>
+      <p>Меню <span class="path"><span>Структура</span></span>:</p>
+      <ul>
+        <li><b>Отделения</b> (в вузе — факультеты и кафедры) — к ним привязаны группы и преподаватели.</li>
+        <li><b>Люди</b> — все сотрудники в одной таблице: карточка преподавателя и вход в систему в одной строке. Кнопка «Добавить» — новый преподаватель или сотрудник администрации.</li>
+        <li><b>Предметы</b> — справочник дисциплин.</li>
+      </ul>
+      <p>Входы сотрудникам в <span class="path"><span>Люди</span></span>:</p>
+      <ol>
+        <li>Отметьте людей галочками.</li>
+        <li>Нажмите <b>«Пригласить по почте»</b> — каждому придёт письмо со ссылкой. Человек сам задаёт пароль и сразу входит. Ссылка действует 14 дней; не дошло — пригласите ещё раз.</li>
+        <li>У кого нет почты — <b>«Вход файлом»</b>: скачается файл с логинами и временными паролями. Раздайте пароли лично и удалите файл; при первом входе каждый сменит пароль на свой.</li>
+      </ol>
+      <p>Там же: «Новый пароль» — если сотрудник забыл свой, «Заблокировать» — если уволился. Роль меняется в карточке пользователя.</p>
+      <div class="note warn"><i class="bi bi-shield-lock"></i><p>В файле с логинами — пароли. Не пересылайте его в мессенджерах и не храните после раздачи.</p></div>
+      <p><b>Кафедры и отделения.</b> <span class="path"><span>Структура</span><i class="bi bi-chevron-right"></i><span>Кафедры</span></span> (в колледже — <span class="path"><span>Отделения</span></span>) — список по факультетам с поиском, у каждой видно число преподавателей и предметов. «Изменить» открывает окно прямо в списке: название, сокращение, факультет, заведующий — наверху списка те, кто работает в этой кафедре, — и контакты. Одинаковые названия внутри одного факультета помечаются «дубль?»: «Объединить» переносит преподавателей, предметы, нагрузку и РПД в выбранную кафедру, а лишнюю удаляет. Удалить можно только пустую кафедру.</p>
+
+      <h3 id="admin-import">Импорт данных</h3>
+      <p><span class="path"><span>Структура</span><i class="bi bi-chevron-right"></i><span>Импорт данных</span></span> — загрузка из Excel или CSV: группы, преподаватели, студенты, учебные планы, нагрузка, ведомости. Разделы стоят в удобном порядке; у каждого видно, сколько записей уже в системе, когда был последний импорт и какие колонки в шаблоне.</p>
+      <ol>
+        <li>Нажмите «Шаблон .xlsx» у нужного раздела. Первую строку с заголовками оставьте, строку-пример замените своими данными.</li>
+        <li>«Загрузить файл» → выберите файл. Подходят .xlsx и .csv (UTF-8 или Windows-1251, разделитель «;» или «,»). Старый .xls сохраните в Excel как .xlsx.</li>
+        <li>Система покажет, сколько записей добавлено, обновлено и пропущено, и первые строки с ошибками.</li>
+      </ol>
+      <p>Записи, которые уже есть, не дублируются: у студентов и преподавателей при загрузке выбирается — пропустить их или обновить; повторная загрузка нагрузки обновляет часы. Названия групп, дисциплин и ФИО пишите так же, как в системе. Недостающие группы студенты создают сами, нагрузка — преподавателей и дисциплины; ведомостям нужны уже загруженные студенты.</p>
+      <p>На той же странице — другие способы: перенос из ММИС «Деканат» одним архивом, каталог библиотеки (см. «РПД и библиотека»), КТП из Excel — в самом плане, восстановление из резервной копии.</p>
+
+      <h3 id="admin-bells">Время пар</h3>
+      <p><span class="path"><span>Система</span><i class="bi bi-chevron-right"></i><span>Время пар</span></span> — расписание звонков. В расписании пара задаётся номером, а время берётся отсюда.</p>
+      <ol>
+        <li>Нажмите «Настроить звонки» или «Изменить звонки».</li>
+        <li>Для быстрого старта — «По шаблону»: начало первой пары, длительность и перемены, затем «Заполнить таблицу».</li>
+        <li>Поправьте отдельные пары, если нужно. Перемены считаются сами — от конца пары до начала следующей.</li>
+        <li>«Сохранить звонки». Система предупредит, если пары пересекаются или перемена слишком короткая.</li>
+      </ol>
+      <p>У каждого филиала могут быть свои звонки: выберите филиал в шапке. Кнопка «Сделать как в головной» копирует звонки головной организации.</p>
+
+      <h3 id="admin-rights">Права ролей</h3>
+      <p><span class="path"><span>Права</span><i class="bi bi-chevron-right"></i><span>Права ролей</span></span> — таблица: что может каждая роль в каждом разделе (смотреть, создавать, изменять, удалять). Чтобы изменить права роли, нажмите на её название в шапке таблицы, отметьте нужное и сохраните. Изменения действуют на всех с этой ролью.</p>
+      <p>Новую роль — например, «Учебная часть» — создайте в <span class="path"><span>Права</span><i class="bi bi-chevron-right"></i><span>Роли</span></span>. Стандартные роли удалить нельзя.</p>
+
+      <h3 id="admin-branches">Филиалы</h3>
+      <p><span class="path"><span>Структура</span><i class="bi bi-chevron-right"></i><span>Филиалы</span></span> → «Добавить филиал». Отметьте отделения филиала — их группы и студенты перейдут в филиал. Сотрудника можно закрепить за филиалом: он будет видеть только его данные.</p>
+      <p>Администратор головной организации переключается между филиалами списком в шапке: «Все», головная или конкретный филиал. Аудитории, звонки и расписание у каждого филиала свои.</p>
+      <h3>Филиал на своём сервере</h3>
+      <p>Если у филиала свой сервер (в облаке или на своём оборудовании), данные синхронизируются в обе стороны: общие справочники — от головной, данные филиала — от филиала. Править запись может только её владелец.</p>
+      <ol>
+        <li>В головной: <span class="path"><span>Филиалы</span><i class="bi bi-chevron-right"></i><span>Серверы филиалов</span></span> → «Выдать ключ» у нужного филиала. Ключ показывается один раз — передайте его администратору филиала защищённым способом.</li>
+        <li>На сервере филиала при первом входе выберите режим «Сервер филиала», введите адрес головной и ключ, нажмите «Подключить». Данные сервера филиала заменятся данными из головной — копия прежних сохранится.</li>
+        <li>Дальше обмен идёт сам каждые пару минут. «Синхронизировать сейчас» — запустить сразу.</li>
+      </ol>
+      <div class="note"><i class="bi bi-info-circle"></i><p>Версия системы на головной и на филиале должна совпадать — обновляйте их вместе. Если связи нет, изменения копятся и уйдут, когда связь появится.</p></div>
+
+      <h4>Удалить или отделить филиал</h4>
+      <p>В карточке филиала (<span class="path"><span>Структура</span><i class="bi bi-chevron-right"></i><span>Филиалы</span></span> → филиал) внизу — «Удалить или отделить филиал…»:</p>
+      <ul>
+        <li><b>Отключить</b> — данные остаются, филиал помечается «отключён». Снимите отметку «Филиал работает» и сохраните.</li>
+        <li><b>Отделить</b> — если у филиала свой сервер: на нём администратор филиала в «Серверах филиалов» нажимает «Работать самостоятельно» (подтверждение — слово «самостоятельно»). Сервер становится отдельной организацией со всеми своими данными; перед этим сохраняется копия базы. Затем в головной отключите его сервер.</li>
+        <li><b>Удалить</b> — вместе с его отделениями, группами, студентами, журналами, аудиториями, сотрудниками и приказами; подтверждение — название филиала, перед удалением делается копия. Пока у филиала подключён свой сервер, удалить его нельзя.</li>
+      </ul>
+
+      <h3 id="admin-backup">Копии и обновления</h3>
+      <p><span class="path"><span>Система</span><i class="bi bi-chevron-right"></i><span>Бэкапы</span></span> — резервные копии всей базы: пользователи, структура, расписание, журнал, ведомости.</p>
+      <ul>
+        <li><b>«Сделать копию сейчас»</b> — перед любыми крупными изменениями: импортом, переносом, сменой режима.</li>
+        <li><b>Автокопии</b> — «Изменить»: как часто делать и сколько хранить. Старые удаляются сами.</li>
+        <li><b>«Восстановить»</b> — вернуть систему к моменту копии. Перед этим система сама сохранит текущее состояние, так что откат можно отменить.</li>
+        <li>Копию можно скачать и загрузить обратно — например, чтобы перенести систему на другой сервер.</li>
+      </ul>
+      <p><span class="path"><span>Система</span><i class="bi bi-chevron-right"></i><span>Обновления</span></span> — новая версия ставится одной кнопкой; в облачной версии обновления приходят сами. Перед обновлением делается копия. <span class="path"><span>Логи</span></span> — кто и что менял в системе.</p>
+    </section>
+
+    <!-- ── Методист ── -->
+    <section class="part" id="methodist">
+      <h2><i class="bi bi-journal-check"></i>Методист</h2>
+      <p class="lead">Методист ведёт учебные планы и нагрузку, проверяет и утверждает КТП. Главная — <span class="path"><span>Главная</span></span>: КТП на проверке, выполнение нагрузки, ближайшие события.</p>
+
+      <h3>Учебные планы</h3>
+      <p><span class="path"><span>Учебные планы</span></span> — план специальности: дисциплины и МДК по семестрам, часы, формы контроля. Создайте план вручную или загрузите из Excel через импорт. Преподавателя можно назначить прямо в строке дисциплины — это пригодится для нагрузки.</p>
+
+      <h3>Нагрузка</h3>
+      <p><span class="path"><span>Нагрузка</span></span> — часы преподавателей по группам и дисциплинам.</p>
+      <ol>
+        <li>Быстрый путь — «Генерация нагрузки»: отметьте учебные планы и нажмите «Сгенерировать нагрузку». Для каждой дисциплины с назначенным преподавателем появится строка нагрузки; уже существующие не дублируются.</li>
+        <li>Остальное добавьте вручную или загрузите из Excel.</li>
+        <li>Фильтры сверху — по преподавателю, группе, кафедре. Кнопка «Excel» выгружает то, что на экране.</li>
+      </ol>
+      <p>В нагрузке есть вкладка «Сводная по преподавателям» — часы за осень и весну и ставки. Кнопка «Печать»: сводная нагрузка одной таблицей или карточки преподавателей, каждая на своём листе, — с «Утверждаю» и подписями. У колледжа — педагогическая нагрузка и ставки по часам, у вуза — учебная нагрузка и ЗЕТ.</p>
+      <p><span class="path"><span>Ещё</span><i class="bi bi-chevron-right"></i><span>Часы</span></span> — табель: сколько часов вычитано по журналу и сколько осталось по нагрузке. «Нет в нагрузке» — занятия в журнале есть, а в нагрузке такой дисциплины у преподавателя нет: проверьте нагрузку.</p>
+
+      <h3>Проверка КТП</h3>
+      <p><span class="path"><span>КТП</span></span> — все планы за семестр. Сверху — сколько на проверке, вернули, утверждено. Порядок такой:</p>
+      <ol>
+        <li>Преподаватель отправляет КТП «На утверждение» — вам приходит уведомление.</li>
+        <li>Откройте план: темы, часы, сверка с нагрузкой. Если часы не сходятся, система подсветит разницу.</li>
+        <li>«Утвердить» — или «На доработку» с комментарием: преподаватель увидит, что исправить.</li>
+      </ol>
+      <p>Утверждённый КТП подставляет темы и домашние задания в журнал. Методист и администратор могут править и утверждённый план.</p>
+
+      <h3 id="methodist-journals">Журналы и ведение журнала</h3>
+      <p><span class="path"><span>Журналы</span></span> — в списке только группы, у которых есть журналы (по расписанию или нагрузке). Если вы сами ведёте пары, сразу открываются «Мои журналы», а ваши группы стоят первыми.</p>
+      <p><span class="path"><span>Ещё</span><i class="bi bi-chevron-right"></i><span>Ведение журнала</span></span> — прошедшие пары по расписанию за неделю, две или месяц и сколько из них записано в журнале. В таблице — кто отстаёт, по дням: какие пары не записаны и в каких группах, вход в систему и подтверждена ли почта. Отметьте преподавателей и нажмите «Напомнить отмеченным» — уведомление и письмо со списком пар. По понедельникам с 8:00 преподавателям с пробелами напоминание приходит само, деканату и администратору — сводка. Страница есть у методиста, деканата, заведующего кафедрой и администратора.</p>
+
+      <h3 id="methodist-library">РПД и библиотека</h3>
+      <p>Рабочие программы: в вузе — <span class="path"><span>РПД</span></span>, в колледже — <span class="path"><span>Рабочие программы</span></span>. На вкладке «Литература» кнопка «Подобрать из библиотеки» ищет книги в каталоге и вставляет готовое описание по ГОСТ Р 7.0.100–2018 — для электронных изданий со ссылкой на ЭБС. Ниже сразу видно, обеспечена ли литература: экземпляров на студента, устаревшие издания, книги не из библиотеки.</p>
+      <p>«Библиотека и ИРБИС» (ссылка на странице РПД, у администратора и методиста) — откуда брать каталог:</p>
+      <ul>
+        <li><b>Сервер ИРБИС64</b> — адрес, порт, пользователь и база (их даёт администратор ИРБИС в библиотеке), «Проверить связь». Поиск идёт прямо в ИРБИС, найденное попадает в каталог; «Обновить экземпляры» перечитывает книги из РПД.</li>
+        <li><b>Файл выгрузки</b> — если сервер ИРБИС недоступен: в АРМ «Каталогизатор» экспорт в ISO 2709 или текстовый формат ИРБИС и загрузка сюда. Повторная загрузка обновляет экземпляры без дублей.</li>
+      </ul>
+      <p>Там же норма экземпляров на студента (по умолчанию 0,5) и срок актуальности. «Книгообеспеченность» — отчёт по всем РПД: обеспечены, не хватает экземпляров, устарело, что докупить; «Excel для аккредитации». Отчёт видят также деканат и заведующие кафедрами.</p>
+
+      <h3>Праздники и аналитика</h3>
+      <p><span class="path"><span>Ещё</span><i class="bi bi-chevron-right"></i><span>Праздники и каникулы</span></span> — нерабочие дни. Кнопка «Праздники РФ» заполняет государственные праздники за год. В эти дни расписание не ставит пары, а КТП пропускает их при расстановке дат.</p>
+      <p><span class="path"><span>Ещё</span><i class="bi bi-chevron-right"></i><span>Аналитика</span></span> — успеваемость и качество знаний по группам, группа риска, выполнение КТП, выгрузка в Excel.</p>
+    </section>
+
+    <!-- ── Диспетчер ── -->
+    <section class="part" id="dispatcher">
+      <h2><i class="bi bi-calendar-week"></i>Диспетчер</h2>
+      <p class="lead">Диспетчер составляет расписание, ведёт аудитории и замены. Главная показывает пары сегодня, загрузку недели, свободные аудитории и что требует внимания.</p>
+
+      <h3>Как устроено расписание</h3>
+      <p>Сначала составляется <b>шаблон недели</b> для каждой группы — какие пары в какой день. Затем шаблон <b>раскладывается на даты</b> семестра. Журнал, замены и публичное расписание работают с занятиями по датам.</p>
+
+      <h3>Составление</h3>
+      <ol>
+        <li><span class="path"><span>Составление</span></span> → выберите группу.</li>
+        <li>Слева — что нужно поставить по нагрузке и сколько часов в неделю. Нажмите на клетку дня и пары, выберите дисциплину, преподавателя и аудиторию. Для чётных и нечётных недель — «числитель» и «знаменатель».</li>
+        <li>Система сразу проверяет конфликты: преподаватель или аудитория уже заняты, у группы две пары в одно время. Лекции потока — одна дисциплина и преподаватель у нескольких групп — конфликтом не считаются.</li>
+        <li>«Автосоставление» — расставит оставшиеся пары само. Не понравилось — «Отменить автосоставление».</li>
+        <li>«Разложить на даты» — выберите период. Праздники и каникулы пропускаются, числитель — нечётные недели от начала семестра.</li>
+      </ol>
+      <div class="note"><i class="bi bi-lightbulb"></i><p>Расписание уже есть по датам — например, перенесено из ММИС? «Заполнить шаблон из расписания»: система возьмёт две недели и сама поймёт, какие пары каждую неделю, а какие — числитель или знаменатель.</p></div>
+
+      <h3>Неделя, аудитории, экспорт</h3>
+      <ul>
+        <li><span class="path"><span>Расписание</span></span> — неделя по датам для группы, преподавателя или аудитории. Здесь же можно поставить разовое занятие.</li>
+        <li><span class="path"><span>Аудитории</span></span> — список аудиторий с вместимостью. У филиала свои аудитории: выберите филиал в шапке.</li>
+        <li><span class="path"><span>Экспорт</span></span> — расписание в CSV или списком всех записей.</li>
+        <li>В <span class="path"><span>Составление</span></span> кнопка «Печать и Excel» — группы курса или отделения для стенда, преподаватель, все преподаватели каждый на своём листе или аудитория; на A4 или в Excel.</li>
+      </ul>
+
+      <h3 id="dispatcher-limits">Ограничения преподавателей и вычитка часов</h3>
+      <p><span class="path"><span>Составление</span></span> → «Ограничения»: методический день, дни работы совместителя, пары, которые не ставить, и сколько пар в день. Автосоставление их соблюдает, при ручной постановке система предупредит.</p>
+      <p>«Вычитка» — сходятся ли часы расписания за семестр с планом по каждой дисциплине: не поставлено, не хватит часов, перебор, в расписании, но нет в нагрузке. «Открыть в составлении» — сразу к нужной группе. В составлении группы под названием видно «Часы не сходятся» или «Часы за семестр сходятся с планом».</p>
+
+      <h3>Замены</h3>
+      <p><span class="path"><span>Замены</span></span> → выберите пару и заменяющего → «Назначить». Заменяющий получает доступ к журналу группы на это занятие, пара засчитывается ему в табеле часов, замена видна в публичном расписании. «Снять» — отменить замену.</p>
+
+      <h3>Публичное расписание</h3>
+      <p>Страница без входа для студентов и родителей: расписание групп, преподавателей и аудиторий с заменами. Адрес — ваша система и <b>/schedule</b>, например <b>college.up-360.ru/schedule</b>. Ссылку можно разместить на сайте учреждения.</p>
+    </section>
+
+    <!-- ── Преподаватель ── -->
+    <section class="part" id="teacher">
+      <h2><i class="bi bi-person-video3"></i>Преподаватель</h2>
+      <p class="lead">Преподаватель ведёт журнал, составляет КТП и заполняет ведомости. <span class="path"><span>Мой кабинет</span></span> — пары сегодня, что требует внимания (незаполненные занятия, возвращённые КТП и ведомости), ваши журналы.</p>
+
+      <h3 id="teacher-journal">Журнал</h3>
+      <p><span class="path"><span>Журнал</span></span> — сверху пары на сегодня, ниже журналы по группам. Откройте нужный.</p>
+      <ul>
+        <li>Столбцы — занятия из расписания. Нажмите на дату, чтобы записать тему и домашнее задание, — или сразу ставьте оценки: занятие сохранится само.</li>
+        <li>Если КТП утверждён, тема и задание подставляются из него. Сверху видно, сколько часов КТП пройдено и какая тема следующая.</li>
+        <li>Будущие пары видны на неделю вперёд, оценки в них ставить нельзя. Пары нет в расписании — «+ Занятие».</li>
+        <li>Контрольную отметьте у занятия — её оценки весят вдвое при расчёте среднего.</li>
+      </ul>
+      <p>Быстрый ввод с клавиатуры — выделите клетку и нажимайте:</p>
+      <table class="tbl">
+        <tbody>
+          <tr><td><kbd>2</kbd> – <kbd>5</kbd></td><td>оценка</td></tr>
+          <tr><td><kbd>н</kbd></td><td>пропуск без уважительной причины</td></tr>
+          <tr><td><kbd>у</kbd></td><td>пропуск по уважительной причине</td></tr>
+          <tr><td><kbd>о</kbd></td><td>опоздание</td></tr>
+          <tr><td><kbd>Del</kbd></td><td>стереть</td></tr>
+          <tr><td>стрелки</td><td>перейти к соседней клетке</td></tr>
+        </tbody>
+      </table>
+      <p>Справа — средний балл и итог, рекомендуемая итоговая оценка. Красная метка у фамилии — группа риска: средний ниже 3 или 5 и больше пропусков без уважительной причины. «История» показывает, кто и когда менял каждую клетку.</p>
+
+      <h3 id="teacher-works">Работы студентов</h3>
+      <p>Студенты сдают работы по домашним заданиям из журнала прямо в кабинете — файлом. Они попадают в <span class="path"><span>Работы</span></span>; число рядом с пунктом меню — сколько ждут проверки.</p>
+      <ul>
+        <li>Нажмите на имя файла, чтобы скачать работу. Комментарий студента — под файлом.</li>
+        <li>Выберите оценку и нажмите «Проверено». С галочкой «Поставить оценку в журнал» она встанет в клетку этого занятия — только если клетка пустая.</li>
+        <li>«На доработку» с комментарием — студент исправит и сдаст заново, работа вернётся во «Ждут проверки».</li>
+      </ul>
+      <p>Студент и родитель сразу получают уведомление. Видны только работы по вашим занятиям.</p>
+
+      <h3 id="teacher-ktp">КТП</h3>
+      <ol>
+        <li><span class="path"><span>КТП</span></span> → «Создать»: группа, дисциплина, семестр.</li>
+        <li>Добавьте разделы и темы с часами и видом занятия. Быстрее — вставить из Excel или Word (скачайте «Шаблон Excel»), а в вузе — «Из РПД».</li>
+        <li>«Даты по расписанию» — расставит даты тем по парам группы, пропуская праздники.</li>
+        <li>«Сохранить», затем «На утверждение». Методист утвердит или вернёт с комментарием — придёт уведомление.</li>
+      </ol>
+      <p>Тот же план для параллельных групп — «На другие группы»: создаются черновики с теми же темами и часами. Готовый КТП печатается и выгружается в Excel.</p>
+
+      <h3 id="teacher-sheets">Ведомости</h3>
+      <ol>
+        <li><span class="path"><span>Ведомости</span></span> → откройте ведомость группы.</li>
+        <li>«Подставить из журнала в пустые» — оценки появятся по данным журнала. Проверьте и поправьте вручную.</li>
+        <li>«Сохранить и отправить на подпись» — ведомость уходит в деканат. Если её вернут, придёт уведомление с причиной.</li>
+      </ol>
+      <p>«Печатная форма» — ведомость на A4: оценка цифрой и прописью, итоги (явились, не явились, по оценкам, средний балл) и места для подписей. «Пустой бланк» — состав группы без оценок, чтобы заполнить от руки.</p>
+
+      <h3>Замены и часы</h3>
+      <p><span class="path"><span>Замены</span></span> — «Только мои»: где вы заменяете и где заменяют вас. На замене журнал группы открыт для вас на это занятие.</p>
+      <p><span class="path"><span>Ещё</span><i class="bi bi-chevron-right"></i><span>Часы</span></span> — сколько часов вычитано по журналу за месяц и сколько осталось по нагрузке.</p>
+
+      <h3 id="teacher-curator">Куратору</h3>
+      <p>Если вы куратор группы, в меню есть <span class="path"><span>Куратору</span></span>: неделя группы по журналу — средний балл, пропуски, двойки, кто в группе риска. По понедельникам сводка за прошлую неделю приходит уведомлением и на подтверждённую почту.</p>
+    </section>
+
+    <!-- ── Заведующий ── -->
+    <section class="part" id="dept">
+      <h2><i class="bi bi-building"></i>Заведующий кафедрой</h2>
+      <p class="lead">В колледже — председатель цикловой комиссии. Видит свою кафедру целиком.</p>
+      <ul>
+        <li><span class="path"><span>Дашборд</span></span> — сводка по кафедре.</li>
+        <li><b>Кафедра</b> и <b>Преподаватели</b> — состав, карточки, нагрузка каждого.</li>
+        <li><span class="path"><span>Нагрузка</span></span> — часы кафедры и выполнение.</li>
+        <li><span class="path"><span>Журналы</span></span>, <span class="path"><span>КТП</span></span>, <span class="path"><span>Ведомости</span></span> — по дисциплинам кафедры: что заполнено, что отстаёт.</li>
+        <li><span class="path"><span>Ещё</span><i class="bi bi-chevron-right"></i><span>Ведение журнала</span></span> — кто из кафедры не записывает пары, с напоминанием; «Книгообеспеченность» РПД — по ссылке на странице РПД.</li>
+      </ul>
+      <p>Если заведующий сам ведёт пары, его журнал, КТП и ведомости работают так же, как у <a href="#teacher">преподавателя</a>.</p>
+    </section>
+
+    <!-- ── Деканат ── -->
+    <section class="part" id="dean">
+      <h2><i class="bi bi-people"></i>Деканат</h2>
+      <p class="lead">Деканат (учебная часть, отделение) ведёт группы и студентов, подписывает ведомости, издаёт приказы. На главной — что требует внимания, у кого больше всего пропусков, сводка по группам.</p>
+
+      <h3>Группы и студенты</h3>
+      <ul>
+        <li><span class="path"><span>Группы</span></span> — «Добавить группу»: название, отделение, курс, год набора. Группы прошлых лет уходят в архив.</li>
+        <li><span class="path"><span>Студенты</span></span> — поиск по фамилии и группе, «Добавить». Щелчок по строке — карточка студента: оценки, ведомости, движение, приказы.</li>
+        <li>«Сводная ведомость» — все оценки группы по всем дисциплинам на одном листе.</li>
+      </ul>
+
+      <h3>Ведомости на подпись</h3>
+      <ol>
+        <li><span class="path"><span>Ведомости</span><i class="bi bi-chevron-right"></i><span>На подписании</span></span> — что прислали преподаватели.</li>
+        <li>Откройте ведомость и проверьте оценки.</li>
+        <li>«Подписать» — или «Вернуть» с причиной: преподаватель получит уведомление.</li>
+      </ol>
+      <p>Все ведомости группы с поиском и экспортом — <span class="path"><span>Ведомости</span><i class="bi bi-chevron-right"></i><span>Все ведомости</span></span>. «Ждут подписи» — только отправленные на подпись; отдельно видно, где экзамен прошёл, а ведомость не сдана. Пустые черновики прошлых лет — «Убрать в архив» одной кнопкой, «Вернуть из архива» — так же. У любой ведомости — «Печатная форма» на A4 и «Пустой бланк».</p>
+
+      <h3>Приказы</h3>
+      <p><span class="path"><span>Приказы</span></span> → «Создать приказ»: номер, тип (зачисление, отчисление, перевод, восстановление), название, дата и студенты. Приказ виден в карточке каждого студента из него. Вкладки «Черновики», «Подписаны», «В архиве» со счётчиками; поиск по номеру, названию и ФИО студента. Повторяющийся номер в филиале подсвечивается.</p>
+
+      <h3>Пропуски и отчёты</h3>
+      <ul>
+        <li><span class="path"><span>Пропуски</span></span> — пропуски группы из журналов по всем предметам. «Много пропусков» — кто перешёл порог.</li>
+        <li><span class="path"><span>Ещё</span></span> → «Отчёты», «Сравнение групп», «Аналитика» — средний балл, качество знаний, посещаемость.</li>
+        <li><span class="path"><span>Ещё</span><i class="bi bi-chevron-right"></i><span>Сводка куратора</span></span> — неделя любой группы глазами куратора.</li>
+      </ul>
+
+      <h3 id="dean-accounts">Входы студентов</h3>
+      <p><span class="path"><span>Ещё</span><i class="bi bi-chevron-right"></i><span>Входы студентов</span></span> (у администратора — <span class="path"><span>Учебный процесс</span><i class="bi bi-chevron-right"></i><span>Входы студентов</span></span>). Выдавать входы могут деканат, администратор и методист.</p>
+      <ol>
+        <li>Выберите группу слева. Рядом с названием — сколько студентов уже со входом, например «12/25».</li>
+        <li>Студенты без входа уже отмечены. Снимите галочки с тех, кому вход пока не нужен.</li>
+        <li>«Создать входы» — скачается файл с ФИО, логином и паролем.</li>
+        <li>Раздайте пароли лично и удалите файл. При первом входе студент сменит пароль на свой.</li>
+      </ol>
+      <p>Студент забыл пароль — отметьте его и «Новый пароль». Отчислен — «Заблокировать». В столбце «Вход» видно: нет входа, ещё не входил, работает или заблокирован, — и время последнего входа.</p>
+      <p><b>Вход родителю.</b> Отметьте студентов и нажмите «Вход родителю» — скачается файл с логинами родителей (оканчиваются на «.rod»). Родитель забыл пароль — ещё раз «Вход родителю» у того же студента. Если в колледже учатся брат и сестра, второго ребёнка добавьте к уже выданному входу: отметьте его, раскройте «Брат или сестра», впишите логин родителя и «Привязать отмеченных».</p>
+      <p><b>Вечерняя сводка.</b> Каждый день после 17:00 студенты и родители получают уведомление о новых оценках, заданиях и заменах, а у кого подтверждена почта — ещё и письмо. Если за день ничего нового нет, сводки нет. Администратор выключает её внизу страницы «Входы студентов».</p>
+    </section>
+
+    <!-- ── Студент ── -->
+    <section class="part" id="student">
+      <h2><i class="bi bi-mortarboard"></i>Студент</h2>
+      <p class="lead">Логин и пароль выдаёт деканат. При первом входе придумайте свой пароль. В кабинете видно только своё.</p>
+      <ul>
+        <li><span class="path"><span>Главная</span></span> — пары на сегодня и какая идёт сейчас, оценки за последние две недели, ближайшие задания и задолженности.</li>
+        <li><span class="path"><span>Расписание</span></span> — неделя группы. Стрелками — на прошлую и следующие недели.</li>
+        <li><span class="path"><span>Оценки</span></span> — оценки и пропуски по каждой дисциплине и средний балл за семестр или год. Оценки за контрольные выделены — они весят вдвое.</li>
+        <li><span class="path"><span>Задания</span></span> — домашние задания на ближайшие две недели. Работу можно сдать здесь же: «Сдать работу», один файл до 10 МБ (несколько — в архиве), в течение 30 дней после занятия. Пока работу не проверили, файл можно заменить; если её вернули на доработку — исправьте и сдайте заново. Оценка и комментарий преподавателя появятся у задания.</li>
+        <li><span class="path"><span>Зачётка</span></span> — итоговые оценки по семестрам и задолженности.</li>
+      </ul>
+      <p>Каждый вечер, если появилось новое, в колокольчике будет сводка: новые оценки, задания и замены. Подтвердите почту в профиле — сводка будет приходить и письмом.</p>
+      <p>Нашли ошибку в оценке — скажите преподавателю: исправить её может только он. Забыли пароль — восстановите по почте или обратитесь в деканат.</p>
+    </section>
+
+    <!-- ── Родителю ── -->
+    <section class="part" id="parent">
+      <h2><i class="bi bi-people"></i>Родителю</h2>
+      <p class="lead">Логин и пароль выдаёт деканат. При первом входе придумайте свой пароль. Вы видите кабинет своего ребёнка — только просмотр, изменить ничего нельзя.</p>
+      <ul>
+        <li><span class="path"><span>Главная</span></span> — пары на сегодня, средний балл, пропуски и задолженности.</li>
+        <li><span class="path"><span>Оценки</span></span> — оценки и пропуски по каждой дисциплине; пропуски по уважительной причине показаны отдельно.</li>
+        <li><span class="path"><span>Расписание</span></span>, <span class="path"><span>Задания</span></span>, <span class="path"><span>Зачётка</span></span> — то же, что видит студент.</li>
+      </ul>
+      <p>Если в колледже учатся двое ваших детей, деканат привяжет обоих к одному входу — на главной появятся их имена, нажмите на нужное.</p>
+      <p>Каждый вечер, если у ребёнка есть новые оценки, задания или замены, придёт сводка в колокольчик, а при подтверждённой почте — и письмом.</p>
+    </section>
+
+    <!-- ── Вопросы ── -->
+    <section class="part faq" id="faq">
+      <h2><i class="bi bi-question-circle"></i>Частые вопросы</h2>
+      <details><summary>Пропал пункт меню — что делать?</summary><p>Меню зависит от роли и прав. Если раздел пропал после изменения прав, администратор вернёт его в «Права → Права ролей». Пункт «Филиалы» скрыт, если в режиме работы выбрана одна организация.</p></details>
+      <details><summary>Почему в журнале нет занятий?</summary><p>Журнал берёт занятия из расписания по датам. Если диспетчер составил шаблон недели, но не разложил его на даты, занятий не будет. Разовое занятие можно добавить кнопкой «+ Занятие».</p></details>
+      <details><summary>Тема не подставилась из КТП</summary><p>Темы подставляются из утверждённого КТП этой группы и дисциплины на текущий семестр. Проверьте статус КТП и семестр в «Учебный год и семестры».</p></details>
+      <details><summary>Неправильный учебный год или семестр</summary><p>Администратор проверяет даты в «Учебный процесс → Учебный год и семестры». Там видно, какой год и семестр система считает текущими и какая сейчас неделя.</p></details>
+      <details><summary>Ведомость нельзя изменить</summary><p>Подписанную ведомость правит только деканат. Если ведомость на подписи, деканат может вернуть её на доработку — тогда преподаватель снова сможет её изменить.</p></details>
+      <details><summary>Как вернуть удалённые данные?</summary><p>Администратор восстанавливает систему из копии в «Система → Бэкапы». Перед восстановлением текущее состояние сохраняется отдельной копией, поэтому откат можно отменить.</p></details>
+      <details><summary>Сколько пользователей может работать?</summary><p>Ограничения нет: администрация, методисты, деканат, преподаватели и студенты — в одном учреждении это сотни человек. Каждый видит только свои данные.</p></details>
+      <details><summary>Две одинаковые кафедры — как убрать лишнюю?</summary><p>«Структура → Кафедры» (в колледже — «Отделения»): у дублей стоит метка «дубль?». Нажмите «Объединить» у лишней и выберите, куда перенести: преподаватели, предметы, нагрузка и РПД перейдут туда, лишняя удалится. Объединять можно только внутри одного факультета (в колледже — внутри одного отделения).</p></details>
+      <details><summary>Импорт не принимает файл</summary><p>Подходят .xlsx и .csv. Старый .xls откройте в Excel и сохраните как .xlsx. Колонки должны стоять в том же порядке, что в шаблоне, первая строка — заголовки.</p></details>
+      <details><summary>Преподаватели не заполняют журнал — как узнать, кто?</summary><p>«Ещё → Ведение журнала»: по каждому видно, какие прошедшие пары не записаны. «Напомнить отмеченным» отправит список пар; по понедельникам напоминание приходит само.</p></details>
+      <details><summary>Куда писать, если что-то не работает?</summary><p>В системе: имя в правом верхнем углу → «Мои обращения». Опишите, что делали и что увидели, — приложите снимок экрана, если можно.</p></details>
+      <a href="#" class="top-link"><i class="bi bi-arrow-up"></i>Наверх</a>
+    </section>
+  </div>
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Учебный План 360°</span>
+    <nav aria-label="Ссылки">
+      <a href="/">Главная</a>
+      <a href="https://demo.up-360.ru/login">Демо</a>
+      <a href="/register">Регистрация</a>
+      <a href="/legal/offer">Публичная оферта</a>
+      <a href="/legal/privacy">Обработка персональных данных</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var sel = document.getElementById('tocSel');
+  if (sel) sel.addEventListener('change', function () { if (sel.value) location.hash = sel.value; sel.value = ''; });
+  var links = Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+  if (!('IntersectionObserver' in window) || !links.length) return;
+  var map = {};
+  links.forEach(function (a) { map[a.getAttribute('href').slice(1)] = a; });
+  var targets = Object.keys(map).map(function (id) { return document.getElementById(id); }).filter(Boolean);
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      links.forEach(function (a) { a.classList.remove('on'); });
+      map[e.target.id].classList.add('on');
+    });
+  }, { rootMargin: '-90px 0px -70% 0px' });
+  targets.forEach(function (t) { io.observe(t); });
+})();
+</script>
+{% include '_newyear.html' %}
+</body>
+</html>

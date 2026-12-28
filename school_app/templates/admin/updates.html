@@ -1,0 +1,203 @@
+{% extends 'base.html' %}
+{% block title %}Обновления системы{% endblock %}
+{% block extra_css %}
+<style>
+.upd-card{background:#fff;border-radius:16px;border:1px solid #e8ecf0;box-shadow:0 1px 3px rgba(0,0,0,.06);padding:28px 32px;margin-bottom:20px;}
+.version-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 14px;border-radius:8px;font-family:monospace;font-weight:700;font-size:.95rem;}
+.version-badge.current{background:#eff6ff;color:#1a56db;}
+.version-badge.latest{background:#f0fdf4;color:#16a34a;}
+.version-badge.behind{background:#fff1f2;color:#e11d48;}
+.upd-meta{font-size:.78rem;color:#64748b;margin-top:4px;}
+.notes-block{background:#f7f9fb;border-left:3px solid #1a56db;border-radius:0 10px 10px 0;padding:14px 18px;font-size:.875rem;line-height:1.6;white-space:pre-wrap;margin-top:16px;}
+.upd-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 24px;border-radius:10px;font-weight:600;font-size:.875rem;border:none;cursor:pointer;transition:all .15s;text-decoration:none;}
+.upd-btn.primary{background:#1a56db;color:#fff;}.upd-btn.primary:hover{background:#1340b0;color:#fff;}
+.upd-btn.outline{background:#fff;color:#374151;border:1.5px solid #e2e8f0;}.upd-btn.outline:hover{border-color:#1a56db;color:#1a56db;}
+.upd-btn.danger{background:#fef2f2;color:#e11d48;border:1.5px solid #fecdd3;}.upd-btn.danger:hover{background:#ffe4e6;}
+.upd-btn:disabled{opacity:.5;cursor:not-allowed;}
+.spinner{width:18px;height:18px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.history-item{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid #f3f6f9;}
+.history-item:last-child{border-bottom:none;}
+.h-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Система обновлений</h1>
+    <p class="text-muted small mb-0">Учебный План 360° · автоматическое обновление</p>
+  </div>
+  <form method="POST" action="{{ url_for('updates.check') }}" class="d-inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="upd-btn outline"><i class="bi bi-arrow-repeat me-1"></i>Проверить обновления</button>
+  </form>
+</div>
+
+<!-- Версии -->
+<div class="upd-card">
+  <div class="row g-4 align-items-center">
+    <div class="col-md-5">
+      <div class="text-muted small fw-semibold text-uppercase mb-2" style="letter-spacing:.5px">Текущая версия</div>
+      <div class="version-badge current">
+        <i class="bi bi-box-seam"></i>v{{ current_version }}
+      </div>
+      {% if update_info.checked_at %}
+      <div class="upd-meta">Проверено: {{ update_info.checked_at[:16]|replace('T',' ') }}</div>
+      {% endif %}
+    </div>
+
+    {% if update_info.has_update %}
+    <div class="col-md-2 text-center">
+      <i class="bi bi-arrow-right" style="font-size:1.5rem;color:#e2e8f0"></i>
+    </div>
+    <div class="col-md-5">
+      <div class="text-muted small fw-semibold text-uppercase mb-2" style="letter-spacing:.5px">Доступно обновление</div>
+      <div class="version-badge behind">
+        <i class="bi bi-arrow-up-circle"></i>v{{ update_info.latest }}
+      </div>
+      {% if update_info.required %}
+      <div class="upd-meta text-danger"><i class="bi bi-exclamation-triangle me-1"></i>Обязательное обновление</div>
+      {% endif %}
+    </div>
+    {% else %}
+    <div class="col-md-7 d-flex align-items-center gap-3" data-uptodate="1">
+      <div style="width:48px;height:48px;border-radius:14px;background:#f0fdf4;color:#16a34a;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0">
+        <i class="bi bi-check-circle"></i>
+      </div>
+      <div>
+        <div class="fw-bold" style="color:#166534">Установлена актуальная версия</div>
+        <div class="text-muted small">Вы используете последнюю версию системы</div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if update_info.has_update and update_info.notes %}
+  <div class="notes-block mt-3">{{ update_info.notes }}</div>
+  {% endif %}
+
+  {% if update_info.has_update or (update_info.stale and update_info.latest and update_info.latest != current_version) %}
+  <div class="d-flex gap-2 mt-4 flex-wrap">
+    <form method="POST" action="{{ url_for('updates.apply') }}" id="applyForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="upd-btn primary" id="applyBtn"
+              onclick="return confirm('Применить обновление v{{ update_info.latest }}?\n\nПриложение будет перезапущено. Убедитесь что нет активных пользователей.')">
+        <i class="bi bi-cloud-download"></i>Установить обновление v{{ update_info.latest }}
+      </button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Текущее состояние обновления -->
+{% if update_state.running or update_state.success is not none %}
+<div class="upd-card" id="updateRunningCard">
+  <div class="d-flex align-items-center gap-3 mb-3">
+    {% if update_state.running %}
+    <div class="spinner" style="border-color:rgba(26,86,219,.3);border-top-color:#1a56db"></div>
+    <span class="fw-bold">Обновление выполняется...</span>
+    {% elif update_state.success %}
+    <i class="bi bi-check-circle-fill text-success fs-4"></i>
+    <span class="fw-bold text-success">{{ update_state.message }}</span>
+    {% else %}
+    <i class="bi bi-x-circle-fill text-danger fs-4"></i>
+    <span class="fw-bold text-danger">{{ update_state.message }}</span>
+    {% endif %}
+  </div>
+  <div id="progressLog" style="background:#0d1117;border-radius:10px;padding:16px;font-family:monospace;font-size:.8rem;color:#e2e8f0;max-height:300px;overflow-y:auto;line-height:1.8">
+    {% for line in update_state.progress %}
+    <div>{{ line }}</div>
+    {% endfor %}
+  </div>
+  {% if update_state.running %}
+  <div class="text-muted small mt-2">
+    <i class="bi bi-info-circle me-1"></i>Не закрывайте страницу. Обновление продолжится в фоне.
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+<!-- О системе -->
+<div class="upd-card" style="border-color:#f1f5f9;background:#f7f9fb">
+  <h6 class="fw-bold mb-3 text-muted text-uppercase" style="font-size:.72rem;letter-spacing:.6px">
+    О системе
+  </h6>
+  <div class="row g-3" style="font-size:.845rem">
+    <div class="col-md-6">
+      <table style="width:100%;border-collapse:collapse">
+        <tr><td style="color:#64748b;padding:4px 0;width:45%">Версия</td><td class="fw-semibold">{{ current_version }}</td></tr>
+        <tr><td style="color:#64748b;padding:4px 0">Python</td><td class="fw-semibold">{{ python_version }}</td></tr>
+        <tr><td style="color:#64748b;padding:4px 0">База данных</td><td class="fw-semibold">{{ db_type }}</td></tr>
+      </table>
+    </div>
+    <div class="col-md-6">
+      <table style="width:100%;border-collapse:collapse">
+        <tr><td style="color:#64748b;padding:4px 0;width:45%">Маршрутов</td><td class="fw-semibold">{{ routes_count }}</td></tr>
+        <tr><td style="color:#64748b;padding:4px 0">Шаблонов</td><td class="fw-semibold">{{ templates_count }}</td></tr>
+        <tr><td style="color:#64748b;padding:4px 0">Директория</td><td class="fw-semibold" style="font-family:monospace;font-size:.78rem">{{ install_dir }}</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Автообновление страницы если кеш устарел
+document.addEventListener('DOMContentLoaded', function() {
+  var url = new URL(window.location.href);
+  if (url.searchParams.get('checked') === '1') return;
+  // Если flash показывает обновление но блок версий говорит актуальная — перезагружаем
+  var flashText = document.querySelector('.alert')?.textContent || '';
+  var hasUpdateFlash = flashText.includes('Доступно обновление');
+  var showsUpToDate = document.querySelector('[data-uptodate]');
+  if (hasUpdateFlash && showsUpToDate) {
+    window.location.href = window.location.pathname + '?checked=1';
+  }
+});
+
+function confirmApply() {
+  if (!confirm('Применить обновление v{{ update_info.latest }}?\n\nПриложение будет перезапущено. Убедитесь что нет активных пользователей.')) {
+    return false;
+  }
+  // Сразу переходим на страницу прогресса после submit
+  setTimeout(function() {
+    window.location.href = '{{ url_for("updates.progress_page") }}';
+  }, 500);
+  return true;
+}
+
+{% if update_state.running %}
+// SSE — получаем прогресс в реальном времени
+const log = document.getElementById('progressLog');
+const es  = new EventSource('{{ url_for("updates.progress_stream") }}');
+
+es.onmessage = function(e) {
+  if (e.data.startsWith('__done__')) {
+    es.close();
+    const ok = e.data.includes('success');
+    setTimeout(() => location.reload(), 1500);
+    return;
+  }
+  const line = document.createElement('div');
+  line.textContent = e.data;
+  log.appendChild(line);
+  log.scrollTop = log.scrollHeight;
+};
+
+es.onerror = function() { es.close(); setTimeout(() => location.reload(), 3000); };
+{% endif %}
+
+// Автообновление статуса каждые 5 сек если обновление идёт
+{% if update_state.running %}
+setInterval(() => {
+  fetch('{{ url_for("updates.status_api") }}')
+    .then(r => r.json())
+    .then(d => { if (!d.running) location.reload(); })
+    .catch(() => {});
+}, 5000);
+{% endif %}
+</script>
+{% endblock %}

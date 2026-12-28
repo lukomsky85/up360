@@ -1,0 +1,209 @@
+{% extends 'base.html' %}
+{% block title %}Мой профиль{% endblock %}
+{% block extra_css %}
+<style>
+.pf{--ln:var(--line,#e2e8f0);--mut:var(--ink-muted,#64748b);max-width:1000px;margin:0 auto}
+.pf-head{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
+.pf-ava{width:64px;height:64px;border-radius:18px;background:#eef4ff;color:#1d4ed8;display:grid;place-items:center;font-size:1.6rem;font-weight:700;flex-shrink:0}
+.pf-head h1{font-size:1.45rem;font-weight:700;margin:0;line-height:1.2}
+.pf-meta{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:5px;font-size:.86rem;color:var(--mut)}
+.pf-role{display:inline-block;background:#1e293b;color:#fff;border-radius:999px;padding:2px 10px;font-size:.76rem;font-weight:600}
+.pf-grid{display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;align-items:start}
+.pf-nav{position:sticky;top:76px;display:flex;flex-direction:column;gap:2px}
+.pf-nav a{padding:7px 12px;border-radius:9px;color:var(--mut);text-decoration:none;font-size:.9rem;font-weight:500;display:flex;justify-content:space-between;align-items:center}
+.pf-nav a:hover{background:#f1f5f9;color:var(--ink)}
+.pf-nav a.on{background:#eef4ff;color:#1d4ed8;font-weight:600}
+.pf-nav .dot{min-width:20px;height:20px;border-radius:999px;background:#dc2626;color:#fff;font-size:.7rem;display:grid;place-items:center;padding:0 5px}
+.pf-sec{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:20px 22px;margin-bottom:16px;scroll-margin-top:80px}
+.pf-sec>h2{font-size:1.02rem;font-weight:700;margin:0 0 4px}
+.pf-sec>p.lead{font-size:.86rem;color:var(--mut);margin:0 0 14px}
+.pf-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 16px}
+.pf label.l{display:block;font-size:.78rem;font-weight:600;color:#334155;margin-bottom:4px}
+.pf .form-control{border-radius:9px}
+.pf-hint{font-size:.78rem;color:var(--mut);margin-top:4px}
+.pf-ok{color:#15803d;font-size:.8rem;font-weight:600}
+.pf-warn{color:#b45309;font-size:.8rem}
+.pf-dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:2px 24px;margin:0;font-size:.9rem}
+.pf-dl div{display:flex;gap:10px;padding:7px 0;border-bottom:1px dotted var(--ln)}
+.pf-dl dt{color:var(--mut);font-weight:400;min-width:120px;flex:none}
+.pf-dl dd{margin:0;font-weight:600}
+.pf-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.pf-tile{border:1px solid var(--ln);border-radius:12px;padding:10px 12px;text-decoration:none;color:var(--ink)}
+.pf-tile:hover{border-color:var(--accent);color:var(--ink)}
+.pf-tile b{display:block;font-size:1.3rem;font-variant-numeric:tabular-nums}
+.pf-tile span{font-size:.8rem;color:var(--mut)}
+.pf-list{list-style:none;padding:0;margin:0;font-size:.88rem}
+.pf-list li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #f1f5f9}
+.pf-list li:last-child{border-bottom:0}
+.pf-list time{color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pf-must{background:#fff7ed;border:1px solid #fdba74;border-radius:12px;padding:12px 14px;margin-bottom:16px;color:#7c2d12;font-size:.9rem}
+.pf-links{display:flex;flex-wrap:wrap;gap:8px}
+@media (max-width:820px){.pf-grid{grid-template-columns:1fr}.pf-nav{position:static;flex-direction:row;overflow-x:auto;gap:4px}.pf-nav a{white-space:nowrap}}
+</style>
+{% endblock %}
+{% block content %}
+{% set t = work.teacher if work else none %}
+<div class="pf">
+  <div class="pf-head">
+    <div class="pf-ava" aria-hidden="true">{{ (user.full_name or user.username)[:1]|upper }}</div>
+    <div>
+      <h1>{{ user.full_name or (t.name if t else user.username) }}</h1>
+      <div class="pf-meta">
+        <span class="pf-role">{{ role_label }}</span>
+        {% if work and work.heads %}<span class="pf-role" style="background:#92400e">заведует: {{ work.heads.short_name or work.heads.name }}</span>{% endif %}
+        {% if work and work.curated %}<span class="pf-role" style="background:#0f766e">куратор</span>{% endif %}
+        <span>логин <b>{{ user.username }}</b></span>
+        {% if user.last_login %}<span>последний вход {{ user.last_login.strftime('%d.%m.%Y %H:%M') }}</span>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% if must_change %}<div class="pf-must" role="alert"><b>У вас стартовый пароль.</b> Задайте свой в разделе «Пароль» ниже.</div>{% endif %}
+
+  <div class="pf-grid">
+    <nav class="pf-nav" aria-label="Разделы профиля">
+      <a href="#personal" class="on">Личные данные</a>
+      {% if work %}<a href="#work">Работа</a>{% endif %}
+      <a href="#password">Пароль</a>
+      <a href="#notify">Уведомления{% if unread %}<span class="dot">{{ unread }}</span>{% endif %}</a>
+      <a href="#security">Входы и действия</a>
+    </nav>
+
+    <div>
+      <section class="pf-sec" id="personal" aria-labelledby="h-personal">
+        <h2 id="h-personal">Личные данные</h2>
+        <p class="lead">Email нужен для уведомлений и восстановления пароля.{% if t %} Телефон и email видны коллегам в карточке преподавателя.{% endif %}</p>
+        <form method="POST" action="{{ url_for('account.save') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="pf-row">
+            <div>
+              <label class="l" for="p-name">ФИО</label>
+              <input id="p-name" name="full_name" class="form-control" value="{{ user.full_name or '' }}" maxlength="100" autocomplete="name">
+              {% if t and t.name != user.full_name %}<div class="pf-hint">В расписании и ведомостях — «{{ t.name }}»: так записано в карточке преподавателя.</div>{% endif %}
+            </div>
+            <div>
+              <label class="l" for="p-email">Email</label>
+              <input id="p-email" name="email" type="email" class="form-control" value="{{ user.email or '' }}" maxlength="100" autocomplete="email">
+              {% if user.email %}
+                {% if user.email_confirmed_at %}<div class="pf-ok mt-1">✓ подтверждён</div>
+                {% else %}<div class="pf-warn mt-1">не подтверждён — письма на этот адрес не приходят</div>{% endif %}
+              {% else %}<div class="pf-hint">Не указан — уведомления на почту не приходят.</div>{% endif %}
+            </div>
+            {% if t %}
+            <div>
+              <label class="l" for="p-phone">Телефон</label>
+              <input id="p-phone" name="phone" type="tel" class="form-control" value="{{ t.phone or '' }}" maxlength="20" autocomplete="tel">
+            </div>
+            {% endif %}
+          </div>
+          <div class="d-flex flex-wrap gap-2 mt-3">
+            <button class="btn btn-primary px-4">Сохранить</button>
+          </div>
+        </form>
+        {% if user.email and not user.email_confirmed_at %}
+        <form method="POST" action="{{ url_for('account.resend') }}" class="mt-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-link px-0">Отправить письмо для подтверждения ещё раз</button>
+        </form>
+        {% endif %}
+      </section>
+
+      {% if work %}
+      <section class="pf-sec" id="work" aria-labelledby="h-work">
+        <h2 id="h-work">Работа</h2>
+        <p class="lead">Эти сведения ведёт методист или отдел кадров. Если что-то не так — напишите им через «Мои обращения».</p>
+        <dl class="pf-dl">
+          <div><dt>{{ term.department }}</dt><dd>{{ work.department.name if work.department else '—' }}</dd></div>
+          {% if work.faculty %}<div><dt>{{ term.faculty }}</dt><dd>{{ work.faculty.name }}</dd></div>{% endif %}
+          {% if t.position %}<div><dt>Должность</dt><dd>{{ t.position }}</dd></div>{% endif %}
+          {% if t.degree or t.academic_title %}<div><dt>Степень, звание</dt><dd>{{ [t.degree, t.academic_title]|select|join(', ') }}</dd></div>{% endif %}
+          {% if t.rate %}<div><dt>Ставка</dt><dd>{{ '%g'|format(t.rate) }}{% if t.employment %}, {{ t.employment }}{% endif %}</dd></div>{% endif %}
+          {% if work.heads %}<div><dt>Заведует</dt><dd>{{ work.heads.name }}</dd></div>{% endif %}
+          {% if work.dean_of %}<div><dt>Декан</dt><dd>{{ work.dean_of.name }}</dd></div>{% endif %}
+          {% if work.curated %}<div><dt>Куратор групп</dt><dd>{{ work.curated|map(attribute='name')|join(', ') }}</dd></div>{% endif %}
+        </dl>
+        <div class="pf-tiles">
+          {% if work.journals is not none %}<a class="pf-tile" href="{{ url_for('journal.index') }}"><b>{{ work.journals }}</b><span>журналов</span></a>{% endif %}
+          <a class="pf-tile" href="{{ url_for('teacher.gradesheets', status='draft') }}"><b>{{ work.sheets_open }}</b><span>ведомостей заполнить</span></a>
+          {% if work.sheets_sent %}<a class="pf-tile" href="{{ url_for('teacher.gradesheets', status='pending') }}"><b>{{ work.sheets_sent }}</b><span>на подписи</span></a>{% endif %}
+          <a class="pf-tile" href="{{ url_for('ktp.index') }}"><b>КТП</b><span>планы по дисциплинам</span></a>
+        </div>
+      </section>
+      {% endif %}
+
+      <section class="pf-sec" id="password" aria-labelledby="h-password">
+        <h2 id="h-password">Пароль</h2>
+        <p class="lead">Не короче {{ min_password }} символов. Лучше фраза из нескольких слов, которую вы нигде больше не используете.</p>
+        <form method="POST" action="{{ url_for('account.password') }}" autocomplete="off">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="pf-row">
+            <div><label class="l" for="pw0">Текущий пароль</label>
+              <input id="pw0" name="current_password" type="password" class="form-control" required autocomplete="current-password"></div>
+            <div><label class="l" for="pw1">Новый пароль</label>
+              <input id="pw1" name="new_password" type="password" class="form-control" required minlength="{{ min_password }}" autocomplete="new-password"></div>
+            <div><label class="l" for="pw2">Новый пароль ещё раз</label>
+              <input id="pw2" name="confirm_password" type="password" class="form-control" required minlength="{{ min_password }}" autocomplete="new-password">
+              <div class="pf-hint" id="pwm" aria-live="polite"></div></div>
+          </div>
+          <div class="d-flex flex-wrap gap-2 align-items-center mt-3">
+            <button class="btn btn-outline-primary px-4">Сменить пароль</button>
+            <label class="small text-muted d-flex gap-1 align-items-center mb-0"><input type="checkbox" class="form-check-input mt-0" id="pwshow"> показать</label>
+          </div>
+        </form>
+      </section>
+
+      <section class="pf-sec" id="notify" aria-labelledby="h-notify">
+        <h2 id="h-notify">Уведомления</h2>
+        <p class="lead">{% if unread %}Непрочитанных: <b>{{ unread }}</b>.{% else %}Непрочитанных нет.{% endif %}
+          {% if user.email and user.email_confirmed_at %} Важные уведомления приходят и на {{ user.email }}.{% else %} На почту уведомления не приходят — укажите и подтвердите email выше.{% endif %}</p>
+        <div class="pf-links">
+          <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('notifications.notifications_list') }}">Все уведомления</a>
+          {% if user.role_name == 'admin' %}
+          <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('feedback.admin_feedback_list') }}">Обращения пользователей</a>
+          {% else %}
+          <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('feedback.my_feedback') }}">Мои обращения</a>
+          {% endif %}
+        </div>
+      </section>
+
+      <section class="pf-sec" id="security" aria-labelledby="h-security">
+        <h2 id="h-security">Входы и действия</h2>
+        <p class="lead">Если видите вход, который делали не вы, — смените пароль и сообщите администратору.</p>
+        <div class="row g-4">
+          <div class="col-md-6">
+            <h3 class="h6 fw-semibold mb-1">Последние входы</h3>
+            <ul class="pf-list">{% for l in logins %}<li><span>{{ l.ip_address or '—' }}</span><time>{{ l.created_at.strftime('%d.%m.%Y %H:%M') if l.created_at }}</time></li>{% else %}<li><span class="text-muted">Пока нет записей</span></li>{% endfor %}</ul>
+          </div>
+          <div class="col-md-6">
+            <h3 class="h6 fw-semibold mb-1">Последние действия</h3>
+            <ul class="pf-list">{% for l in actions %}<li><span>{{ (l.details or {'edit_profile': 'Изменён профиль', 'change_password': 'Сменён пароль', 'logout': 'Выход',
+  'export_timetable': 'Выгрузка расписания'}.get(l.action, 'Действие в системе'))|truncate(60) }}</span><time>{{ l.created_at.strftime('%d.%m %H:%M') if l.created_at }}</time></li>{% else %}<li><span class="text-muted">Пока нет записей</span></li>{% endfor %}</ul>
+          </div>
+        </div>
+        <div class="mt-3"><a class="btn btn-sm btn-outline-danger" href="{{ url_for('auth.logout') }}">Выйти из системы</a></div>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+  var p1 = document.getElementById('pw1'), p2 = document.getElementById('pw2'), m = document.getElementById('pwm');
+  function chk() { if (!p2.value) { m.textContent = ''; return; } m.textContent = p1.value === p2.value ? '✓ совпадают' : 'пока не совпадают'; m.style.color = p1.value === p2.value ? '#15803d' : '#b45309'; }
+  p1.addEventListener('input', chk); p2.addEventListener('input', chk);
+  document.getElementById('pwshow').addEventListener('change', function () {
+    var t = this.checked ? 'text' : 'password';
+    ['pw0', 'pw1', 'pw2'].forEach(function (id) { document.getElementById(id).type = t; });
+  });
+  var links = document.querySelectorAll('.pf-nav a'), secs = [].map.call(links, function (a) { return document.querySelector(a.getAttribute('href')); });
+  function mark() {
+    var cur = 0;
+    secs.forEach(function (s, i) { if (s && s.getBoundingClientRect().top < 140) cur = i; });
+    links.forEach(function (a, i) { a.classList.toggle('on', i === cur); });
+  }
+  window.addEventListener('scroll', mark, {passive: true}); mark();
+  if (location.hash) { var h = document.querySelector(location.hash); if (h && h.querySelector('input')) setTimeout(function () { h.querySelector('input').focus({preventScroll: true}); }, 200); }
+})();
+</script>
+{% endblock %}

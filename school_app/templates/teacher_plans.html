@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ teacher.name }} - Учебные планы{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="/teachers/{{ teacher.id }}" class="btn btn-outline-secondary btn-sm mb-3">← Назад к преподавателю</a>
+    
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h2>📚 Учебные планы преподавателя</h2>
+            <p class="text-muted mb-0">{{ teacher.name }} {% if teacher.department %}({{ teacher.department }}){% endif %}</p>
+        </div>
+        <div>
+            <span class="badge bg-primary h4 mb-0">{{ plans|length }} планов</span>
+        </div>
+    </div>
+</div>
+
+<!-- Список планов -->
+{% if plans %}
+<div class="row g-4">
+    {% for plan in plans %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h5 class="card-title mb-1">{{ plan.name }}</h5>
+                        <p class="text-muted small mb-0">{{ plan.specialty or 'Общий план' }}</p>
+                    </div>
+                    <span class="badge bg-primary">{{ plan.year }}</span>
+                </div>
+                
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="text-muted">Всего часов:</span>
+                        <strong>{{ plan.total_hours }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="text-muted">Предметов:</span>
+                        <strong>{{ plan.subjects|length }}</strong>
+                    </div>
+                </div>
+                
+                <!-- Предметы преподавателя в этом плане -->
+                <div class="mb-3">
+                    <h6 class="small text-muted mb-2">Предметы преподавателя:</h6>
+                    {% set teacher_subjects = plan_subjects|selectattr('plan_id', 'equalto', plan.id)|list %}
+                    {% for ps in teacher_subjects %}
+                    <div class="d-flex justify-content-between align-items-center mb-1 p-2 bg-light rounded">
+                        <div>
+                            <strong>{{ ps.subject.title }}</strong>
+                            {% if ps.class_type %}
+                            <br><small class="text-muted">{{ ps.class_type.icon }} {{ ps.class_type.name }}</small>
+                            {% endif %}
+                        </div>
+                        <div class="text-end">
+                            <div class="badge bg-secondary">{{ ps.hours }} ч.</div>
+                            <br><small class="text-muted">{{ ps.semester }} сем.</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <a href="/plans/{{ plan.id }}" class="btn btn-sm btn-outline-primary w-100">
+                    📋 Открыть план
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card shadow-sm">
+    <div class="card-body text-center py-5">
+        <div class="h1 mb-3">📚</div>
+        <h5>Учебные планы не найдены</h5>
+        <p class="text-muted mb-3">Преподаватель еще не закреплен ни за одним учебным планом</p>
+        <a href="/plans" class="btn btn-primary">📋 Перейти к учебным планам</a>
+    </div>
+</div>
+{% endif %}
+
+<!-- Сводка -->
+{% if plan_subjects %}
+<div class="card shadow-sm mt-4">
+    <div class="card-header bg-white">
+        <h5 class="mb-0">📊 Общая сводка</h5>
+    </div>
+    <div class="card-body">
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="text-center">
+                    <div class="h3 text-primary">{{ plan_subjects|length }}</div>
+                    <small class="text-muted">Предметов в планах</small>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-center">
+                    <div class="h3 text-success">{{ plan_subjects|sum(attribute='hours') }}</div>
+                    <small class="text-muted">Часов в планах</small>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-center">
+                    <div class="h3 text-info">{{ plans|length }}</div>
+                    <small class="text-muted">Учебных планов</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

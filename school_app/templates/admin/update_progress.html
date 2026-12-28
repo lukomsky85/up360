@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% block title %}Прогресс обновления{% endblock %}
+{% block content %}
+<div style="max-width:700px;margin:0 auto">
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <a href="{{ url_for('updates.index') }}" class="btn btn-sm btn-outline-secondary" style="border-radius:9px">
+      <i class="bi bi-arrow-left"></i>
+    </a>
+    <h1 class="h4 fw-bold mb-0">Обновление системы</h1>
+  </div>
+
+  <div style="background:#fff;border-radius:16px;border:1px solid #e8ecf0;padding:28px;box-shadow:0 1px 3px rgba(0,0,0,.06)">
+    <div class="d-flex align-items-center gap-3 mb-4" id="statusHeader">
+      {% if update_state.running %}
+      <div style="width:20px;height:20px;border:2px solid rgba(26,86,219,.3);border-top-color:#1a56db;border-radius:50%;animation:spin .7s linear infinite"></div>
+      <span class="fw-bold">Выполняется обновление...</span>
+      {% elif update_state.success %}
+      <i class="bi bi-check-circle-fill text-success fs-4"></i>
+      <span class="fw-bold text-success">Обновление завершено успешно</span>
+      {% else %}
+      <i class="bi bi-x-circle-fill text-danger fs-4"></i>
+      <span class="fw-bold text-danger">Ошибка обновления</span>
+      {% endif %}
+    </div>
+
+    <!-- Лог -->
+    <div id="progressLog" style="background:#0d1117;border-radius:12px;padding:20px;font-family:'JetBrains Mono',monospace;font-size:.8rem;color:#e2e8f0;min-height:280px;max-height:460px;overflow-y:auto;line-height:1.9">
+      {% for line in update_state.progress %}
+      <div style="color:{{ '#4ade80' if '✅' in line else ('#f87171' if '❌' in line else ('#fbbf24' if '⚠️' in line else '#e2e8f0')) }}">{{ line }}</div>
+      {% endfor %}
+    </div>
+
+    {% if update_state.running %}
+    <div class="text-muted small mt-3">
+      <i class="bi bi-info-circle me-1"></i>Не закрывайте страницу. После завершения произойдёт автоматический редирект.
+    </div>
+    {% elif update_state.success is not none %}
+    <div class="d-flex gap-2 mt-4">
+      <a href="{{ url_for('admin.dashboard') }}" class="btn btn-primary px-4" style="border-radius:10px">
+        <i class="bi bi-house me-1"></i>На главную
+      </a>
+      <a href="{{ url_for('updates.index') }}" class="btn btn-outline-secondary px-4" style="border-radius:10px">
+        Обновления
+      </a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var logEl   = document.getElementById('progressLog');
+var hdrEl   = document.getElementById('statusHeader');
+var lastLen = {{ update_state.progress | length }};
+
+function addLine(txt) {
+  if (!txt || txt.startsWith('__done__')) return;
+  var line = document.createElement('div');
+  line.style.color = txt.includes('✅') ? '#4ade80'
+                   : txt.includes('❌') ? '#f87171'
+                   : txt.includes('⚠️') ? '#fbbf24' : '#e2e8f0';
+  line.textContent = txt;
+  logEl.appendChild(line);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function setDone(ok) {
+  if (ok) {
+    hdrEl.innerHTML = '<i class="bi bi-check-circle-fill text-success fs-4"></i>'
+      + '<span class="fw-bold text-success ms-2">Готово! Обновите страницу.</span>';
+  } else {
+    hdrEl.innerHTML = '<i class="bi bi-x-circle-fill text-danger fs-4"></i>'
+      + '<span class="fw-bold text-danger">Ошибка. Проверьте лог.</span>';
+  }
+  // Добавляем кнопку перезагрузки
+  var btn = document.createElement('a');
+  btn.href = '/admin/updates/';
+  btn.className = 'btn btn-sm btn-primary ms-3';
+  btn.style.borderRadius = '8px';
+  btn.textContent = '← Вернуться';
+  hdrEl.appendChild(btn);
+}
+
+// ── Polling — надёжнее SSE при перезапуске сервиса ─────────────────────────
+function poll() {
+  fetch('{{ url_for("updates.status_api") }}')
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      // Добавляем новые строки лога
+      var progress = data.progress_lines || [];
+      for (var i = lastLen; i < progress.length; i++) {
+        addLine(progress[i]);
+      }
+      lastLen = progress.length;
+
+      if (!data.running) {
+        setDone(data.success === true);
+        return;  // прекращаем поллинг
+      }
+      setTimeout(poll, 800);
+    })
+    .catch(function() {
+      setTimeout(poll, 2000);  // сервис перезапускается — ждём
+    });
+}
+
+{% if update_state.running or (update_state.success is none and update_state.progress | length > 0) %}
+// Запускаем поллинг
+setTimeout(poll, 500);
+{% endif %}
+
+{% if not update_state.running and update_state.success is not none %}
+// Уже завершено — показываем финальный статус
+setDone({{ 'true' if update_state.success else 'false' }});
+{% endif %}
+</script>
+{% endblock %}

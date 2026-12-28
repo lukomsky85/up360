@@ -1,0 +1,204 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ teacher.name }} - Преподаватель{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="/teachers" class="btn btn-outline-secondary btn-sm mb-3">← Назад к преподавателям</a>
+    
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-2 text-center">
+                    <div class="bg-primary bg-opacity-10 rounded-circle p-4 d-inline-block">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor" class="text-primary" viewBox="0 0 16 16">
+                            <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4zm-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10c-2.29 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10z"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="col-md-7">
+                    <h2 class="mb-1">{{ teacher.name }}</h2>
+                    <p class="text-muted mb-2">
+                        {% if teacher.department %}
+                        <span class="badge bg-info">{{ teacher.department }}</span>
+                        {% endif %}
+                    </p>
+                    <div class="row g-3">
+                        {% if teacher.email %}
+                        <div class="col-auto">
+                            <small class="text-muted">📧 {{ teacher.email }}</small>
+                        </div>
+                        {% endif %}
+                        {% if teacher.phone %}
+                        <div class="col-auto">
+                            <small class="text-muted">📱 {{ teacher.phone }}</small>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-3 text-end">
+                    <a href="/teachers/edit/{{ teacher.id }}" class="btn btn-outline-primary mb-2">✏️ Редактировать</a>
+                    <br>
+                    <a href="/teachers/delete/{{ teacher.id }}" class="btn btn-outline-danger" onclick="return confirm('Удалить преподавателя?')">🗑️ Удалить</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Статистика -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white shadow-sm h-100">
+            <div class="card-body text-center">
+                <h3 class="mb-0">{{ total_hours }}</h3>
+                <small>Всего часов</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white shadow-sm h-100">
+            <div class="card-body text-center">
+                <h3 class="mb-0">{{ workloads|length }}</h3>
+                <small>Записей нагрузки</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white shadow-sm h-100">
+            <div class="card-body text-center">
+                <h3 class="mb-0">{{ plans|length }}</h3>
+                <small>Учебных планов</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white shadow-sm h-100">
+            <div class="card-body text-center">
+                <h3 class="mb-0">{{ semester_stats|length }}</h3>
+                <small>Семестров</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Быстрые ссылки -->
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <a href="/teachers/{{ teacher.id }}/workload" class="card shadow-sm text-decoration-none h-100">
+            <div class="card-body text-center">
+                <div class="h1 mb-2">📅</div>
+                <h5 class="card-title">Нагрузка преподавателя</h5>
+                <p class="card-text text-muted">Просмотреть все записи о нагрузке</p>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-6">
+        <a href="/teachers/{{ teacher.id }}/plans" class="card shadow-sm text-decoration-none h-100">
+            <div class="card-body text-center">
+                <div class="h1 mb-2">📚</div>
+                <h5 class="card-title">Учебные планы</h5>
+                <p class="card-text text-muted">Планы, где закреплен преподаватель</p>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Нагрузка по семестрам -->
+{% if semester_stats %}
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white">
+        <h5 class="mb-0">📊 Нагрузка по семестрам</h5>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            {% for sem, stats in semester_stats.items() %}
+            <div class="col-md-4">
+                <div class="card bg-light border-0">
+                    <div class="card-body text-center">
+                        <h6 class="card-title">{{ sem }}</h6>
+                        <div class="h3 mb-0">{{ stats.hours }} <small class="text-muted">часов</small></div>
+                        <small class="text-muted">{{ stats.subjects }} предметов</small>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Последняя нагрузка -->
+{% if workloads %}
+<div class="card shadow-sm">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">📅 Последняя нагрузка</h5>
+        <a href="/teachers/{{ teacher.id }}/workload" class="btn btn-sm btn-outline-primary">Показать все</a>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Предмет</th>
+                        <th>Вид занятия</th>
+                        <th>Часов</th>
+                        <th>Семестр</th>
+                        <th>План</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for load in workloads[:5] %}
+                    <tr>
+                        <td><strong>{{ load.subject.title }}</strong></td>
+                        <td>
+                            {% if load.class_type %}
+                            <span class="badge bg-info">{{ load.class_type.icon }} {{ load.class_type.name }}</span>
+                            {% else %}
+                            <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ load.hours }}</td>
+                        <td>{{ load.semester }}</td>
+                        <td>
+                            {% if load.plan %}
+                            <span class="badge bg-secondary">{{ load.plan.name }}</span>
+                            {% else %}
+                            <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Учебные планы -->
+{% if plans %}
+<div class="card shadow-sm mt-4">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">📚 Учебные планы</h5>
+        <a href="/teachers/{{ teacher.id }}/plans" class="btn btn-sm btn-outline-primary">Показать все</a>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            {% for plan in plans[:3] %}
+            <div class="col-md-4">
+                <div class="card bg-light border-0 h-100">
+                    <div class="card-body">
+                        <h6 class="card-title">{{ plan.name }}</h6>
+                        <p class="card-text small text-muted mb-2">{{ plan.specialty or 'Общий план' }}</p>
+                        <span class="badge bg-primary">{{ plan.year }}</span>
+                        <span class="badge bg-secondary">{{ plan.total_hours }} часов</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

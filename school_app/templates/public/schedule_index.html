@@ -1,0 +1,128 @@
+{% extends 'public/_pub.html' %}
+{% block title %}Расписание занятий{% endblock %}
+{% block css %}
+.hero{max-width:760px;margin:18px auto 22px}
+.today{color:var(--muted);font-size:.92rem;margin:0 0 4px}
+.today b{color:var(--ink-2);font-weight:600}
+h1{font-size:2.1rem;line-height:1.15;margin:0 0 16px;letter-spacing:-.01em}
+.search{position:relative}
+.search input{width:100%;font:inherit;font-size:1.1rem;padding:15px 16px 15px 48px;border:2px solid var(--line);border-radius:var(--r);background:#fff;color:var(--ink)}
+.search input:focus{outline:none;border-color:var(--river);box-shadow:0 0 0 4px var(--river-2)}
+.search>svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.sugg{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);border-radius:var(--r);
+  box-shadow:0 14px 34px rgba(20,32,51,.14);list-style:none;margin:0;padding:6px;z-index:20;max-height:360px;overflow:auto}
+.sugg[hidden]{display:none}
+.sugg a{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:9px;text-decoration:none;color:var(--ink)}
+.sugg a small{margin-left:auto;color:var(--muted);font-size:.78rem}
+.sugg a.on,.sugg a:hover{background:var(--river-2)}
+.sugg .none{padding:10px;color:var(--muted)}
+.mine{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.mine[hidden]{display:none}
+.mine span{font-size:.82rem;color:var(--muted)}
+.pin{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;text-decoration:none;padding:7px 12px;border-radius:999px;font-weight:600;font-size:.9rem}
+.pin.recent{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:8px 0 16px}
+.tabs button{font:inherit;border:0;background:none;padding:10px 14px;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px;cursor:pointer;font-weight:600}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--river)}
+.tabs button small{font-weight:500;color:var(--muted)}
+.panel[hidden]{display:none}
+.course{margin-bottom:18px}
+.course h2{font-size:.85rem;color:var(--muted);font-weight:600;margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;text-decoration:none;color:var(--ink);font-weight:600;font-size:.92rem}
+.chip:hover{border-color:var(--river);color:var(--river)}
+.letters{columns:3 240px;column-gap:24px}
+.letter{break-inside:avoid;margin-bottom:12px}
+.letter b{display:block;color:var(--river);font-size:.85rem;margin-bottom:2px}
+.letter a{display:block;padding:3px 0;text-decoration:none;color:var(--ink)}
+.letter a:hover{color:var(--river);text-decoration:underline}
+.empty{color:var(--muted);padding:20px 0}
+@media (max-width:600px){h1{font-size:1.7rem}.hero{margin-top:6px}}
+{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="today">Сегодня <b>{{ S.DAYS_LOWER[now.isoweekday()] }}, {{ S.human_date(now.date()) }}</b> · {{ 'числитель' if odd else 'знаменатель' }}</p>
+  <h1>Расписание занятий</h1>
+  <div class="search" role="search">
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <label for="q" class="visually-hidden">Группа, преподаватель или аудитория</label>
+    <input id="q" type="search" autocomplete="off" placeholder="Группа, преподаватель или аудитория" aria-controls="sugg" aria-autocomplete="list">
+    <ul class="sugg" id="sugg" role="listbox" hidden></ul>
+  </div>
+  <div class="mine" id="mine" hidden><span>Ваши:</span></div>
+</section>
+
+<div class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" aria-controls="p-g" id="t-g">Группы <small>{{ groups|length }}</small></button>
+  <button role="tab" aria-selected="false" aria-controls="p-t" id="t-t">Преподаватели <small>{{ teachers|length }}</small></button>
+  <button role="tab" aria-selected="false" aria-controls="p-r" id="t-r">Аудитории <small>{{ rooms|length }}</small></button>
+</div>
+
+<section class="panel" id="p-g" role="tabpanel" aria-labelledby="t-g">
+  {% for course, gs in by_course.items() %}
+  <div class="course"><h2>{{ '%s курс'|format(course) if course else 'Курс не указан' }}</h2>
+    <div class="chips">{% for g in gs %}<a class="chip" href="{{ url_for('public.by_group', group_id=g.id) }}">{{ g.name }}</a>{% endfor %}</div></div>
+  {% else %}<p class="empty">Расписание пока не опубликовано.</p>{% endfor %}
+</section>
+<section class="panel" id="p-t" role="tabpanel" aria-labelledby="t-t" hidden>
+  <div class="letters">
+    {% for letter, ts in teachers|groupby('name.0') %}<div class="letter"><b>{{ letter|upper }}</b>
+      {% for t in ts %}<a href="{{ url_for('public.by_teacher', teacher_id=t.id) }}">{{ t.name }}</a>{% endfor %}</div>{% endfor %}
+  </div>
+</section>
+<section class="panel" id="p-r" role="tabpanel" aria-labelledby="t-r" hidden>
+  <div class="chips">{% for r in rooms %}<a class="chip" href="{{ url_for('public.by_room', room_id=r.id) }}">{{ r.number }}</a>{% else %}<p class="empty">Аудитории не указаны.</p>{% endfor %}</div>
+</section>
+{% endblock %}
+{% block js %}
+<script>
+(function () {
+  var DATA = [].concat(
+    {{ groups|map(attribute='name')|list|tojson }}.map(function (n, i) { return {n: n, k: 'группа', u: {{ groups|map(attribute='id')|list|tojson }}[i], t: 'g'}; }),
+    {{ teachers|map(attribute='name')|list|tojson }}.map(function (n, i) { return {n: n, k: 'преподаватель', u: {{ teachers|map(attribute='id')|list|tojson }}[i], t: 't'}; }),
+    {{ rooms|map(attribute='number')|list|tojson }}.map(function (n, i) { return {n: 'ауд. ' + n, k: 'аудитория', u: {{ rooms|map(attribute='id')|list|tojson }}[i], t: 'r'}; })
+  );
+  var URL = {g: '{{ url_for("public.by_group", group_id=0) }}', t: '{{ url_for("public.by_teacher", teacher_id=0) }}', r: '{{ url_for("public.by_room", room_id=0) }}'};
+  function href(x) { return URL[x.t].replace(/\/0$/, '/' + x.u); }
+  function norm(s) { return String(s).toLowerCase().replace(/ё/g, 'е').replace(/[\s\-.]/g, ''); }
+  var q = document.getElementById('q'), box = document.getElementById('sugg'), on = -1, list = [];
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+  function render() {
+    var v = norm(q.value);
+    if (!v) { box.hidden = true; return; }
+    list = DATA.filter(function (x) { return norm(x.n).indexOf(v) !== -1; })
+      .sort(function (a, b) { return norm(a.n).indexOf(v) - norm(b.n).indexOf(v) || a.n.length - b.n.length; }).slice(0, 12);
+    on = list.length ? 0 : -1;
+    box.innerHTML = list.length ? list.map(function (x, i) {
+      return '<li role="option"><a href="' + href(x) + '" class="' + (i === on ? 'on' : '') + '">' + esc(x.n) + '<small>' + x.k + '</small></a></li>';
+    }).join('') : '<li class="none">Ничего не нашлось — проверьте написание</li>';
+    box.hidden = false;
+  }
+  q.addEventListener('input', render);
+  q.addEventListener('keydown', function (e) {
+    var links = box.querySelectorAll('a');
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); if (!links.length) return;
+      on = (on + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length;
+      links.forEach(function (a, i) { a.classList.toggle('on', i === on); });
+    } else if (e.key === 'Enter' && on >= 0 && links[on]) { e.preventDefault(); location.href = links[on].href; }
+    else if (e.key === 'Escape') { box.hidden = true; }
+  });
+  document.addEventListener('click', function (e) { if (!e.target.closest('.search')) box.hidden = true; });
+  // вкладки
+  var tabs = document.querySelectorAll('[role=tab]');
+  tabs.forEach(function (t) { t.addEventListener('click', function () {
+    tabs.forEach(function (x) { var s = x === t; x.setAttribute('aria-selected', s); document.getElementById(x.getAttribute('aria-controls')).hidden = !s; });
+  }); });
+  // моя группа и недавние (хранятся только в этом браузере)
+  try {
+    var mine = JSON.parse(localStorage.getItem('pubMine') || 'null'), recent = JSON.parse(localStorage.getItem('pubRecent') || '[]');
+    var wrap = document.getElementById('mine'), html = '';
+    if (mine) html += '<a class="pin" href="' + esc(mine.u) + '">★ ' + esc(mine.n) + '</a>';
+    recent.filter(function (r) { return !mine || r.u !== mine.u; }).slice(0, 5).forEach(function (r) {
+      html += '<a class="pin recent" href="' + esc(r.u) + '">' + esc(r.n) + '</a>'; });
+    if (html) { wrap.insertAdjacentHTML('beforeend', html); wrap.hidden = false; }
+  } catch (e) {}
+})();
+</script>
+{% endblock %}

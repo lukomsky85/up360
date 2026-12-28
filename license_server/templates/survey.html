@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Опрос — Учебный План 360°</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --text: #1b2431;
+    --muted: #5c6779;
+    --accent: #2f6fed;
+    --accent-soft: #e8effd;
+    --border: #dde3ee;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 32px 16px 64px;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container { max-width: 760px; margin: 0 auto; }
+
+  /* ---------- Заголовок ---------- */
+  .page-head { margin-bottom: 24px; }
+  .page-head h1 { margin: 0 0 8px; font-size: 28px; line-height: 1.25; }
+  .page-head p { margin: 0; color: var(--muted); }
+
+  /* ---------- Карточки блоков ---------- */
+  .block {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  .block-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 20px;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .block-badge {
+    flex: 0 0 auto;
+    width: 30px; height: 30px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  /* ---------- Вопросы ---------- */
+  .q { margin-bottom: 26px; }
+  .q:last-child { margin-bottom: 0; }
+
+  .q-label {
+    display: block;
+    margin-bottom: 10px;
+    font-weight: 500;
+  }
+
+  .q-hint {
+    display: block;
+    margin-top: -4px;
+    margin-bottom: 10px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  /* ---------- Варианты ответа ---------- */
+  .options { display: grid; gap: 8px; }
+
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+
+  .option:hover { border-color: #c3cfe4; background: #fafbff; }
+
+  .option:has(input:checked) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .option:has(input:disabled) {
+    opacity: .45;
+    cursor: not-allowed;
+    background: transparent;
+    border-color: var(--border);
+  }
+
+  .option input {
+    flex: 0 0 auto;
+    width: 18px; height: 18px;
+    margin: 2px 0 0;
+    accent-color: var(--accent);
+    cursor: inherit;
+  }
+
+  .option span { flex: 1; }
+
+  .option-other { margin-top: 4px; }
+
+  /* ---------- Шкала 1–10 ---------- */
+  .scale {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .scale label {
+    flex: 1 1 48px;
+    min-width: 44px;
+    text-align: center;
+    padding: 10px 0;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: border-color .15s, background .15s, color .15s;
+  }
+
+  .scale label:hover { border-color: #c3cfe4; }
+
+  .scale input { position: absolute; opacity: 0; width: 0; height: 0; }
+
+  .scale label:has(input:checked) {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .scale label:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Таблица-матрица ---------- */
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+  .matrix {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+  }
+
+  .matrix th, .matrix td {
+    padding: 11px 8px;
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+  }
+
+  .matrix thead th {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .matrix tbody th {
+    text-align: left;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .matrix tbody tr:last-child th,
+  .matrix tbody tr:last-child td { border-bottom: none; }
+
+  .matrix input[type="radio"] {
+    width: 18px; height: 18px;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  /* ---------- Поля ввода ---------- */
+  textarea, input[type="email"], input[type="text"] {
+    width: 100%;
+    padding: 12px 14px;
+    font: inherit;
+    color: inherit;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    resize: vertical;
+    transition: border-color .15s, box-shadow .15s;
+  }
+
+  textarea:focus, input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(47, 111, 237, .15);
+  }
+
+  textarea { min-height: 92px; }
+
+  .counter {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* ---------- Кнопка ---------- */
+  .submit-wrap { text-align: center; margin-top: 8px; }
+
+  .btn {
+    display: inline-block;
+    padding: 15px 44px;
+    font: inherit;
+    font-weight: 600;
+    color: #fff;
+    background: var(--accent);
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background .15s, transform .1s;
+  }
+
+  .btn:hover { background: #255fd4; }
+  .btn:active { transform: translateY(1px); }
+  .btn:focus-visible { outline: 3px solid rgba(47,111,237,.4); outline-offset: 3px; }
+  .btn:disabled { opacity: .6; cursor: not-allowed; }
+
+  .required-note {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* ---------- Экран благодарности ---------- */
+  .thanks {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 56px 28px;
+    text-align: center;
+  }
+
+  .thanks-icon {
+    width: 64px; height: 64px;
+    margin: 0 auto 20px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: #e7f7ee;
+    color: #1e9e5a;
+    font-size: 32px;
+  }
+
+  .thanks h2 { margin: 0 0 10px; font-size: 24px; }
+  .thanks p { margin: 0 auto; max-width: 480px; color: var(--muted); }
+
+  [hidden] { display: none !important; }
+
+  /* ---------- Мобильная версия ---------- */
+  @media (max-width: 640px) {
+    body { padding: 20px 12px 48px; }
+    .block { padding: 18px; border-radius: 12px; }
+    .page-head h1 { font-size: 23px; }
+
+    /* Матрица превращается в карточки */
+    .matrix, .matrix tbody, .matrix tr, .matrix th, .matrix td { display: block; }
+    .matrix thead { display: none; }
+    .matrix tbody tr {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 12px 10px;
+      margin-bottom: 10px;
+    }
+    .matrix tbody tr:last-child { margin-bottom: 0; }
+    .matrix tbody th {
+      padding: 10px 0 8px;
+      border-bottom: 1px solid var(--border);
+      white-space: normal;
+    }
+    .matrix tbody td {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: none;
+    }
+    .matrix tbody td::before {
+      content: attr(data-label);
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .matrix tbody tr th,
+    .matrix tbody tr:last-child th { border-bottom: 1px solid var(--border); }
+    .scale label { flex: 1 1 44px; min-width: 40px; padding: 9px 0; }
+  }
+</style>
+{% include '_metrika.html' %}
+</head>
+<body>
+
+<main class="container">
+
+  <!-- ===================== ФОРМА ===================== -->
+  <form id="survey" novalidate>
+
+    <header class="page-head">
+      <h1>Расскажите, как нам стать лучше</h1>
+      <p>Опрос займёт 5–7 минут. Ответы помогут нам расставить приоритеты в развитии «Учебного Плана 360°».</p>
+    </header>
+
+    <!-- ================= Блок 1 ================= -->
+    <section class="block">
+      <h2 class="block-title"><span class="block-badge">1</span> Общая удовлетворённость</h2>
+
+      <div class="q">
+        <span class="q-label">1. Насколько вы в целом довольны сервисом «Учебный План 360°»? <span aria-hidden="true">*</span></span>
+        <div class="options">
+          <label class="option"><input type="radio" name="q1" value="Полностью устраивает" required><span>Полностью устраивает</span></label>
+          <label class="option"><input type="radio" name="q1" value="Скорее устраивает"><span>Скорее устраивает</span></label>
+          <label class="option"><input type="radio" name="q1" value="Скорее не устраивает"><span>Скорее не устраивает</span></label>
+          <label class="option"><input type="radio" name="q1" value="Совсем не устраивает"><span>Совсем не устраивает</span></label>
+        </div>
+      </div>
+
+      <div class="q">
+        <span class="q-label">2. Насколько вероятно, что вы порекомендуете сервис коллегам из других учебных заведений?</span>
+        <span class="q-hint">1 — точно не порекомендую, 10 — обязательно порекомендую</span>
+        <div class="scale" role="radiogroup" aria-label="Оценка от 1 до 10">
+          <label>1<input type="radio" name="q2" value="1"></label>
+          <label>2<input type="radio" name="q2" value="2"></label>
+          <label>3<input type="radio" name="q2" value="3"></label>
+          <label>4<input type="radio" name="q2" value="4"></label>
+          <label>5<input type="radio" name="q2" value="5"></label>
+          <label>6<input type="radio" name="q2" value="6"></label>
+          <label>7<input type="radio" name="q2" value="7"></label>
+          <label>8<input type="radio" name="q2" value="8"></label>
+          <label>9<input type="radio" name="q2" value="9"></label>
+          <label>10<input type="radio" name="q2" value="10"></label>
+        </div>
+      </div>
+
+      <div class="q">
+        <span class="q-label">3. Как давно вы пользуетесь системой? <span aria-hidden="true">*</span></span>
+        <div class="options">
+          <label class="option"><input type="radio" name="q3" value="Меньше месяца" required><span>Меньше месяца</span></label>
+          <label class="option"><input type="radio" name="q3" value="1–3 месяца"><span>1–3 месяца</span></label>
+          <label class="option"><input type="radio" name="q3" value="3–6 месяцев"><span>3–6 месяцев</span></label>
+          <label class="option"><input type="radio" name="q3" value="Больше полугода"><span>Больше полугода</span></label>
+        </div>
+      </div>
+
+      <div class="q">
+        <span class="q-label">4. Какую роль вы выполняете в системе? <span aria-hidden="true">*</span></span>
+        <div class="options">
+          <label class="option"><input type="radio" name="q4" value="Администратор" required><span>Администратор</span></label>
+          <label class="option"><input type="radio" name="q4" value="Методист"><span>Методист</span></label>
+          <label class="option"><input type="radio" name="q4" value="Деканат"><span>Деканат</span></label>
+          <label class="option"><input type="radio" name="q4" value="Преподаватель"><span>Преподаватель</span></label>
+          <label class="option"><input type="radio" name="q4" value="Диспетчер расписания"><span>Диспетчер расписания</span></label>
+          <label class="option"><input type="radio" name="q4" value="Другое" data-other-target="q4-other"><span>Другое</span></label>
+        </div>
+        <div class="option-other" id="q4-other" hidden>
+          <input type="text" name="q4_other" placeholder="Укажите вашу роль" aria-label="Другая роль">
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Блок 2 ================= -->
+    <section class="block">
+      <h2 class="block-title"><span class="block-badge">2</span> Удобство работы</h2>
+
+      <div class="q">
+        <span class="q-label">5. Насколько вам удобно работать с системой в целом?</span>
+        <div class="options">
+          <label class="option"><input type="radio" name="q5" value="Очень удобно"><span>Очень удобно</span></label>
+          <label class="option"><input type="radio" name="q5" value="Удобно"><span>Удобно</span></label>
+          <label class="option"><input type="radio" name="q5" value="Не очень удобно"><span>Не очень удобно</span></label>
+          <label class="option"><input type="radio" name="q5" value="Неудобно"><span>Неудобно</span></label>
+        </div>
+      </div>
+
+      <div class="q">
+        <span class="q-label">6. Насколько просто было начать работу в системе?</span>
+        <span class="q-hint">Регистрация, наполнение данными, первые шаги</span>
+        <div class="options">
+          <label class="option"><input type="radio" name="q6" value="Очень просто"><span>Очень просто</span></label>
+          <label class="option"><input type="radio" name="q6" value="Скорее просто"><span>Скорее просто</span></label>
+          <label class="option"><input type="radio" name="q6" value="Скорее сложно"><span>Скорее сложно</span></label>
+          <label class="option"><input type="radio" name="q6" value="Очень сложно"><span>Очень сложно</span></label>
+        </div>
+      </div>
+
+      <div class="q">
+        <span class="q-label">7. Оцените скорость работы системы:</span>
+        <div class="options">
+          <label class="option"><input type="radio" name="q7" value="Работает быстро, без задержек"><span>Работает быстро, без задержек</span></label>
+          <label class="option"><input type="radio" name="q7" value="Иногда подтормаживает"><span>Иногда подтормаживает</span></label>
+          <label class="option"><input type="radio" name="q7" value="Часто работает медленно"><span>Часто работает медленно</span></label>
+          <label class="option"><input type="radio" name="q7" value="Затрудняюсь ответить"><span>Затрудняюсь ответить</span></label>
+        </div>
+      </div>
+
+      <div class="q">
+        <span class="q-label">8. Насколько удобно пользоваться системой с мобильного устройства?</span>
+        <div class="options">
+          <label class="option"><input type="radio" name="q8" value="Полностью удобно"><span>Полностью удобно</span></label>
+          <label class="option"><input type="radio" name="q8" value="Скорее удобно"><span>Скорее удобно</span></label>
+          <label class="option"><input type="radio" name="q8" value="Скорее неудобно"><span>Скорее неудобно</span></label>
+          <label class="option"><input type="radio" name="q8" value="Совсем неудобно"><span>Совсем неудобно</span></label>
+          <label class="option"><input type="radio" name="q8" value="Не пользуюсь с телефона"><span>Не пользуюсь с телефона</span></label>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Блок 3 ================= -->
+    <section class="block">
+      <h2 class="block-title"><span class="block-badge">3</span> Модули системы</h2>
+
+      <div class="q">
+        <span class="q-label">9. Оцените, насколько каждый модуль закрывает ваши задачи</span>
+        <div class="table-wrap">
+          <table class="matrix">
+            <thead>
+              <tr>
+                <th scope="col">Модуль</th>
+                <th scope="col">Полностью</th>
+                <th scope="col">Частично</th>
+                <th scope="col">Не закрывает</th>
+                <th scope="col">Не пользуюсь</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Расписание занятий</th>
+                <td data-label="Полностью"><input type="radio" name="q9_raspisanie" value="Полностью" aria-label="Расписание занятий — полностью"></td>
+                <td data-label="Частично"><input type="radio" name="q9_raspisanie" value="Частично" aria-label="Расписание занятий — частично"></td>
+                <td data-label="Не закрывает"><input type="radio" name="q9_raspisanie" value="Не закрывает" aria-label="Расписание занятий — не закрывает"></td>
+                <td data-label="Не пользуюсь"><input type="radio" name="q9_raspisanie" value="Не пользуюсь" aria-label="Расписание занятий — не пользуюсь"></td>
+              </tr>
+              <tr>
+                <th scope="row">Ведомости и оценки</th>
+                <td data-label="Полностью"><input type="radio" name="q9_vedomosti" value="Полностью" aria-label="Ведомости и оценки — полностью"></td>
+                <td data-label="Частично"><input type="radio" name="q9_vedomosti" value="Частично" aria-label="Ведомости и оценки — частично"></td>
+                <td data-label="Не закрывает"><input type="radio" name="q9_vedomosti" value="Не закрывает" aria-label="Ведомости и оценки — не закрывает"></td>
+                <td data-label="Не пользуюсь"><input type="radio" name="q9_vedomosti" value="Не пользуюсь" aria-label="Ведомости и оценки — не пользуюсь"></td>
+              </tr>
+              <tr>
+                <th scope="row">Приказы и документы</th>
+                <td data-label="Полностью"><input type="radio" name="q9_prikazy" value="Полностью" aria-label="Приказы и документы — полностью"></td>
+                <td data-label="Частично"><input type="radio" name="q9_prikazy" value="Частично" aria-label="Приказы и документы — частично"></td>
+                <td data-label="Не закрывает"><input type="radio" name="q9_prikazy" value="Не закрывает" aria-label="Приказы и документы — не закрывает"></td>
+                <td data-label="Не пользуюсь"><input type="radio" name="q9_prikazy" value="Не пользуюсь" aria-label="Приказы и документы — не пользуюсь"></td>
+              </tr>
+              <tr>
+                <th scope="row">Нагрузка педагогов</th>
+                <td data-label="Полностью"><input type="radio" name="q9_nagruzka" value="Полностью" aria-label="Нагрузка педагогов — полностью"></td>
+                <td data-label="Частично"><input type="radio" name="q9_nagruzka" value="Частично" aria-label="Нагрузка педагогов — частично"></td>
+                <td data-label="Не закрывает"><input type="radio" name="q9_nagruzka" value="Не закрывает" aria-label="Нагрузка педагогов — не закрывает"></td>
+                <td data-label="Не пользуюсь"><input type="radio" name="q9_nagruzka" value="Не пользуюсь" aria-label="Нагрузка педагогов — не пользуюсь"></td>
+              </tr>
+              <tr>
+                <th scope="row">Контингент обучающихся</th>
+                <td data-label="Полностью"><input type="radio" name="q9_kontingent" value="Полностью" aria-label="Контингент — полностью"></td>
+                <td data-label="Частично"><input type="radio" name="q9_kontingent" value="Частично" aria-label="Контингент — частично"></td>
+                <td data-label="Не закрывает"><input type="radio" name="q9_kontingent" value="Не закрывает" aria-label="Контингент — не закрывает"></td>
+                <td data-label="Не пользуюсь"><input type="radio" name="q9_kontingent" value="Не пользуюсь" aria-label="Контингент — не пользуюсь"></td>
+              </tr>
+              <tr>
+                <th scope="row">Отчёты и аналитика</th>
+                <td data-label="Полностью"><input type="radio" name="q9_otchety" value="Полностью" aria-label="Отчёты и аналитика — полностью"></td>
+                <td data-label="Частично"><input type="radio" name="q9_otchety" value="Частично" aria-label="Отчёты и аналитика — частично"></td>
+                <td data-label="Не закрывает"><input type="radio" name="q9_otchety" value="Не закрывает" aria-label="Отчёты и аналитика — не закрывает"></td>
+                <td data-label="Не пользуюсь"><input type="radio" name="q9_otchety" value="Не пользуюсь" aria-label="Отчёты и аналитика — не пользуюсь"></td>
+              </tr>
+              <tr>
+                <th scope="row">Разграничение прав</th>
+                <td data-label="Полностью"><input type="radio" name="q9_prava" value="Полностью" aria-label="Разграничение прав — полностью"></td>
+                <td data-label="Частично"><input type="radio" name="q9_prava" value="Частично" aria-label="Разграничение прав — частично"></td>
+                <td data-label="Не закрывает"><input type="radio" name="q9_prava" value="Не закрывает" aria-label="Разграничение прав — не закрывает"></td>
+                <td data-label="Не пользуюсь"><input type="radio" name="q9_prava" value="Не пользуюсь" aria-label="Разграничение прав — не пользуюсь"></td>
+              </tr>
+              <tr>
+                <th scope="row">Импорт из Excel</th>
+                <td data-label="Полностью"><input type="radio" name="q9_excel" value="Полностью" aria-label="Импорт из Excel — полностью"></td>
+                <td data-label="Частично"><input type="radio" name="q9_excel" value="Частично" aria-label="Импорт из Excel — частично"></td>
+                <td data-label="Не закрывает"><input type="radio" name="q9_excel" value="Не закрывает" aria-label="Импорт из Excel — не закрывает"></td>
+                <td data-label="Не пользуюсь"><input type="radio" name="q9_excel" value="Не пользуюсь" aria-label="Импорт из Excel — не пользуюсь"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="q">
+        <span class="q-label">10. Каких возможностей вам не хватает больше всего?</span>
+        <span class="q-hint">Выберите до 3 вариантов</span>
+        <div class="options">
+          <label class="option"><input type="checkbox" name="q10" value="Улучшение расписания"><span>Улучшение расписания (замены, конфликты, аудитории)</span></label>
+          <label class="option"><input type="checkbox" name="q10" value="Расширенные ведомости и журнал оценок"><span>Расширенные ведомости и журнал оценок</span></label>
+          <label class="option"><input type="checkbox" name="q10" value="Шаблоны и автоформирование приказов"><span>Шаблоны и автоформирование приказов</span></label>
+          <label class="option"><input type="checkbox" name="q10" value="Учёт и планирование нагрузки"><span>Учёт и планирование нагрузки</span></label>
+          <label class="option"><input type="checkbox" name="q10" value="Работа с контингентом и личными делами"><span>Работа с контингентом и личными делами</span></label>
+          <label class="option"><input type="checkbox" name="q10" value="Отчёты и аналитика для руководства"><span>Отчёты и аналитика для руководства</span></label>
+          <label class="option"><input type="checkbox" name="q10" value="Гибкая настройка ролей и прав"><span>Гибкая настройка ролей и прав</span></label>
+          <label class="option"><input type="checkbox" name="q10" value="Импорт/экспорт данных"><span>Импорт/экспорт данных (Excel, PDF)</span></label>
+          <label class="option"><input type="checkbox" name="q10" value="Мобильное приложение"><span>Мобильное приложение</span></label>
+          <label class="option"><input type="checkbox" name="q10" value="Интеграция с другими системами"><span>Интеграция с другими системами (1С, СЭД, LMS)</span></label>
+          <label class="option"><input type="checkbox" name="q10" value="Уведомления и напоминания"><span>Уведомления и напоминания</span></label>
+          <label class="option"><input type="checkbox" name="q10" value="Другое" data-other-target="q10-other"><span>Другое</span></label>
+        </div>
+        <div class="option-other" id="q10-other" hidden>
+          <input type="text" name="q10_other" placeholder="Что ещё вам нужно?" aria-label="Другая возможность">
+        </div>
+        <div class="counter" id="q10-counter" aria-live="polite">0 из 3 выбрано</div>
+      </div>
+
+      <div class="q">
+        <label class="q-label" for="q11">11. Что в системе работает не так, как вы ожидали?</label>
+        <textarea id="q11" name="q11" placeholder="Опишите ситуацию — это поможет нам точнее расставить приоритеты"></textarea>
+      </div>
+    </section>
+
+    <!-- ================= Блок 4 ================= -->
+    <section class="block">
+      <h2 class="block-title"><span class="block-badge">4</span> Поддержка и обучение</h2>
+
+      <div class="q">
+        <span class="q-label">12. Пользовались ли вы техподдержкой?</span>
+        <div class="options">
+          <label class="option"><input type="radio" name="q12" value="Да, и остался доволен"><span>Да, и остался доволен</span></label>
+          <label class="option"><input type="radio" name="q12" value="Да, но остался недоволен"><span>Да, но остался недоволен</span></label>
+          <label class="option"><input type="radio" name="q12" value="Нет, не обращался"><span>Нет, не обращался</span></label>
+          <label class="option"><input type="radio" name="q12" value="Нет, не знал(а), как обратиться"><span>Нет, не знал(а), как обратиться</span></label>
+        </div>
+      </div>
+
+      <div class="q">
+        <span class="q-label">13. Насколько вам хватает обучающих материалов?</span>
+        <span class="q-hint">Инструкций, подсказок в интерфейсе</span>
+        <div class="options">
+          <label class="option"><input type="radio" name="q13" value="Полностью хватает"><span>Полностью хватает</span></label>
+          <label class="option"><input type="radio" name="q13" value="Скорее хватает"><span>Скорее хватает</span></label>
+          <label class="option"><input type="radio" name="q13" value="Скорее не хватает"><span>Скорее не хватает</span></label>
+          <label class="option"><input type="radio" name="q13" value="Совсем не хватает"><span>Совсем не хватает</span></label>
+        </div>
+      </div>
+
+      <div class="q">
+        <span class="q-label">14. Каких обучающих материалов вам не хватает?</span>
+        <div class="options">
+          <label class="option"><input type="checkbox" name="q14" value="Пошаговые инструкции по модулям"><span>Пошаговых инструкций по модулям</span></label>
+          <label class="option"><input type="checkbox" name="q14" value="Видеоуроки"><span>Видеоуроков</span></label>
+          <label class="option"><input type="checkbox" name="q14" value="Вебинары с командой"><span>Вебинаров с командой</span></label>
+          <label class="option"><input type="checkbox" name="q14" value="База знаний / FAQ"><span>Базы знаний / FAQ</span></label>
+          <label class="option"><input type="checkbox" name="q14" value="Подсказки прямо в интерфейсе"><span>Подсказок прямо в интерфейсе</span></label>
+          <label class="option"><input type="checkbox" name="q14" value="Другое" data-other-target="q14-other"><span>Другое</span></label>
+        </div>
+        <div class="option-other" id="q14-other" hidden>
+          <input type="text" name="q14_other" placeholder="Какие материалы вам нужны?" aria-label="Другие обучающие материалы">
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Блок 5 ================= -->
+    <section class="block">
+      <h2 class="block-title"><span class="block-badge">5</span> Планы и пожелания</h2>
+
+      <div class="q">
+        <label class="q-label" for="q15">15. Что стоит доработать в первую очередь?</label>
+        <textarea id="q15" name="q15" placeholder="Ваш ответ"></textarea>
+      </div>
+
+      <div class="q">
+        <label class="q-label" for="q16">16. Какие функции вы хотели бы видеть в следующих обновлениях?</label>
+        <textarea id="q16" name="q16" placeholder="Ваш ответ"></textarea>
+      </div>
+
+      <div class="q">
+        <label class="q-label" for="q17">17. Ваши пожелания и предложения команде</label>
+        <textarea id="q17" name="q17" placeholder="Ваш ответ"></textarea>
+      </div>
+
+      <div class="q">
+        <span class="q-label">18. Хотели бы вы получать новости о новых функциях и обновлениях?</span>
+        <div class="options">
+          <label class="option"><input type="radio" name="q18" value="Да, на email"><span>Да, на email</span></label>
+          <label class="option"><input type="radio" name="q18" value="Да, в личном кабинете"><span>Да, в личном кабинете</span></label>
+          <label class="option"><input type="radio" name="q18" value="Нет, не нужно"><span>Нет, не нужно</span></label>
+        </div>
+        <div class="option-other" id="email-wrap" hidden>
+          <input type="email" id="email" name="email" placeholder="Ваш email" aria-label="Email для новостей" autocomplete="email">
+        </div>
+      </div>
+    </section>
+
+    <div class="submit-wrap">
+      <button type="submit" class="btn" id="submit-btn">Отправить ответы</button>
+      <p class="required-note"><span aria-hidden="true">*</span> Поля, обязательные для заполнения</p>
+    </div>
+
+  </form>
+
+  <!-- ================= СПАСИБО ================= -->
+  <section class="thanks" id="thanks" hidden>
+    <div class="thanks-icon" aria-hidden="true">✓</div>
+    <h2>Спасибо! Ваши ответы получены</h2>
+    <p>Мы обязательно учтём их при планировании следующих обновлений «Учебного Плана 360°». Если у вас остались вопросы — напишите нам через форму обратной связи в личном кабинете.</p>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var form      = document.getElementById('survey');
+  var thanks    = document.getElementById('thanks');
+  var submitBtn = document.getElementById('submit-btn');
+  var q10Inputs = Array.prototype.slice.call(document.querySelectorAll('input[name="q10"]'));
+  var q10Counter = document.getElementById('q10-counter');
+  var emailWrap  = document.getElementById('email-wrap');
+  var emailInput = document.getElementById('email');
+  var MAX_Q10    = 3;
+
+  /* ---------- Вопрос 10: не больше 3 вариантов ---------- */
+  function updateQ10() {
+    var checked = q10Inputs.filter(function (i) { return i.checked; }).length;
+    q10Counter.textContent = checked + ' из ' + MAX_Q10 + ' выбрано';
+    q10Inputs.forEach(function (i) {
+      if (!i.checked) i.disabled = checked >= MAX_Q10;
+    });
+  }
+  q10Inputs.forEach(function (i) { i.addEventListener('change', updateQ10); });
+  updateQ10();
+
+  /* ---------- Поля «Другое» ---------- */
+  document.querySelectorAll('[data-other-target]').forEach(function (cb) {
+    var target = document.getElementById(cb.dataset.otherTarget);
+    if (!target) return;
+    var textInput = target.querySelector('input');
+    function sync() {
+      target.hidden = !cb.checked;
+      if (!cb.checked && textInput) textInput.value = '';
+    }
+    cb.addEventListener('change', sync);
+    sync();
+  });
+
+  /* ---------- Вопрос 18: показать поле email ---------- */
+  document.querySelectorAll('input[name="q18"]').forEach(function (radio) {
+    radio.addEventListener('change', function () {
+      var show = radio.value === 'Да, на email' && radio.checked;
+      emailWrap.hidden = !show;
+      if (!show) emailInput.value = '';
+    });
+  });
+
+  /* ---------- Сбор ответов в объект ---------- */
+  function collect(formEl) {
+    var data = { submittedAt: new Date().toISOString() };
+    new FormData(formEl).forEach(function (value, key) {
+      if (key in data) {
+        if (!Array.isArray(data[key])) data[key] = [data[key]];
+        data[key].push(value);
+      } else {
+        data[key] = value;
+      }
+    });
+    return data;
+  }
+
+  /* ---------- Показ экрана «Спасибо» ---------- */
+  function showThanks() {
+    form.hidden = true;
+    thanks.hidden = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ---------- Отправка ---------- */
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+
+    var data = collect(form);
+    console.log('Ответы опроса:', data);
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Отправляем…';
+
+    fetch('/survey', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    })
+    .then(function (res) {
+      if (!res.ok) throw new Error('Ошибка отправки: ' + res.status);
+      return res.json();
+    })
+    .then(function (result) {
+      if (result && result.ok) {
+        showThanks();
+      } else {
+        throw new Error((result && result.error) || 'неизвестная ошибка');
+      }
+    })
+    .catch(function (err) {
+      console.error(err);
+      alert('Не удалось отправить ответы. Пожалуйста, попробуйте ещё раз.');
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Отправить ответы';
+    });
+  });
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}Мой кабинет{% endblock %}
+{% block content %}
+<div style="max-width:560px;margin:40px auto;text-align:center">
+  <h1 class="h4 fw-bold">Кабинет пока не настроен</h1>
+  <p class="text-muted">Учётная запись не связана со студентом. Обратитесь в учебную часть или к куратору группы.</p>
+  <a href="{{ url_for('auth.logout') }}" class="btn btn-light">Выйти</a>
+</div>
+{% endblock %}

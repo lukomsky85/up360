@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Редактировать шаблон' if template else 'Новый шаблон' }}{% endblock %}
+{% block page_title %}{{ 'Редактировать шаблон' if template else 'Новый шаблон письма' }}{% endblock %}
+{% block content %}
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for cat, msg in messages %}
+  <div style="padding:10px 16px;border-radius:10px;margin-bottom:16px;font-size:.875rem;
+              background:{{ '#f0fdf4' if cat=='success' else '#fff1f2' }};
+              color:{{ '#166534' if cat=='success' else '#9f1239' }};
+              border:1px solid {{ '#bbf7d0' if cat=='success' else '#fecdd3' }}">{{ msg }}</div>
+  {% endfor %}
+{% endwith %}
+
+<form method="POST">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+    <div>
+      <label style="font-size:.78rem;font-weight:600;color:#64748b;display:block;margin-bottom:6px">Название шаблона</label>
+      <input type="text" name="name" required
+             value="{{ template.name if template else '' }}"
+             placeholder="Например: Холодное предложение для колледжей"
+             style="width:100%;border:1.5px solid #e8ecf0;border-radius:9px;padding:9px 12px;font-size:.9rem;outline:none">
+    </div>
+    <div>
+      <label style="font-size:.78rem;font-weight:600;color:#64748b;display:block;margin-bottom:6px">Тема письма</label>
+      <input type="text" name="subject" required
+             value="{{ template.subject if template else '' }}"
+             placeholder="Автоматизация учебного процесса для вашего колледжа"
+             style="width:100%;border:1.5px solid #e8ecf0;border-radius:9px;padding:9px 12px;font-size:.9rem;outline:none">
+    </div>
+  </div>
+
+  <!-- Вкладки редактора -->
+  <div style="display:flex;gap:4px;margin-bottom:12px;border-bottom:1px solid #e8ecf0">
+    <button type="button" onclick="switchTab('html')" id="tab-html"
+            style="padding:8px 16px;font-size:.84rem;font-weight:600;color:#1a56db;background:none;border:none;border-bottom:2px solid #1a56db;cursor:pointer">
+      HTML
+    </button>
+    <button type="button" onclick="switchTab('preview')" id="tab-preview"
+            style="padding:8px 16px;font-size:.84rem;font-weight:600;color:#94a3b8;background:none;border:none;border-bottom:2px solid transparent;cursor:pointer">
+      Превью
+    </button>
+    <button type="button" onclick="switchTab('text')" id="tab-text"
+            style="padding:8px 16px;font-size:.84rem;font-weight:600;color:#94a3b8;background:none;border:none;border-bottom:2px solid transparent;cursor:pointer">
+      Текст (fallback)
+    </button>
+  </div>
+
+  <div id="panel-html">
+    <div style="font-size:.75rem;color:#94a3b8;margin-bottom:6px">
+      Переменные: <code>{{ '{{ name }}' }}</code> — имя, <code>{{ '{{ org }}' }}</code> — организация,
+      <code>{{ '{{ email }}' }}</code> — email, <code>{{ '{{ unsubscribe_url }}' }}</code> — ссылка отписки
+    </div>
+    <textarea name="body_html" id="body_html" rows="20"
+      style="width:100%;font-family:monospace;font-size:.82rem;border:1.5px solid #e8ecf0;border-radius:9px;padding:12px;outline:none;resize:vertical;background:#f8fafc"
+      >{{ template.body_html if template else default_html }}</textarea>
+  </div>
+
+  <div id="panel-preview" style="display:none">
+    <div style="border:1.5px solid #e8ecf0;border-radius:9px;overflow:hidden;min-height:400px">
+      <iframe id="preview-frame" style="width:100%;height:500px;border:none"></iframe>
+    </div>
+  </div>
+
+  <div id="panel-text" style="display:none">
+    <div style="font-size:.75rem;color:#94a3b8;margin-bottom:6px">Текстовая версия для почтовых клиентов без HTML</div>
+    <textarea name="body_text" rows="10"
+      style="width:100%;font-family:monospace;font-size:.82rem;border:1.5px solid #e8ecf0;border-radius:9px;padding:12px;outline:none;resize:vertical;background:#f8fafc"
+      >{{ template.body_text if template else '' }}</textarea>
+  </div>
+
+  <div style="display:flex;gap:10px;margin-top:16px">
+    <button type="submit" style="background:#1a56db;color:#fff;border:none;border-radius:9px;padding:10px 24px;font-weight:600;font-size:.9rem;cursor:pointer">
+      <i class="bi bi-save me-1"></i>Сохранить шаблон
+    </button>
+    <a href="{{ url_for('admin.admin_mailing') }}"
+       style="background:#f1f5f9;color:#64748b;border-radius:9px;padding:10px 24px;font-weight:600;font-size:.9rem;text-decoration:none">
+      Отмена
+    </a>
+  </div>
+</form>
+
+<script src="https://cdn.jsdelivr.net/npm/tinymce@6.8.3/tinymce.min.js"></script>
+<script>
+function switchTab(name) {
+  ['html','preview','text'].forEach(t => {
+    document.getElementById('panel-' + t).style.display = t === name ? 'block' : 'none';
+    var btn = document.getElementById('tab-' + t);
+    btn.style.color = t === name ? '#1a56db' : '#94a3b8';
+    btn.style.borderBottomColor = t === name ? '#1a56db' : 'transparent';
+  });
+  if (name === 'preview') {
+    var html = document.getElementById('body_html').value;
+    var frame = document.getElementById('preview-frame');
+    frame.srcdoc = html;
+  }
+}
+
+tinymce.init({
+  selector: 'textarea#body_html',
+  language: 'ru',
+  height: 450,
+  menubar: false,
+  plugins: 'lists link image table code preview',
+  toolbar: 'undo redo | blocks | bold italic underline | forecolor backcolor | alignleft aligncenter alignright | bullist numlist | link image | table | code preview',
+  content_style: 'body { font-family: system-ui, sans-serif; font-size: 14px; max-width: 600px; margin: 0 auto; }',
+  setup: function(editor) {
+    editor.on('change', function() { editor.save(); });
+  }
+});
+</script>
+{% endblock %}

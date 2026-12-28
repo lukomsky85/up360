@@ -1,0 +1,227 @@
+{% extends 'base.html' %}
+
+{% block title %}Главная - Система учета учебной нагрузки{% endblock %}
+
+{% block content %}
+<!-- Заголовок страницы -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1 text-dark">📊 Панель управления</h1>
+        <p class="text-muted mb-0">Система учета учебной нагрузки учебного заведения</p>
+    </div>
+    <div class="d-none d-md-block">
+        <span class="badge bg-primary p-2 shadow-sm">
+            📅 {{ now().strftime('%d.%m.%Y') if now else '2023' }}
+        </span>
+    </div>
+</div>
+
+<!-- Карточки статистики (5 в ряд) -->
+<div class="row g-4 mb-4">
+    <!-- Карточка 1: Преподаватели -->
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100 hover-shadow">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1 text-uppercase small fw-bold">{{ term.teachers }}</p>
+                        <h2 class="mb-0 text-primary">{{ t_count }}</h2>
+                    </div>
+                    <div class="bg-primary bg-opacity-10 rounded-circle p-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="currentColor" class="text-primary" viewBox="0 0 16 16">
+                            <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4zm-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10c-2.29 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10z"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <small class="text-success fw-bold">✓ Все активны</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Карточка 2: Предметы -->
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100 hover-shadow">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1 text-uppercase small fw-bold">Предметы</p>
+                        <h2 class="mb-0 text-success">{{ s_count }}</h2>
+                    </div>
+                    <div class="bg-success bg-opacity-10 rounded-circle p-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="currentColor" class="text-success" viewBox="0 0 16 16">
+                            <path d="M1 2.828c.885-.37 2.154-.769 3.388-.893 1.33-.134 2.458.063 3.112.752v9.746c-.935-.53-2.12-.603-3.213-.493-1.18.12-2.37.461-3.287.811V2.828zm7.5-.141c.654-.689 1.782-.886 3.112-.752 1.234.124 2.503.523 3.388.893v9.923c-.918-.35-2.107-.692-3.287-.81-1.094-.111-2.278-.039-3.213.492V2.687z"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <small class="text-muted">Дисциплин в расписании</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Карточка 3: Общая нагрузка -->
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100 hover-shadow">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1 text-uppercase small fw-bold">Нагрузка</p>
+                        <h2 class="mb-0 text-warning">{{ h_total }}</h2>
+                    </div>
+                    <div class="bg-warning bg-opacity-10 rounded-circle p-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="currentColor" class="text-warning" viewBox="0 0 16 16">
+                            <path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71V3.5z"/>
+                            <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0z"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <small class="text-muted">Часов в неделю</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Карточка 4: Учебные планы -->
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100 hover-shadow">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1 text-uppercase small fw-bold">Учебные планы</p>
+                        <h2 class="mb-0 text-info">{{ plans_count }}</h2>
+                    </div>
+                    <div class="bg-info bg-opacity-10 rounded-circle p-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="currentColor" class="text-info" viewBox="0 0 16 16">
+                            <path d="M1 2.828c.885-.37 2.154-.769 3.388-.893 1.33-.134 2.458.063 3.112.752v9.746c-.935-.53-2.12-.603-3.213-.493-1.18.12-2.37.461-3.287.811V2.828zm7.5-.141c.654-.689 1.782-.886 3.112-.752 1.234.124 2.503.523 3.388.893v9.923c-.918-.35-2.107-.692-3.287-.81-1.094-.111-2.278-.039-3.213.492V2.687z"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <small class="text-muted">Активных планов</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Основной контент: две колонки -->
+<div class="row g-4">
+    <!-- Левая колонка: Быстрые действия -->
+    <div class="col-12 col-lg-7">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white border-0 py-3">
+                <h5 class="mb-0">⚡ Быстрые действия</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-6 col-md-3">
+                        <a href="/teachers" class="btn btn-outline-primary w-100 py-3 transition-hover">
+                            <div class="h4 mb-1">👨‍🏫</div>
+                            <div class="small fw-bold">{{ term.teachers }}</div>
+                        </a>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <a href="/subjects" class="btn btn-outline-success w-100 py-3 transition-hover">
+                            <div class="h4 mb-1">📚</div>
+                            <div class="small fw-bold">Предметы</div>
+                        </a>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <a href="/class-types" class="btn btn-outline-secondary w-100 py-3 transition-hover">
+                            <div class="h4 mb-1">📋</div>
+                            <div class="small fw-bold">Виды занятий</div>
+                        </a>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <a href="/workload" class="btn btn-outline-warning w-100 py-3 transition-hover">
+                            <div class="h4 mb-1">📅</div>
+                            <div class="small fw-bold">Нагрузка</div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Правая колонка: Информация -->
+    <div class="col-12 col-lg-5">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white border-0 py-3">
+                <h5 class="mb-0">ℹ️ Информация</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info border-0 mb-3">
+                    <div class="d-flex">
+                        <div class="flex-shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-info-circle" viewBox="0 0 16 16">
+                                <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+                                <path d="m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533L8.93 6.588zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/>
+                            </svg>
+                        </div>
+                        <div class="ms-3">
+                            <p class="mb-0 small">
+                                Для начала работы добавьте преподавателей и предметы, 
+                                затем распределите учебную нагрузку.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                
+                <h6 class="fw-bold mb-2">📋 Порядок работы:</h6>
+                <ol class="small text-muted mb-0">
+                    <li>Добавьте преподавателей (ФИО, кафедра)</li>
+                    <li>Добавьте предметы (дисциплины)</li>
+                    <li>Настройте виды занятий (лекции, практики и т.д.)</li>
+                    <li>Создайте учебные планы</li>
+                    <li>Распределите нагрузку по часам</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Нижняя секция: Статус системы -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body py-3">
+                <div class="row align-items-center">
+                    <div class="col-md-6">
+                        <p class="mb-0 small text-muted">
+                            <span class="badge bg-success me-2">●</span>
+                            Система работает нормально
+                        </p>
+                    </div>
+                    <div class="col-md-6 text-md-end">
+                        <p class="mb-0 small text-muted">
+                            База данных: <strong>school.db</strong> | 
+                            Версия: <strong>2.0</strong>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Дополнительные стили для анимации -->
+<style>
+    .hover-shadow {
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    }
+    .hover-shadow:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important;
+    }
+    .transition-hover {
+        transition: all 0.2s ease-in-out;
+    }
+    .transition-hover:hover {
+        transform: translateY(-2px);
+    }
+</style>
+{% endblock %}

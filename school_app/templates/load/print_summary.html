@@ -1,0 +1,34 @@
+{% extends 'load/print_base.html' %}
+{% macro short(n) %}{% set p = (n or '').split() %}{{ (p[1][0] ~ '. ' if p|length > 1 else '') ~ (p[2][0] ~ '. ' if p|length > 2 else '') ~ (p[0] if p else '') }}{% endmacro %}
+{% macro h(v) %}{{ ('%g'|format(v)) if v else '' }}{% endmacro %}
+{% block orient %}landscape{% endblock %}
+{% block title %}Сводная нагрузка · {{ year }}{% endblock %}
+{% block tbtitle %}Сводная нагрузка{% endblock %}
+{% block body %}
+<div class="sheet landscape">
+  {% include 'load/_print_top.html' %}
+  <h1 class="doc">{{ W.summary_title }} {{ W.unit_of if dept else 'преподавателей' }}</h1>
+  <p class="doc-sub">{% if dept %}{{ dept.name }} · {% endif %}{{ year|replace('-', '–') }} учебный год{% if f.term == 'autumn' %}, осенний семестр{% elif f.term == 'spring' %}, весенний семестр{% endif %}</p>
+  {% if s.rows %}
+  <table class="grid">
+    <thead>
+      <tr><th rowspan="2" style="width:7mm">№</th><th rowspan="2" style="text-align:left">Преподаватель</th><th rowspan="2" style="width:30mm">Должность</th><th rowspan="2" style="width:12mm">Ставка</th>
+        <th colspan="{{ s.kinds|length }}">Виды работы, часов</th><th rowspan="2" class="n" style="width:16mm">Аудитор&shy;ных</th><th rowspan="2" class="n" style="width:16mm">Всего</th>{% if norm %}<th rowspan="2" class="n" style="width:15mm">Ставок по нагр.</th>{% endif %}</tr>
+      <tr>{% for k in s.kinds %}<th title="{{ kind_titles.get(k, k) }}">{{ k }}</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+    {% for r in s.rows %}{% set ti = info.get(r.teacher_id) %}
+      <tr><td class="c">{{ loop.index }}</td><td>{{ r.name }}</td><td>{{ ti.position if ti and ti.position else '' }}</td><td class="c">{{ ('%g'|format(ti.rate))|replace('.', ',') if ti and ti.rate else '' }}</td>
+        {% for v in r.by_kind %}<td class="n">{{ h(v) }}</td>{% endfor %}<td class="n">{{ h(r.auditory) }}</td><td class="n"><b>{{ h(r.total) }}</b></td>{% if norm %}<td class="n">{{ ('%.2f'|format(r.total / norm))|replace('.', ',') if r.total else '' }}</td>{% endif %}</tr>
+    {% endfor %}
+      <tr class="tot"><td></td><td colspan="3">Итого</td>{% for v in s.col_totals %}<td class="n">{{ h(v) }}</td>{% endfor %}<td class="n">{{ h(s.auditory) }}</td><td class="n">{{ h(s.total) }}</td>{% if norm %}<td class="n">{{ ('%.2f'|format(s.total / norm))|replace('.', ',') if s.total else '' }}</td>{% endif %}</tr>
+    </tbody>
+  </table>
+  <p style="font-size:8.5pt;margin:0">{% if norm %}Ставок по нагрузке — часы ÷ {{ norm }} ч за ставку. {% endif %}{% for k in s.kinds %}{{ k }} — {{ kind_titles.get(k, k)|lower }}{{ '; ' if not loop.last else '.' }}{% endfor %}</p>
+  {% else %}<p class="empty">Нагрузки за этот период нет.</p>{% endif %}
+  {% set signers = [] %}
+  {% if dept %}{% set signers = [(W.head, short(dept_head.name) if dept_head else '', None)] %}{% endif %}
+  {% set signers = signers + [(sig.compiler_title, sig.compiler_name, 'compiler')] %}
+  {% include 'load/_print_signs.html' %}
+</div>
+{% endblock %}

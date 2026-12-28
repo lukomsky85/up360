@@ -1,0 +1,58 @@
+{% extends 'docs/base_docs.html' %}
+{% block title %}Частые вопросы{% endblock %}
+
+{% block sidebar %}
+<div class="docs-nav-section mb-4">
+    <small class="text-muted text-uppercase fw-bold px-3">Категории</small>
+    {% for category in categories %}
+    <a href="#{{ category.name|lower|replace(' ', '-') }}" class="docs-nav-link">
+        <i class="fas {{ category.icon }} me-2"></i>{{ category.name }}
+    </a>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block content %}
+<h1><i class="fas fa-question-circle me-2 text-primary"></i>Частые вопросы</h1>
+<p class="lead text-muted">Ответы на популярные вопросы пользователей</p>
+
+{% for category in categories %}
+<section id="{{ category.name|lower|replace(' ', '-') }}" class="mb-5">
+    <h2><i class="fas {{ category.icon }} me-2 text-primary"></i>{{ category.name }}</h2>
+    
+    {% for item in category.questions %}
+    <div class="faq-item">
+        <div class="faq-question">
+            <span>{{ item.q }}</span>
+            <i class="fas fa-chevron-down"></i>
+        </div>
+        <div class="faq-answer">
+            {{ item.a|safe }}
+        </div>
+    </div>
+    {% endfor %}
+</section>
+{% endfor %}
+
+<div class="mt-5 p-4 bg-primary bg-opacity-10 rounded-3 text-center">
+    <h4><i class="fas fa-envelope me-2"></i>Не нашли ответ?</h4>
+    <p class="mb-3">Напишите нам, и мы поможем!</p>
+    <a href="mailto:support@school.ru" class="btn btn-primary">
+        <i class="fas fa-paper-plane me-2"></i>Написать в поддержку
+    </a>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Плавное открытие FAQ при загрузке с якорем
+window.addEventListener('load', () => {
+    if (window.location.hash) {
+        const item = document.querySelector(`${window.location.hash} .faq-item`);
+        if (item) {
+            setTimeout(() => item.classList.add('active'), 500);
+        }
+    }
+});
+</script>
+{% endblock %}

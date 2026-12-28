@@ -1,0 +1,2 @@
+{#- Новогодняя тема: стили. Ничего не выводит вне сезона (см. utils.newyear_state). -#}
+{% set ny = newyear() %}{% if ny.active %}<link rel="stylesheet" href="/static/newyear/newyear.css?v=2">{% endif %}

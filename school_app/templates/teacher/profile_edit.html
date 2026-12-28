@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Редактировать профиль • {{ teacher.name }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+<div class="col-lg-5">
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <a href="{{ url_for('teacher.profile') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+    <h1 class="h4 fw-bold mb-0">Редактировать профиль</h1>
+  </div>
+  <div class="card border-0 shadow-sm p-4" style="border-radius:16px">
+    <div class="mb-3 text-center">
+      <div class="mx-auto d-flex align-items-center justify-content-center fw-bold"
+           style="width:60px;height:60px;border-radius:16px;background:#eff6ff;color:#2563eb;font-size:1.5rem">
+        {{ teacher.name[0] }}
+      </div>
+      <div class="fw-bold mt-2">{{ teacher.name }}</div>
+    </div>
+    <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="mb-3">
+        <label class="form-label fw-semibold small">Email</label>
+        <input type="email" name="email" class="form-control" value="{{ teacher.email or '' }}" style="border-radius:10px">
+      </div>
+      <div class="mb-4">
+        <label class="form-label fw-semibold small">Телефон</label>
+        <input type="text" name="phone" class="form-control" value="{{ teacher.phone or '' }}" style="border-radius:10px">
+      </div>
+      <!-- Смена пароля -->
+      <hr style="margin:24px 0">
+      <div class="mb-2 fw-semibold small text-muted text-uppercase" style="letter-spacing:.5px">
+        <i class="bi bi-lock me-1"></i>Смена пароля
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold small">Текущий пароль</label>
+        <input type="password" name="current_password" class="form-control" style="border-radius:10px" placeholder="Введите текущий пароль">
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold small">Новый пароль</label>
+        <input type="password" name="new_password" class="form-control" style="border-radius:10px" placeholder="Минимум 6 символов">
+      </div>
+      <div class="mb-4">
+        <label class="form-label fw-semibold small">Подтверждение пароля</label>
+        <input type="password" name="confirm_password" class="form-control" style="border-radius:10px" placeholder="Повторите новый пароль">
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Сохранить</button>
+        <a href="{{ url_for('teacher.profile') }}" class="btn btn-light px-4">Отмена</a>
+      </div>
+    </form>
+  </div>
+</div>
+</div>
+{% endblock %}

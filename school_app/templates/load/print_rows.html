@@ -1,0 +1,32 @@
+{% extends 'load/print_base.html' %}
+{% macro short(n) %}{% set p = (n or '').split() %}{{ (p[1][0] ~ '. ' if p|length > 1 else '') ~ (p[2][0] ~ '. ' if p|length > 2 else '') ~ (p[0] if p else '') }}{% endmacro %}
+{% macro h(v) %}{{ ('%g'|format(v)) if v else '' }}{% endmacro %}
+{% block orient %}landscape{% endblock %}
+{% block title %}Распределение нагрузки · {{ year }}{% endblock %}
+{% block tbtitle %}Распределение нагрузки{% endblock %}
+{% block body %}
+<div class="sheet landscape">
+  {% include 'load/_print_top.html' %}
+  <h1 class="doc">{{ W.rows_title }}</h1>
+  <p class="doc-sub">{% if dept %}{{ dept.name }} · {% endif %}{{ year|replace('-', '–') }} учебный год{% if f.term == 'autumn' %}, осенний семестр{% elif f.term == 'spring' %}, весенний семестр{% endif %}{% if f.vacant %} · только вакансии{% endif %}</p>
+  {% if rows %}
+  <table class="grid">
+    <thead><tr><th style="width:8mm">№</th><th style="text-align:left">Дисциплина</th><th style="width:22mm">Группа</th><th style="width:10mm">Курс</th><th style="width:10mm">Сем.</th><th style="width:11mm">Студ.</th><th style="width:13mm">Вид</th><th class="n" style="width:15mm">Часов</th><th style="width:52mm;text-align:left">Преподаватель</th></tr></thead>
+    <tbody>
+    {% set ns = namespace(prev='') %}
+    {% for r in rows %}
+      <tr><td class="c">{{ loop.index }}</td><td>{{ r.title if r.title != ns.prev else '' }}</td><td class="c">{{ r.gname }}</td><td class="c">{{ r.course or '' }}</td><td class="c">{{ r.semester or '' }}</td>
+        <td class="c">{{ r.students or '' }}</td><td class="c">{{ r.kind or '' }}</td><td class="n">{{ h(r.hours) }}</td>
+        <td>{{ r.teacher.name if r.teacher else 'Вакансия' }}</td></tr>
+      {% set ns.prev = r.title %}
+    {% endfor %}
+      <tr class="tot"><td colspan="7" style="text-align:right">Всего{% if tot.auditory %} (аудиторных {{ h(tot.auditory) }}){% endif %}</td><td class="n">{{ h(tot.total) }}</td><td></td></tr>
+    </tbody>
+  </table>
+  {% else %}<p class="empty">По выбранным условиям строк нагрузки нет.</p>{% endif %}
+  {% set signers = [] %}
+  {% if dept %}{% set signers = [(W.head, short(dept_head.name) if dept_head else '', None)] %}{% endif %}
+  {% set signers = signers + [(sig.compiler_title, sig.compiler_name, 'compiler')] %}
+  {% include 'load/_print_signs.html' %}
+</div>
+{% endblock %}

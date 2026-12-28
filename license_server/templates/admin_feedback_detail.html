@@ -1,0 +1,467 @@
+{% extends 'base.html' %}
+{% block title %}Обращение #{{ item.id }}{% endblock %}
+{% block page_title %}Обращение #{{ item.id }}{% endblock %}
+
+{% block content %}
+
+{% set TYPE_RU    = {'bug':'Ошибка','feature':'Предложение','question':'Вопрос','other':'Другое'} %}
+{% set STATUS_RU  = {'new':'Новое','in_progress':'В работе','resolved':'Решено','rejected':'Отклонено','closed':'Закрыто'} %}
+{% set PRIO_RU    = {'low':'Низкий','medium':'Средний','high':'Высокий','critical':'Критический'} %}
+{% set PRIO_CLR   = {'low':'#64748b','medium':'#d97706','high':'#ea580c','critical':'#dc2626'} %}
+{% set STATUS_BG  = {'new':'#eff6ff','in_progress':'#fff7ed','resolved':'#f0fdf4','rejected':'#fff1f2','closed':'#f1f5f9'} %}
+{% set STATUS_CLR = {'new':'#1a56db','in_progress':'#d97706','resolved':'#16a34a','rejected':'#dc2626','closed':'#64748b'} %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for cat, msg in messages %}
+  <div style="padding:10px 16px;border-radius:10px;margin-bottom:16px;font-size:.875rem;
+              background:{{ '#f0fdf4' if cat=='success' else ('#fffbeb' if cat=='warning' else '#fff1f2') }};
+              color:{{ '#166534' if cat=='success' else ('#92400e' if cat=='warning' else '#9f1239') }};
+              border:1px solid {{ '#bbf7d0' if cat=='success' else ('#fde68a' if cat=='warning' else '#fecdd3') }}">
+    {{ msg }}
+  </div>
+  {% endfor %}
+{% endwith %}
+
+<div style="display:grid;grid-template-columns:1fr 260px;gap:20px;align-items:start">
+
+<!-- ── Главная колонка ── -->
+<div style="display:flex;flex-direction:column;gap:16px">
+
+  <!-- Заголовок -->
+  <div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;padding:20px 24px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center">
+      <span style="padding:3px 10px;border-radius:5px;font-size:.72rem;font-weight:700;
+                   background:#f1f5f9;color:#374151">
+        {{ TYPE_RU.get(item.type, item.type) }}
+      </span>
+      <span style="padding:3px 10px;border-radius:5px;font-size:.72rem;font-weight:700;
+                   color:{{ PRIO_CLR.get(item.priority,'#64748b') }};background:#f7f9fb;
+                   border:1px solid currentColor">
+        {{ PRIO_RU.get(item.priority, item.priority) }}
+      </span>
+      <span style="padding:3px 10px;border-radius:5px;font-size:.72rem;font-weight:700;
+                   background:{{ STATUS_BG.get(item.status,'#f1f5f9') }};
+                   color:{{ STATUS_CLR.get(item.status,'#64748b') }}">
+        {{ STATUS_RU.get(item.status, item.status) }}
+      </span>
+      <span style="font-size:.75rem;color:#94a3b8;margin-left:auto">
+        {{ item.created_at.strftime('%d.%m.%Y %H:%M') if item.created_at else '—' }}
+      </span>
+    </div>
+
+    <h2 style="font-size:1.05rem;font-weight:700;margin:0 0 12px">{{ item.title }}</h2>
+
+    <div style="background:#f7f9fb;border-radius:9px;padding:14px 16px;
+                font-size:.875rem;color:#374151;line-height:1.7;white-space:pre-wrap">{{ item.description }}</div>
+
+    {% if item.page_url %}
+    <div style="margin-top:10px;font-size:.75rem;color:#94a3b8;display:flex;align-items:center;gap:4px">
+      <i class="bi bi-link-45deg"></i>{{ item.page_url }}
+    </div>
+    {% endif %}
+
+    {% if item.username %}
+    <div style="margin-top:10px;padding-top:10px;border-top:1px solid #f1f5f9;
+                font-size:.78rem;color:#64748b;display:flex;gap:16px;flex-wrap:wrap">
+      <span><i class="bi bi-person me-1"></i><strong>{{ item.username }}</strong></span>
+      {% if item.browser_info and 'role:' in item.browser_info %}
+        {% set role_part = item.browser_info.split('role:')[1].split('|')[0] %}
+        {% set name_part = item.browser_info.split('name:')[1] if 'name:' in item.browser_info else '' %}
+        {% set role_labels = {'admin':'Администратор','teacher':'Преподаватель','dean':'Деканат',
+                              'methodist':'Методист','dispatcher':'Диспетчер','department_head':'Зав. кафедрой'} %}
+        <span><i class="bi bi-shield me-1"></i>{{ role_labels.get(role_part, role_part) }}</span>
+        {% if name_part and name_part != item.username %}
+        <span><i class="bi bi-card-text me-1"></i>{{ name_part }}</span>
+        {% endif %}
+      {% endif %}
+      {% if item.app_version %}
+      <span><i class="bi bi-tag me-1"></i>v{{ item.app_version }}</span>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- История переписки -->
+  <div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;overflow:hidden">
+    <div style="padding:14px 20px;border-bottom:1px solid #f1f5f9;
+                display:flex;align-items:center;justify-content:space-between">
+      <span style="font-weight:700;font-size:.9rem">
+        <i class="bi bi-chat-left-text me-2 text-primary"></i>История переписки
+      </span>
+      {% set msg_count = item.messages.count() if item.messages else 0 %}
+      <span style="background:#eff6ff;color:#1a56db;padding:2px 9px;
+                   border-radius:20px;font-size:.72rem;font-weight:700">
+        {{ msg_count }}
+      </span>
+    </div>
+
+    {% if msg_count > 0 %}
+    <div style="padding:16px 20px;display:flex;flex-direction:column;gap:12px;
+                max-height:500px;overflow-y:auto" id="msgList">
+      {% for msg in item.messages.order_by('created_at').all() %}
+      {% set is_support = msg.sender_type == 'support' %}
+      {% set is_system  = msg.sender_type == 'system' %}
+
+      {% if is_system %}
+      <div style="text-align:center">
+        <span style="font-size:.72rem;color:#94a3b8;background:#f1f5f9;
+                     padding:3px 12px;border-radius:20px;display:inline-block">
+          {{ msg.body | decrypt_body }} · {{ msg.created_at.strftime('%d.%m %H:%M') if msg.created_at else '' }}
+        </span>
+      </div>
+
+      {% elif is_support %}
+      <div style="display:flex;justify-content:flex-end" data-msg-id="{{ msg.id }}" data-read="{{ '1' if msg.is_read else '0' }}">
+        <div style="max-width:78%">
+          <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-bottom:4px">
+            <span style="font-size:.72rem;color:#94a3b8">{{ msg.created_at.strftime('%d.%m.%Y %H:%M') if msg.created_at else '' }}</span>
+            <span style="font-size:.75rem;font-weight:600;color:#1a56db">{{ msg.sender_name or 'Поддержка' }}</span>
+            <div style="width:26px;height:26px;border-radius:50%;background:#1a56db;color:#fff;
+                        display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700">П</div>
+          </div>
+          <div class="msg-bubble-support" style="background:{% if msg.is_read %}#e8ecf0;color:#374151{% else %}#1a56db;color:#fff{% endif %};border-radius:12px 4px 12px 12px;
+                      padding:10px 14px;font-size:.845rem;line-height:1.6;white-space:pre-wrap;word-break:break-word">{{ msg.body | decrypt_body }}</div>
+          <div style="font-size:.68rem;color:#94a3b8;text-align:right;margin-top:3px">
+            <span class="read-status">
+            {% if msg.is_read %}
+            <span style="color:#16a34a" title="Прочитано {{ msg.read_at.strftime('%d.%m %H:%M') if msg.read_at else '' }}">
+              <i class="bi bi-check2-all"></i> Прочитано
+            </span>
+            {% else %}
+            <span title="Не прочитано"><i class="bi bi-check2"></i></span>
+            {% endif %}
+            </span>
+          </div>
+          {% if msg.attachments.count() %}
+          <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">
+            {% for att in msg.attachments %}
+              {% set ext = att.filename.rsplit('.', 1)[-1].lower() if '.' in att.filename else '' %}
+              {% if ext in ['png','jpg','jpeg','gif','webp'] %}
+              <a href="/admin/attachments/{{ att.id }}" target="_blank"
+                 style="display:block;border-radius:10px;overflow:hidden;border:1px solid #e8ecf0;max-width:200px">
+                <img src="/admin/attachments/{{ att.id }}"
+                     style="display:block;max-width:200px;max-height:200px;width:auto;height:auto;object-fit:cover">
+              </a>
+              {% else %}
+              <a href="/admin/attachments/{{ att.id }}"
+                 style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;background:#fff;border:1px solid #e8ecf0;border-radius:8px;font-size:.72rem;color:#1a56db;text-decoration:none">
+                <i class="bi bi-paperclip"></i>{{ att.filename }} <span style="color:#94a3b8">({{ att.size_human }})</span>
+              </a>
+              {% endif %}
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      {% else %}
+      <div style="display:flex;justify-content:flex-start">
+        <div style="max-width:78%">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+            <div style="width:26px;height:26px;border-radius:50%;background:#e8ecf0;color:#64748b;
+                        display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700">К</div>
+            <span style="font-size:.75rem;font-weight:600;color:#374151">{{ msg.sender_name or 'Клиент' }}</span>
+            <span style="font-size:.72rem;color:#94a3b8">{{ msg.created_at.strftime('%d.%m.%Y %H:%M') if msg.created_at else '' }}</span>
+          </div>
+          <div style="background:#f1f5f9;color:#374151;border-radius:4px 12px 12px 12px;
+                      padding:10px 14px;font-size:.845rem;line-height:1.6;white-space:pre-wrap;word-break:break-word">{{ msg.body | decrypt_body }}</div>
+          {% if msg.attachments.count() %}
+          <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">
+            {% for att in msg.attachments %}
+              {% set ext = att.filename.rsplit('.', 1)[-1].lower() if '.' in att.filename else '' %}
+              {% if ext in ['png','jpg','jpeg','gif','webp'] %}
+              <a href="/admin/attachments/{{ att.id }}" target="_blank"
+                 style="display:block;border-radius:10px;overflow:hidden;border:1px solid #e8ecf0;max-width:200px">
+                <img src="/admin/attachments/{{ att.id }}"
+                     style="display:block;max-width:200px;max-height:200px;width:auto;height:auto;object-fit:cover">
+              </a>
+              {% else %}
+              <a href="/admin/attachments/{{ att.id }}"
+                 style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;background:#fff;border:1px solid #e8ecf0;border-radius:8px;font-size:.72rem;color:#1a56db;text-decoration:none">
+                <i class="bi bi-paperclip"></i>{{ att.filename }} <span style="color:#94a3b8">({{ att.size_human }})</span>
+              </a>
+              {% endif %}
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="padding:40px;text-align:center;color:#94a3b8">
+      <i class="bi bi-chat-dots d-block mb-2" style="font-size:2.5rem;opacity:.2"></i>
+      <p style="margin:0;font-size:.845rem">Сообщений пока нет</p>
+    </div>
+    {% endif %}
+  </div>
+
+  {% set loose_files = (attachments or [])|selectattr('message_id', 'none')|list %}
+  {% if loose_files %}
+  <!-- Файлы, прикреплённые к обращению без сообщения -->
+  <div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;overflow:hidden">
+    <div style="padding:14px 20px;border-bottom:1px solid #f1f5f9;font-weight:700;font-size:.9rem;display:flex;align-items:center;justify-content:space-between">
+      <span><i class="bi bi-paperclip me-2 text-primary"></i>Файлы к обращению</span>
+      <span style="background:#eff6ff;color:#1a56db;padding:2px 9px;border-radius:20px;font-size:.72rem;font-weight:700">{{ loose_files|length }}</span>
+    </div>
+    <div style="padding:14px 20px;display:flex;flex-direction:column;gap:8px">
+      {% for att in loose_files %}
+      {% set ext = att.filename.rsplit('.', 1)[-1].lower() if '.' in att.filename else '' %}
+      <a href="/admin/attachments/{{ att.id }}" {% if ext in ['png','jpg','jpeg','gif','webp','pdf'] %}target="_blank"{% endif %}
+         style="display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid #e8ecf0;border-radius:10px;text-decoration:none;color:#0d1117;font-size:.84rem">
+        <i class="bi {{ 'bi-file-earmark-image' if ext in ['png','jpg','jpeg','gif','webp'] else ('bi-file-earmark-pdf' if ext == 'pdf' else 'bi-file-earmark-arrow-down') }}" style="color:#1a56db;font-size:1rem"></i>
+        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ att.filename }}</span>
+        <span style="color:#94a3b8;font-size:.75rem;flex-shrink:0">{{ att.size_human }}</span>
+        <span style="font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:5px;flex-shrink:0;
+                     background:{{ '#f0fdf4' if att.uploaded_by == 'support' else '#eff6ff' }};color:{{ '#15803d' if att.uploaded_by == 'support' else '#1a56db' }}">
+          {{ 'поддержка' if att.uploaded_by == 'support' else 'клиент' }}{% if att.created_at %} · {{ att.created_at.strftime('%d.%m %H:%M') }}{% endif %}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Форма ответа -->
+  <div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;overflow:hidden">
+    <div style="padding:14px 20px;border-bottom:1px solid #f1f5f9;font-weight:700;font-size:.9rem">
+      <i class="bi bi-reply me-2 text-primary"></i>Написать ответ
+    </div>
+    <div style="padding:16px 20px">
+      <form method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="respond">
+        <textarea name="response" rows="4" maxlength="5000" placeholder="Введите ответ клиенту... (скриншот можно вставить через Ctrl+V)"
+                  style="width:100%;padding:10px 12px;border:1.5px solid #e8ecf0;
+                         border-radius:10px;font-size:.875rem;font-family:inherit;
+                         resize:vertical;min-height:90px;outline:none;box-sizing:border-box"
+                  onfocus="this.style.borderColor='#1a56db'"
+                  onblur="this.style.borderColor='#e8ecf0'"></textarea>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:10px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <label style="font-size:.78rem;color:#64748b;white-space:nowrap">После ответа:</label>
+            <select name="status"
+                    style="padding:6px 10px;border:1.5px solid #e8ecf0;border-radius:8px;
+                           font-size:.8rem;font-family:inherit;outline:none">
+              <option value="new"         {{ 'selected' if item.status=='new' }}>Новое</option>
+              <option value="in_progress" {{ 'selected' if item.status=='in_progress' }}>В работе</option>
+              <option value="resolved"    {{ 'selected' if item.status=='resolved' }}>Решено</option>
+              <option value="rejected"    {{ 'selected' if item.status=='rejected' }}>Отклонено</option>
+            </select>
+            <label style="cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border:1.5px solid #e8ecf0;border-radius:8px;font-size:.78rem;color:#64748b;background:#fff">
+              <i class="bi bi-paperclip"></i>Прикрепить
+              <input type="file" name="attachment" id="resp-attach-input" multiple style="display:none"
+                     accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.txt,.log,.zip">
+            </label>
+          </div>
+          <button type="submit"
+                  style="padding:8px 20px;background:#1a56db;color:#fff;border:none;
+                         border-radius:9px;font-size:.875rem;font-weight:600;cursor:pointer;
+                         display:flex;align-items:center;gap:6px">
+            <i class="bi bi-send"></i>Отправить
+          </button>
+        </div>
+        <div id="resp-attach-list"></div>
+      </form>
+      <script src="{{ url_for('static', filename='js/feedback_attach.js') }}"></script>
+      <script>
+      (function(){
+        var f = document.getElementById('resp-attach-input'), form = f && f.form;
+        if (f) FeedbackAttach.init({input: f, list: document.getElementById('resp-attach-list'),
+                                    targets: [form.querySelector('textarea')], dropZone: form});
+      })();
+      </script>
+    </div>
+  </div>
+
+  <a href="{{ url_for('admin.admin_feedback') }}"
+     style="display:inline-flex;align-items:center;gap:6px;font-size:.845rem;
+            color:#64748b;text-decoration:none;padding-bottom:8px">
+    <i class="bi bi-arrow-left"></i>Все обращения
+  </a>
+</div>
+
+<!-- ── Правая колонка ── -->
+<div style="display:flex;flex-direction:column;gap:14px">
+
+  <!-- Параметры -->
+  <div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;overflow:hidden">
+    <div style="padding:12px 16px;border-bottom:1px solid #f1f5f9;font-weight:700;font-size:.875rem">
+      Параметры
+    </div>
+    <div>
+      {% for label, value, bold in [
+        ('Тип',       TYPE_RU.get(item.type, item.type),         true),
+        ('Приоритет', PRIO_RU.get(item.priority, item.priority), true),
+        ('Статус',    STATUS_RU.get(item.status, item.status),   true),
+        ('Версия',    item.app_version or '—',                   false),
+        ('Лицензия',  item.license_id or '—',                    false),
+      ] %}
+      <div style="display:flex;justify-content:space-between;align-items:center;
+                  padding:8px 16px;border-bottom:1px solid #f7f9fb;font-size:.8rem">
+        <span style="color:#64748b">{{ label }}</span>
+        <span style="{{ 'font-weight:600' if bold else 'color:#374151' }}">{{ value }}</span>
+      </div>
+      {% endfor %}
+      {% if item.created_at %}
+      <div style="padding:8px 16px;font-size:.72rem;color:#94a3b8">
+        {{ item.created_at.strftime('%d.%m.%Y %H:%M') }}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Быстрый статус -->
+  <div style="background:#fff;border-radius:14px;border:1px solid #e8ecf0;overflow:hidden">
+    <div style="padding:12px 16px;border-bottom:1px solid #f1f5f9;font-weight:700;font-size:.875rem">
+      Сменить статус
+    </div>
+    <div style="padding:12px 16px;display:flex;flex-direction:column;gap:6px">
+      {% for val, label in [('new','Новое'),('in_progress','В работе'),
+                             ('resolved','Решено'),('rejected','Отклонено')] %}
+      <form method="POST" style="margin:0">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="status">
+        <input type="hidden" name="status" value="{{ val }}">
+        <button style="width:100%;padding:7px 12px;border-radius:8px;font-size:.8rem;
+                       font-weight:600;cursor:pointer;text-align:left;
+                       background:{{ STATUS_BG.get(val,'#f1f5f9') if item.status != val else STATUS_CLR.get(val,'#64748b') }};
+                       color:{{ '#fff' if item.status == val else STATUS_CLR.get(val,'#64748b') }};
+                       border:1.5px solid {{ STATUS_CLR.get(val,'#e8ecf0') }}">
+          {{ '✓ ' if item.status == val else '' }}{{ label }}
+        </button>
+      </form>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Удалить -->
+  <form method="POST" onsubmit="return confirm('Удалить обращение #{{ item.id }}?')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="delete">
+    <button style="width:100%;padding:9px;border:1.5px solid #fecdd3;background:#fff1f2;
+                   color:#dc2626;border-radius:10px;font-size:.845rem;font-weight:600;
+                   cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">
+      <i class="bi bi-trash"></i>Удалить
+    </button>
+  </form>
+
+</div>
+</div>
+
+<script>
+// Скролл вниз истории при загрузке
+var ml = document.getElementById('msgList');
+if (ml) ml.scrollTop = ml.scrollHeight;
+</script>
+
+
+<script>
+(function() {
+  var lastId = {{ last_message_id|default(0) }};
+  var feedbackId = {{ feedback.id }};
+
+  function addMsgToChat(msg) {
+    var ml = document.getElementById('msgList');
+    if (!ml) return;
+    var div = document.createElement('div');
+    var isSupport = msg.sender_type === 'support';
+    var isSystem = msg.sender_type === 'system';
+    if (isSystem) {
+      div.style.cssText = 'text-align:center;margin:6px 0';
+      div.innerHTML = '<span style="font-size:.72rem;color:#94a3b8;background:#f1f5f9;padding:3px 12px;border-radius:20px;display:inline-block">' + msg.body + '</span>';
+    } else {
+      var attsHtml = '';
+      if (msg.attachments && msg.attachments.length > 0) {
+        attsHtml = '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">';
+        msg.attachments.forEach(function(att) {
+          var ext = att.filename.split('.').pop().toLowerCase();
+          if (['png','jpg','jpeg','gif','webp'].indexOf(ext) !== -1) {
+            attsHtml += '<a href="/admin/attachments/' + att.id + '" target="_blank"><img src="/admin/attachments/' + att.id + '" style="max-width:200px;max-height:200px;border-radius:8px;border:1px solid #e8ecf0;display:block"></a>';
+          } else {
+            attsHtml += '<a href="/admin/attachments/' + att.id + '" style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;background:#fff;border:1px solid #e8ecf0;border-radius:8px;font-size:.72rem;color:#1a56db;text-decoration:none"><i class="bi bi-paperclip"></i>' + att.filename + '</a>';
+          }
+        });
+        attsHtml += '</div>';
+      }
+      div.style.cssText = 'display:flex;justify-content:' + (isSupport?'flex-end':'flex-start') + ';margin:6px 0';
+      div.innerHTML = '<div style="max-width:78%"><div style="font-size:.72rem;color:#94a3b8;margin-bottom:3px;text-align:' + (isSupport?'right':'left') + '">' + msg.sender_name + ' · ' + msg.created_at + '</div><div style="background:' + (isSupport?'#1a56db;color:#fff':'#f1f5f9;color:#0d1117') + ';border-radius:' + (isSupport?'12px 4px 12px 12px':'4px 12px 12px 12px') + ';padding:10px 14px;font-size:.845rem;line-height:1.6;white-space:pre-wrap;word-break:break-word">' + msg.body + '</div>' + attsHtml + '</div>';
+    }
+    ml.appendChild(div);
+    ml.scrollTop = ml.scrollHeight;
+  }
+
+  function updateReadStatus(msgId) {
+    var el = document.querySelector('[data-msg-id="' + msgId + '"]');
+    if (!el) { console.log('NOT FOUND: data-msg-id='+msgId); return; }
+    console.log('FOUND: data-msg-id='+msgId+' data-read='+el.dataset.read);
+    if (el.dataset.read === '1') return;
+    el.dataset.read = '1';
+    // Меняем цвет пузыря
+    var bubble = el.querySelector('.msg-bubble-support');
+    if (bubble) {
+      bubble.style.background = '#e8ecf0';
+      bubble.style.color = '#374151';
+    }
+    // Обновляем галочку
+    var statusEl = el.querySelector('.read-status');
+    if (statusEl) {
+      statusEl.innerHTML = '<span style="color:#16a34a"><i class="bi bi-check2-all"></i> Прочитано</span>';
+    }
+  }
+
+  setInterval(function() {
+    fetch('/admin/feedback/' + feedbackId + '/messages?since=' + lastId, {
+      headers: {'X-Requested-With': 'XMLHttpRequest'}
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.status === 'ok' && data.messages && data.messages.length > 0) {
+        var newFromClient = 0;
+        data.messages.forEach(function(msg) {
+          addMsgToChat(msg);
+          lastId = msg.id;
+          if (msg.sender_type !== 'support' && msg.sender_type !== 'system') newFromClient++;
+        });
+        if (newFromClient > 0) {
+          var notif = document.getElementById('chat-notif');
+          if (notif) {
+            notif.textContent = '🔔 ' + newFromClient + ' новых сообщений от клиента';
+            notif.style.display = 'block';
+            setTimeout(function() { notif.style.display = 'none'; }, 6000);
+          }
+        }
+        // Обновляем статус прочтения для новых сообщений
+        data.messages.forEach(function(msg) {
+          if (msg.is_read && msg.sender_type === 'support') {
+            updateReadStatus(msg.id);
+          }
+        });
+      }
+      // Обновляем статус прочтения ВСЕГДА (не только когда есть новые сообщения)
+      console.log('POLL: read_updates=', data.read_updates ? data.read_updates.length : 'none');
+      if (data.read_updates && data.read_updates.length > 0) {
+        console.log('POLL: calling updateReadStatus for', data.read_updates.length, 'items');
+        data.read_updates.forEach(function(upd) {
+          updateReadStatus(upd.id);
+        });
+      }
+    })
+    .catch(function() {});
+  }, 5000);
+})();
+</script>
+<div id="chat-notif" onclick="this.style.display='none'" style="display:none;position:fixed;bottom:24px;right:24px;background:#1a56db;color:#fff;border-radius:12px;padding:12px 20px;font-size:.875rem;font-weight:600;box-shadow:0 4px 20px rgba(0,0,0,.15);z-index:9999;cursor:pointer"></div>
+
+<script>
+// Heartbeat — сообщаем серверу что оператор онлайн
+setInterval(function() {
+  fetch('/admin/heartbeat', {
+    method: 'POST',
+    headers: {'X-CSRFToken': '{{ csrf_token() }}', 'Content-Type': 'application/json'}
+  }).catch(function(){});
+}, 30000);
+// Сразу при открытии
+fetch('/admin/heartbeat', {method:'POST', headers:{'X-CSRFToken':'{{ csrf_token() }}'}}).catch(function(){});
+</script>
+{% endblock %}

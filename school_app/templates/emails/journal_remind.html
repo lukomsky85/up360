@@ -1,0 +1,18 @@
+{% extends 'email/base_email.html' %}
+{% block subject %}Журнал: есть незаполненные занятия{% endblock %}
+{% block content %}
+<h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;color:#0d1117">{{ name }}, в журнале есть незаполненные занятия</h1>
+<p style="margin:0 0 16px">За {{ period }} по расписанию у вас было {{ due }} пар. Без темы и отметок — {{ miss }}:</p>
+<table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e2e8f0;border-radius:12px;margin:0 0 18px">
+  {% for p in pairs %}
+  <tr><td style="padding:9px 14px;border-bottom:1px solid #f1f5f9;font-size:14px;color:#64748b;width:110px">{{ p.label }}, {{ p.number }} пара</td>
+      <td style="padding:9px 14px;border-bottom:1px solid #f1f5f9;font-size:14px">{{ p.group }}</td></tr>
+  {% endfor %}
+  {% if more %}<tr><td colspan="2" style="padding:9px 14px;font-size:13px;color:#64748b">и ещё {{ more }}</td></tr>{% endif %}
+</table>
+<table cellpadding="0" cellspacing="0" align="center" style="margin:0 auto 20px"><tr><td style="background:#1a56db;border-radius:10px">
+  <a href="{{ link }}" style="display:inline-block;padding:12px 26px;color:#ffffff;text-decoration:none;font-weight:600">Открыть журнал</a>
+</td></tr></table>
+<p style="margin:0 0 8px;font-size:14px;color:#475569">Нажмите на дату пары, запишите тему — или сразу ставьте отметки, занятие сохранится само. Если КТП утверждён, тема подставится из него.</p>
+<p style="margin:0;font-size:14px;color:#475569">Коротко, как вести журнал: <a href="{{ guide }}" style="color:#1a56db">инструкция</a>.</p>
+{% endblock %}

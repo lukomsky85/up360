@@ -1,0 +1,31 @@
+{% extends 'emails/base.html' %}
+{% block title %}Ошибка развёртывания — {{ subdomain }}{% endblock %}
+
+{% block content %}
+<h1 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#dc2626">
+  {{ f_title|default('Ошибка развёртывания ⚠️') }}
+</h1>
+<p style="margin:0 0 24px;font-size:15px;color:#64748b;line-height:1.6">
+  {{ f_intro|default('При развёртывании инстанса <strong>{{ subdomain }}</strong> произошла ошибка.')|replace('{{ subdomain }}', subdomain)|safe }}
+</p>
+
+<div style="background:#fff1f2;border-radius:12px;padding:20px;margin-bottom:24px;border:1px solid #fecdd3">
+  <p style="margin:0 0 8px;font-size:11px;font-weight:700;color:#9f1239;
+            text-transform:uppercase;letter-spacing:.6px">{{ f_section_label|default('Детали ошибки') }}</p>
+  <pre style="margin:0;font-size:12px;color:#7f1d1d;font-family:monospace;
+              white-space:pre-wrap;word-break:break-all">{{ error }}</pre>
+</div>
+
+<div style="background:#f8fafc;border-radius:10px;padding:14px 16px;margin-bottom:24px">
+  <p style="margin:0 0 8px;font-size:13px;color:#64748b">{{ f_label_org|default('Организация') }}: <strong>{{ org_name }}</strong></p>
+  <p style="margin:0;font-size:13px;color:#64748b">{{ f_label_subdomain|default('Поддомен') }}: <strong>{{ subdomain }}</strong></p>
+</div>
+
+<div style="text-align:center">
+  <a href="https://{{ base_domain }}/admin/instances"
+     style="display:inline-block;padding:12px 28px;background:#dc2626;color:#ffffff;
+            text-decoration:none;border-radius:10px;font-size:14px;font-weight:600">
+    {{ f_button|default('Открыть панель инстансов →') }}
+  </a>
+</div>
+{% endblock %}

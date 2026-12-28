@@ -1,0 +1,36 @@
+{% extends 'email/base_email.html' %}
+{% block subject %}Ваш аккаунт создан{% endblock %}
+{% block content %}
+<h1 style="margin:0 0 12px;font-size:21px;line-height:1.3;color:#0d1117">Для вас создан аккаунт</h1>
+<p style="margin:0 0 18px">Здравствуйте! Администратор создал для вас вход в систему «Учебный План 360°».</p>
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;margin:0 0 18px">
+  <tr><td style="padding:14px 18px">
+    <table width="100%" cellpadding="0" cellspacing="0">
+      <tr><td style="padding:6px 12px 6px 0;color:#64748b;font-size:13px;width:120px">Логин</td>
+          <td style="padding:6px 0;font-family:Consolas,Menlo,monospace;font-weight:700">{{ username }}</td></tr>
+      {% if password %}
+      <tr><td style="padding:6px 12px 6px 0;color:#64748b;font-size:13px">Пароль</td>
+          <td style="padding:6px 0;font-family:Consolas,Menlo,monospace;font-weight:700">{{ password }}</td></tr>
+      {% endif %}
+      <tr><td style="padding:6px 12px 6px 0;color:#64748b;font-size:13px">Роль</td>
+          <td style="padding:6px 0">{{ role or 'Пользователь' }}</td></tr>
+    </table>
+  </td></tr>
+</table>
+{% if password %}
+<p style="margin:0 0 22px;font-size:14px;color:#475569">После первого входа смените пароль: «Мой профиль» → «Безопасность».</p>
+{% else %}
+<p style="margin:0 0 22px;font-size:14px;color:#475569">Пароль вам сообщит администратор. После первого входа смените его: «Мой профиль» → «Безопасность».</p>
+{% endif %}
+{% if confirm_url %}
+<p style="margin:0 0 14px;font-size:14px;color:#475569">Подтвердите, что это ваш адрес, — тогда на него будут приходить уведомления системы.</p>
+<table cellpadding="0" cellspacing="0" align="center" style="margin:0 auto 14px"><tr><td style="background:#1a56db;border-radius:10px">
+  <a href="{{ confirm_url }}" style="display:inline-block;padding:12px 26px;color:#ffffff;text-decoration:none;font-weight:600">Подтвердить email</a>
+</td></tr></table>
+{% if login_url %}<p style="margin:0;text-align:center;font-size:14px"><a href="{{ login_url }}" style="color:#1a56db">Войти в систему</a></p>{% endif %}
+{% elif login_url %}
+<table cellpadding="0" cellspacing="0" align="center"><tr><td style="background:#1a56db;border-radius:10px">
+  <a href="{{ login_url }}" style="display:inline-block;padding:12px 26px;color:#ffffff;text-decoration:none;font-weight:600">Войти в систему</a>
+</td></tr></table>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,283 @@
+{% extends 'base.html' %}
+{% block title %}Пользователи • Администратор{% endblock %}
+
+{% block extra_css %}
+<style>
+.ul{--line:#e2e8f0;--soft:#f1f5f9;--muted:#64748b;color:#1e293b}
+.ul-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.ul-chips button{display:flex;align-items:baseline;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;
+  color:#334155;font-size:.85rem;cursor:pointer}
+.ul-chips button b{font-size:1rem;font-variant-numeric:tabular-nums;color:#0f172a}
+.ul-chips button.on{border-color:#0f172a;box-shadow:inset 0 0 0 1px #0f172a}
+.ul-chips button[data-n="0"]{display:none}
+.ul-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+.ul-bar input[type=search]{flex:1 1 280px;border-radius:8px}
+.ul-bar select{width:auto;border-radius:8px}
+.ul-meta{font-size:.84rem;color:var(--muted);margin-left:auto}
+.ul-list{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ul-row{display:grid;grid-template-columns:28px minmax(0,2.3fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) 112px;gap:12px;align-items:center;
+  padding:10px 14px;border-bottom:1px solid var(--soft)}
+.ul-row:last-child{border-bottom:0}
+.ul-row.head{background:#f8fafc;font-size:.74rem;color:#475569;font-weight:600;padding-top:8px;padding-bottom:8px}
+.ul-row.off .who b,.ul-row.off .av{opacity:.55}
+.ul-row:not(.head):hover{background:#f8fafc}
+.ul-row.sel{background:#eff6ff}
+.who{display:flex;gap:10px;align-items:center;min-width:0}
+.who>div{min-width:0}
+.who b{display:block;font-weight:600;font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who .lg{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.78rem;color:#475569}
+.who .em{font-size:.76rem;color:var(--muted)}
+.av{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;flex-shrink:0}
+.rb{display:inline-block;padding:2px 9px;border-radius:20px;font-size:.74rem;font-weight:600}
+.unit{display:block;font-size:.76rem;color:var(--muted);margin-top:2px}
+.st{font-size:.83rem}
+.st i{font-size:.55rem;vertical-align:middle;margin-right:5px}
+.note{display:block;font-size:.74rem;color:#b45309}
+.note.dup{color:#7c3aed}
+.last{font-size:.83rem}
+.last small{display:block;color:var(--muted);font-size:.74rem}
+.acts{display:flex;gap:4px;justify-content:flex-end}
+.acts a,.acts button{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);
+  background:#fff;color:#475569;font-size:.82rem;text-decoration:none}
+.acts a:hover{background:#f1f5f9;color:#0f172a}
+.acts button:hover{background:#fff1f2;color:#e11d48;border-color:#fecdd3}
+.ul-empty{padding:28px;text-align:center;color:var(--muted)}
+.ul-bulk{position:sticky;bottom:12px;z-index:20;margin-top:10px;background:#0f172a;color:#fff;border-radius:12px;padding:10px 14px;
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:0 10px 30px rgba(15,23,42,.25)}
+.ul-bulk[hidden]{display:none}
+.ul-bulk b{margin-right:6px}
+.ul-bulk .btn{border-radius:8px}
+@media (max-width:900px){.ul-row{grid-template-columns:28px minmax(0,1fr) 112px}.ul-row>.c-role,.ul-row>.c-st,.ul-row>.c-last{display:none}
+  .ul-row.head{display:none}.who b{white-space:normal}}
+</style>
+{% endblock %}
+
+{% block content %}
+{% set role_colors = {'admin':'#e11d48','methodist':'#2563eb','dean':'#16a34a','teacher':'#a16207','dispatcher':'#7c3aed','department_head':'#c2410c'} %}
+<div class="ul">
+<div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Пользователи</h1>
+    <p class="text-muted mb-0 small">Активных {{ counts.get('active', 0) }} из {{ counts.get('all', 0) }}{% if counts.get('blocked') %} · заблокированные внизу списка{% endif %}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('admin.admin_users_export') }}" class="btn btn-outline-secondary"><i class="bi bi-download me-1"></i>Список в CSV</a>
+    <button class="btn btn-primary px-3" data-bs-toggle="modal" data-bs-target="#addUserModal"><i class="bi bi-person-plus me-1"></i>Добавить</button>
+  </div>
+</div>
+
+<div class="ul-chips" role="group" aria-label="Быстрые фильтры">
+  {% for k, t in (('all', 'все'), ('active', 'активные'), ('blocked', 'заблокированы'), ('never', 'ни разу не входили'),
+                  ('mustchange', 'сменят пароль при входе'), ('noteacher', 'активные без карточки преподавателя'), ('dup', 'одинаковые ФИО')) %}
+  <button type="button" data-flag="{{ k }}" data-n="{{ counts.get(k, 0) if k not in ('all', 'active') else 1 }}" class="{{ 'on' if k == 'all' }}"><b>{{ counts.get(k, 0) }}</b>{{ t }}</button>
+  {% endfor %}
+</div>
+
+<div class="ul-bar" role="search">
+  <input type="search" id="q" class="form-control form-control-sm" placeholder="ФИО, логин, email, кафедра" aria-label="Поиск" autocomplete="off">
+  <select id="role" class="form-select form-select-sm" aria-label="Роль">
+    <option value="">Все роли</option>
+    {% for role in filter_roles %}<option value="{{ role.name }}">{{ role_labels.get(role.name, role.display_name) }}</option>{% endfor %}
+  </select>
+  <select id="sort" class="form-select form-select-sm" aria-label="Порядок">
+    <option value="name">Активные, по ФИО</option>
+    <option value="last">По последнему входу</option>
+    <option value="role">По роли</option>
+  </select>
+  <span class="ul-meta" id="cnt" aria-live="polite"></span>
+</div>
+
+<form method="post" action="{{ url_for('admin.admin_users_bulk') }}" id="bulkForm">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="ul-list" id="list">
+  <div class="ul-row head">
+    <input type="checkbox" class="form-check-input m-0" id="all" aria-label="Выбрать все видимые">
+    <div>Пользователь</div><div class="c-role">Роль</div><div class="c-st">Состояние</div><div class="c-last">Последний вход</div><div></div>
+  </div>
+  {% for r in rows %}{% set u = r.u %}{% set rc = role_colors.get(r.role, '#64748b') %}
+  <div class="ul-row{{ ' off' if not u.is_active }}" data-s="{{ r.search }}" data-role="{{ r.role }}" data-flags="{{ r.flags|join(' ') }}"
+       data-name="{{ (u.full_name or u.username)|lower }}" data-last="{{ r.last.timestamp()|int if r.last else 0 }}" data-i="{{ loop.index0 }}">
+    <input type="checkbox" class="form-check-input m-0" name="ids" value="{{ u.id }}" aria-label="Выбрать {{ u.full_name or u.username }}"{{ ' disabled' if u.id == me }}>
+    <div class="who">
+      <div class="av" style="background:{{ rc }}1a;color:{{ rc }}">{{ r.initials }}</div>
+      <div><b>{{ u.full_name or u.username }}</b>
+        <span class="lg">{{ u.username }}</span>{% if u.email %} <span class="em">· {{ u.email }}</span>{% endif %}</div>
+    </div>
+    <div class="c-role"><span class="rb" style="background:{{ rc }}14;color:{{ rc }}">{{ role_labels.get(r.role, r.role or '—') }}</span>
+      {% if r.units %}<span class="unit">{{ r.units|join(', ') }}</span>{% endif %}
+      {% if u.teacher %}<a class="unit" href="{{ url_for('methodist.teacher_detail', id=u.teacher.id) }}">карточка преподавателя</a>{% endif %}</div>
+    <div class="c-st st">
+      {% if u.is_active %}<span style="color:#16a34a"><i class="bi bi-circle-fill"></i>Активен</span>{% else %}<span style="color:#94a3b8"><i class="bi bi-circle-fill"></i>Заблокирован</span>{% endif %}
+      {% if 'mustchange' in r.flags %}<span class="note">сменит пароль при входе</span>{% endif %}
+      {% if 'noteacher' in r.flags %}<span class="note">нет карточки преподавателя</span>{% endif %}
+      {% if 'dup' in r.flags %}<span class="note dup">ещё {{ r.dups - 1 }} с таким ФИО</span>{% endif %}
+    </div>
+    <div class="c-last last">{% if r.last %}{{ r.last.strftime('%d.%m.%Y') }}<small>{{ r.ago }}</small>{% else %}<small>не входил</small>{% endif %}</div>
+    <div class="acts">
+      <a href="{{ url_for('admin.admin_user_detail', id=u.id) }}" title="Просмотр" aria-label="Просмотр"><i class="bi bi-eye"></i></a>
+      <a href="{{ url_for('admin.admin_edit_user', id=u.id) }}" title="Изменить" aria-label="Изменить"><i class="bi bi-pencil"></i></a>
+      {% if u.id != me %}<button type="submit" form="del{{ u.id }}" title="Удалить" aria-label="Удалить"><i class="bi bi-trash"></i></button>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+  <div class="ul-empty" id="empty" hidden>Никого не нашли — измените поиск или фильтр.</div>
+</div>
+
+<div class="ul-bulk" id="bulk" hidden>
+  <b>Выбрано: <span id="nsel">0</span></b>
+  <button class="btn btn-sm btn-light" name="action" value="unblock">Разблокировать</button>
+  <button class="btn btn-sm btn-light" name="action" value="block" onclick="return confirm('Заблокировать выбранных? Они не смогут войти.')">Заблокировать</button>
+  <button class="btn btn-sm btn-warning" name="action" value="reset" id="resetBtn"
+          onclick="return confirm('Выдать выбранным новые пароли? Старые перестанут работать. Скачается файл с логинами и паролями — передайте каждому его пароль и удалите файл.')">Новые пароли (файл)</button>
+  <button type="button" class="btn btn-sm btn-link text-white ms-auto" id="clear">Снять выбор</button>
+</div>
+</form>
+{% for r in rows %}{% if r.u.id != me %}
+<form method="post" action="{{ url_for('admin.admin_delete_user', id=r.u.id) }}" id="del{{ r.u.id }}" hidden
+      onsubmit="return confirm('Удалить пользователя «{{ r.u.username }}»? Это действие необратимо. Если человек просто не работает, лучше заблокировать.')">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"></form>
+{% endif %}{% endfor %}
+</div>
+
+<!-- Модальное окно создания -->
+<div class="modal fade" id="addUserModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:16px;border:none;box-shadow:0 20px 60px rgba(0,0,0,.15)">
+      <div class="modal-header border-0 pt-4 px-4 pb-0">
+        <h5 class="modal-title fw-bold"><i class="bi bi-person-plus me-2 text-primary"></i>Новый пользователь</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{{ url_for('admin.admin_create_user') }}" data-user-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body px-4 py-3">
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Логин <span class="text-danger">*</span></label>
+              <input type="text" name="username" class="form-control" required minlength="3" style="border-radius:10px" placeholder="ivan_petrov">
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Пароль <span class="text-danger">*</span></label>
+              <input type="password" name="password" class="form-control" required minlength="6" style="border-radius:10px">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold small">ФИО</label>
+              <input type="text" name="full_name" class="form-control" style="border-radius:10px" placeholder="Иванов Иван Иванович">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold small">Email</label>
+              <input type="email" name="email" class="form-control" style="border-radius:10px">
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Роль <span class="text-danger">*</span></label>
+              <select name="role" class="form-select" style="border-radius:10px">
+                {% for role in roles %}<option value="{{ role.name }}" {% if role.name == 'teacher' %}selected{% endif %}>{{ role.display_name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-6" id="teacher-link-wrap" data-role-bind="teacher dean department_head">
+              <label class="form-label fw-semibold small">Привязать к существующему {{ term.teacher|lower }}</label>
+              <select name="teacher_id" class="form-select" style="border-radius:10px">
+                <option value="">— создать автоматически —</option>
+                {% for t in teachers %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}
+              </select>
+              <div class="form-text">Если не выбрать — профиль создастся автоматически (для руководителя — когда выбрано, что он возглавляет)</div>
+            </div>
+            <div class="col-12" id="facultyBindWrap" data-role-bind="dean">
+              <label class="form-label fw-semibold small">{{ 'Какое отделение возглавляет' if institution_type == 'spo' else 'Декан факультета' }}</label>
+              <select name="faculty_dean_id" class="form-select" style="border-radius:10px">
+                <option value="">— не назначать —</option>
+                {% for f in faculties %}<option value="{{ f.id }}" {% if cur_faculty_id == f.id %}selected{% endif %}>{{ f.name }}{% if f.dean and f.dean.id != edit_teacher_id %} (сейчас: {{ f.dean.name }}){% endif %}</option>{% endfor %}
+              </select>
+              {% if not faculties %}<div class="form-text">{{ term.faculties }} ещё не созданы: <a href="{{ url_for_structure('faculties') }}">добавить</a>.</div>{% endif %}
+            </div>
+            {% if institution_type == 'vuz' or cur_department_id %}
+            <div class="col-12" id="departmentBindWrap" data-role-bind="department_head">
+              <label class="form-label fw-semibold small">{{ 'Какую кафедру возглавляет' if institution_type == 'vuz' else 'Какое подразделение возглавляет' }}</label>
+              <select name="department_head_id" class="form-select" style="border-radius:10px">
+                <option value="">— не назначать —</option>
+                {% for d in departments %}<option value="{{ d.id }}" {% if cur_department_id == d.id %}selected{% endif %}>{{ d.name }}{% if d.head and d.head.id != edit_teacher_id %} (сейчас: {{ d.head.name }}){% endif %}</option>{% endfor %}
+              </select>
+              {% if not departments %}<div class="form-text">{{ term.departments }} ещё не созданы: <a href="{{ url_for_structure('departments') }}">добавить</a>.</div>{% endif %}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        <div class="modal-footer border-0 px-4 pb-4 pt-0">
+          <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Отмена</button>
+          <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Создать</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  /* Поля привязки видны только для своей роли; скрытые не отправляются. */
+  document.querySelectorAll('form[data-user-form]').forEach(function (form) {
+    var role = form.querySelector('select[name="role"]');
+    function sync() {
+      form.querySelectorAll('[data-role-bind]').forEach(function (w) {
+        var on = w.getAttribute('data-role-bind').split(' ').indexOf(role.value) !== -1;
+        w.style.display = on ? '' : 'none';
+        w.querySelectorAll('select,input').forEach(function (el) { el.disabled = !on; });
+      });
+    }
+    role.addEventListener('change', sync); sync();
+  });
+})();
+</script>
+<script>
+(function () {
+  var list = document.getElementById('list'), rows = Array.prototype.slice.call(list.querySelectorAll('.ul-row[data-s]'));
+  var q = document.getElementById('q'), role = document.getElementById('role'), sort = document.getElementById('sort');
+  var cnt = document.getElementById('cnt'), empty = document.getElementById('empty'), all = document.getElementById('all');
+  var bulk = document.getElementById('bulk'), nsel = document.getElementById('nsel'), flag = 'all';
+  var chips = document.querySelectorAll('.ul-chips button');
+  function visible(r) { return r.style.display !== 'none'; }
+  function apply() {
+    var t = q.value.trim().toLowerCase(), rl = role.value, n = 0;
+    rows.forEach(function (r) {
+      var ok = (!t || r.dataset.s.indexOf(t) !== -1) && (!rl || r.dataset.role === rl) &&
+               (flag === 'all' || (' ' + r.dataset.flags + ' ').indexOf(' ' + flag + ' ') !== -1);
+      r.style.display = ok ? '' : 'none';
+      if (ok) n++;
+    });
+    cnt.textContent = 'Показано: ' + n;
+    empty.hidden = n > 0;
+    sync();
+  }
+  function order() {
+    var k = sort.value, sorted = rows.slice();
+    if (k === 'last') sorted.sort(function (a, b) { return b.dataset.last - a.dataset.last; });
+    else if (k === 'role') sorted.sort(function (a, b) { return a.dataset.role.localeCompare(b.dataset.role) || a.dataset.name.localeCompare(b.dataset.name, 'ru'); });
+    else sorted.sort(function (a, b) { return a.dataset.i - b.dataset.i; });
+    sorted.forEach(function (r) { list.insertBefore(r, empty); });
+  }
+  function sync() {
+    var n = 0;
+    rows.forEach(function (r) { var c = r.querySelector('input[name=ids]'); r.classList.toggle('sel', c.checked); if (c.checked) n++; });
+    nsel.textContent = n; bulk.hidden = n === 0;
+    var vis = rows.filter(visible).map(function (r) { return r.querySelector('input[name=ids]'); }).filter(function (c) { return !c.disabled; });
+    all.checked = vis.length > 0 && vis.every(function (c) { return c.checked; });
+  }
+  chips.forEach(function (b) { b.addEventListener('click', function () {
+    flag = b.dataset.flag; chips.forEach(function (x) { x.classList.toggle('on', x === b); }); apply();
+  }); });
+  q.addEventListener('input', apply); role.addEventListener('change', apply);
+  sort.addEventListener('change', function () { order(); });
+  list.addEventListener('change', function (e) { if (e.target.name === 'ids') sync(); });
+  all.addEventListener('change', function () {
+    rows.filter(visible).forEach(function (r) { var c = r.querySelector('input[name=ids]'); if (!c.disabled) c.checked = all.checked; }); sync();
+  });
+  document.getElementById('clear').addEventListener('click', function () { rows.forEach(function (r) { r.querySelector('input[name=ids]').checked = false; }); sync(); });
+  document.getElementById('bulkForm').addEventListener('submit', function (e) {
+    if (e.submitter && e.submitter.value === 'reset') {        // файл скачивается, страница остаётся — снимаем выбор
+      setTimeout(function () { rows.forEach(function (r) { r.querySelector('input[name=ids]').checked = false; }); sync(); }, 800);
+    }
+  });
+  apply();
+})();
+</script>
+{% endblock %}

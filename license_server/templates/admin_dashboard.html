@@ -1,0 +1,291 @@
+{% extends 'base.html' %}
+{% block title %}Дашборд{% endblock %}
+{% block page_title %}Дашборд{% endblock %}
+{% block content %}
+
+<style>
+.kpi-card{background:#fff;border-radius:14px;border:1px solid var(--line);padding:20px 24px;display:flex;align-items:center;gap:16px;transition:box-shadow .15s;cursor:default;}
+.kpi-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.07);}
+.kpi-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;}
+.kpi-val{font-size:1.75rem;font-weight:800;line-height:1;color:var(--ink);}
+.kpi-lbl{font-size:.72rem;color:#64748b;margin-top:3px;font-weight:500;}
+.section-card{background:#fff;border-radius:14px;border:1px solid var(--line);overflow:hidden;transition:box-shadow .15s;}
+.section-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.06);}
+.section-header{display:flex;align-items:center;justify-content:space-between;padding:18px 22px 12px;}
+.section-title{font-size:.9rem;font-weight:700;display:flex;align-items:center;gap:8px;}
+.drag-handle{cursor:grab;color:#cbd5e1;font-size:1rem;padding:4px;border-radius:6px;transition:color .15s;}
+.drag-handle:hover{color:#64748b;background:#f1f5f9;}
+.drag-handle:active{cursor:grabbing;}
+.widget{transition:opacity .2s;}
+.widget.sortable-ghost{opacity:.35;background:#f1f5f9;border-radius:14px;}
+.widget.sortable-chosen{box-shadow:0 8px 32px rgba(0,0,0,.12);z-index:999;}
+.inst-row{display:flex;align-items:center;justify-content:space-between;padding:10px 22px;border-bottom:1px solid #f3f6f9;}
+.inst-row:last-child{border-bottom:none;}
+.inst-row:hover{background:#fafbfc;}
+.feedback-row{display:flex;align-items:flex-start;gap:10px;padding:10px 22px;border-bottom:1px solid #f3f6f9;}
+.feedback-row:last-child{border-bottom:none;}
+.feedback-row:hover{background:#fafbfc;}
+.empty-state{text-align:center;padding:32px;color:#94a3b8;font-size:.82rem;}
+.empty-state i{font-size:2rem;display:block;margin-bottom:8px;opacity:.4;}
+.status-dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:4px;}
+.reset-btn{font-size:.72rem;color:#94a3b8;cursor:pointer;text-decoration:none;border:none;background:none;padding:0;}
+.reset-btn:hover{color:#1a56db;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+</style>
+
+<!-- KPI карточки (не перетаскиваются — они всегда сверху) -->
+<div class="row g-3 mb-4">
+  {% for lbl, val, icon, clr, bg in [
+    ('Лицензий',        total_licenses,   'bi-key-fill',       '#1a56db','#eff6ff'),
+    ('Активных',        active_licenses,  'bi-check-circle-fill','#059669','#f0fdf4'),
+    ('Инстансов',       total_instances,  'bi-server',         '#7c3aed','#f5f3ff'),
+    ('Акт. инстансов',  active_instances, 'bi-activity',       '#0891b2','#ecfeff'),
+    ('Обращений',       feedback_all,     'bi-chat-dots-fill', '#d97706','#fffbeb'),
+    ('Новых (ждут)',    feedback_new,     'bi-hourglass-split','#dc2626','#fef2f2'),
+  ] %}
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="kpi-card" style="{{ 'border-color:#fecaca;' if lbl=='Новых (ждут)' and val > 0 else '' }}">
+      <div class="kpi-icon" style="background:{{ bg }}">
+        <i class="bi {{ icon }}" style="color:{{ clr }}"></i>
+      </div>
+      <div>
+        <div class="kpi-val" style="color:{{ clr if lbl != 'Лицензий' else 'var(--ink)' }}">{{ val }}</div>
+        <div class="kpi-lbl">{{ lbl }}</div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% if expired_licenses > 0 %}
+<div class="d-flex align-items-center gap-2 mb-4 px-4 py-3" style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;color:#dc2626;font-size:.84rem">
+  <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+  <span><strong>{{ expired_licenses }}</strong> лицензий истекло —
+    <a href="/admin/licenses" style="color:#dc2626;font-weight:600">проверить →</a>
+  </span>
+</div>
+{% endif %}
+
+<!-- Подсказка -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <div style="font-size:.75rem;color:#94a3b8">
+    <i class="bi bi-arrows-move me-1"></i>Перетащите блоки чтобы изменить порядок
+  </div>
+  <button class="reset-btn" onclick="resetLayout()">
+    <i class="bi bi-arrow-counterclockwise me-1"></i>Сбросить порядок
+  </button>
+</div>
+
+<!-- Перетаскиваемые виджеты -->
+<div id="dashboard-grid" class="row g-4">
+
+  <!-- Лицензии -->
+  <div class="col-lg-7 widget" data-id="licenses">
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-title">
+          <i class="bi bi-arrows-move drag-handle" title="Перетащить"></i>
+          <span style="width:32px;height:32px;background:#eff6ff;border-radius:8px;display:flex;align-items:center;justify-content:center">
+            <i class="bi bi-key-fill" style="color:#1a56db;font-size:.85rem"></i>
+          </span>
+          Лицензии
+        </div>
+        <a href="/admin/licenses/create" class="btn btn-sm btn-primary" style="border-radius:8px;font-size:.78rem">
+          <i class="bi bi-plus-lg me-1"></i>Создать
+        </a>
+      </div>
+      <table class="table tbl mb-0">
+        <thead><tr>
+          <th>Ключ</th><th>Организация</th><th>Тариф</th><th>Статус</th><th>Истекает</th>
+        </tr></thead>
+        <tbody>
+          {% for lic in licenses[:8] %}
+          <tr>
+            <td><a href="/admin/licenses/{{ lic.id }}" style="font-size:.78rem;font-family:monospace;color:#1a56db;text-decoration:none">{{ lic.key[:16] }}…</a></td>
+            <td style="font-weight:600;font-size:.82rem">{{ lic.customer[:22] }}</td>
+            <td><span class="badge-plan-{{ lic.plan }}">{{ lic.plan }}</span></td>
+            <td>
+              {% if lic.is_valid %}<span style="color:#059669;font-size:.78rem;font-weight:700"><i class="bi bi-check-circle-fill me-1"></i>Активна</span>
+              {% elif lic.is_expired %}<span style="color:#dc2626;font-size:.78rem;font-weight:700"><i class="bi bi-x-circle-fill me-1"></i>Истекла</span>
+              {% else %}<span style="color:#94a3b8;font-size:.78rem;font-weight:700"><i class="bi bi-dash-circle me-1"></i>Откл.</span>{% endif %}
+            </td>
+            <td style="font-size:.75rem;color:{{ '#dc2626' if lic.is_expired else '#94a3b8' }}">
+              {{ lic.expires_at.strftime('%d.%m.%Y') if lic.expires_at else '∞' }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if licenses|length > 8 %}
+      <div class="text-center py-3" style="border-top:1px solid #f3f6f9">
+        <a href="/admin/licenses" style="font-size:.82rem;font-weight:600;color:#1a56db;text-decoration:none">Все лицензии ({{ licenses|length }}) →</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Инстансы -->
+  <div class="col-lg-5 widget" data-id="instances">
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-title">
+          <i class="bi bi-arrows-move drag-handle" title="Перетащить"></i>
+          <span style="width:32px;height:32px;background:#f5f3ff;border-radius:8px;display:flex;align-items:center;justify-content:center">
+            <i class="bi bi-server" style="color:#7c3aed;font-size:.85rem"></i>
+          </span>
+          Последние инстансы
+        </div>
+        <a href="/admin/instances" style="font-size:.78rem;color:#1a56db;font-weight:600;text-decoration:none">Все →</a>
+      </div>
+      {% for reg in recent_regs %}
+      <div class="inst-row">
+        <div>
+          <a href="https://{{ reg.subdomain }}.up-360.ru" target="_blank"
+             style="font-size:.84rem;font-weight:700;color:#1a56db;text-decoration:none;font-family:monospace">
+            {{ reg.subdomain }} <i class="bi bi-box-arrow-up-right" style="font-size:.65rem"></i>
+          </a>
+          <div style="font-size:.72rem;color:#94a3b8;margin-top:1px">{{ reg.org_name or '—' }}</div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span style="font-size:.72rem;font-weight:600;color:{{ '#059669' if reg.status=='active' else '#94a3b8' }}">
+            <span class="status-dot" style="background:{{ '#059669' if reg.status=='active' else '#cbd5e1' }};{{ 'animation:pulse 2s infinite' if reg.status=='active' else '' }}"></span>
+            {{ reg.status }}
+          </span>
+          <span style="font-size:.7rem;color:#cbd5e1">{{ reg.created_at.strftime('%d.%m') if reg.created_at else '' }}</span>
+        </div>
+      </div>
+      {% else %}
+      <div class="empty-state"><i class="bi bi-server"></i>Нет инстансов</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Обращения -->
+  <div class="col-lg-5 widget" data-id="feedback">
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-title">
+          <i class="bi bi-arrows-move drag-handle" title="Перетащить"></i>
+          <span style="width:32px;height:32px;background:#fffbeb;border-radius:8px;display:flex;align-items:center;justify-content:center">
+            <i class="bi bi-chat-dots-fill" style="color:#d97706;font-size:.85rem"></i>
+          </span>
+          Новые обращения
+          {% if feedback_new > 0 %}
+          <span style="background:#dc2626;color:#fff;border-radius:10px;padding:1px 7px;font-size:.65rem;font-weight:700">{{ feedback_new }}</span>
+          {% endif %}
+        </div>
+        <a href="/admin/feedback" style="font-size:.78rem;color:#1a56db;font-weight:600;text-decoration:none">Все →</a>
+      </div>
+      {% for item in recent_feedback[:6] %}
+      <div class="feedback-row">
+        <span class="badge-type-{{ item.type }}">{{ item.type }}</span>
+        <div style="min-width:0;flex:1">
+          <a href="/admin/feedback/{{ item.id }}" style="font-size:.83rem;font-weight:600;color:#0d1117;text-decoration:none;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+            {{ item.title }}
+          </a>
+          <div style="font-size:.71rem;color:#94a3b8;margin-top:1px">
+            {{ item.username or '—' }} · {{ item.created_at.strftime('%d.%m %H:%M') if item.created_at else '' }}
+          </div>
+        </div>
+        <span class="badge-prio-{{ item.priority }}">{{ item.priority }}</span>
+      </div>
+      {% else %}
+      <div class="empty-state"><i class="bi bi-check-all"></i>Новых обращений нет</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if conv_alert %}
+  <!-- Алерт конверсии -->
+  <div class="col-lg-12 widget" data-id="conv_alert">
+    <div class="section-card" style="border:1px solid #fecaca">
+      <div class="section-header" style="padding-bottom:0">
+        <div class="section-title">
+          <i class="bi bi-arrows-move drag-handle" title="Перетащить"></i>
+          <span style="width:32px;height:32px;background:#fef2f2;border-radius:8px;display:flex;align-items:center;justify-content:center">
+            <i class="bi bi-exclamation-triangle-fill" style="color:#dc2626;font-size:.85rem"></i>
+          </span>
+          Низкая конверсия лендинга
+        </div>
+        <a href="/admin/seo" style="font-size:.78rem;color:#1a56db;font-weight:600;text-decoration:none">Подробнее →</a>
+      </div>
+      <div class="px-4 pb-4 pt-2" style="font-size:.85rem;color:#475569">
+        За <strong>{{ conv_alert.date }}</strong> конверсия составила
+        <strong style="color:#dc2626">{{ conv_alert.rate }}%</strong>
+        ({{ conv_alert.regs }} регистраций из {{ conv_alert.visits }} уникальных визитов) —
+        ниже порога <strong>{{ conv_alert.threshold }}%</strong>.
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Мониторинг (быстрые ссылки) -->
+  <div class="col-lg-7 widget" data-id="quicklinks">
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-title">
+          <i class="bi bi-arrows-move drag-handle" title="Перетащить"></i>
+          <span style="width:32px;height:32px;background:#ecfeff;border-radius:8px;display:flex;align-items:center;justify-content:center">
+            <i class="bi bi-lightning-fill" style="color:#0891b2;font-size:.85rem"></i>
+          </span>
+          Быстрые действия
+        </div>
+      </div>
+      <div class="d-flex flex-wrap gap-2 px-4 pb-4">
+        {% for label, href, icon, clr, bg in [
+          ('Новая лицензия',    '/admin/licenses/create',  'bi-key',           '#1a56db','#eff6ff'),
+          ('Инстансы',          '/admin/instances',        'bi-server',        '#7c3aed','#f5f3ff'),
+          ('Мониторинг',        '/admin/monitoring',       'bi-activity',      '#0891b2','#ecfeff'),
+          ('Обращения',         '/admin/feedback',         'bi-chat-dots',     '#d97706','#fffbeb'),
+          ('Регистрации',       '/admin/registrations',    'bi-person-plus',   '#059669','#f0fdf4'),
+          ('Бэкапы',            '/admin/backups',          'bi-archive',       '#475569','#f1f5f9'),
+          ('Безопасность',      '/admin/security',         'bi-shield-lock',   '#dc2626','#fef2f2'),
+          ('Настройки',         '/admin/settings',         'bi-sliders',       '#64748b','#f8fafc'),
+        ] %}
+        <a href="{{ href }}" style="display:flex;align-items:center;gap:8px;padding:10px 16px;background:{{ bg }};border-radius:10px;text-decoration:none;font-size:.82rem;font-weight:600;color:{{ clr }};border:1px solid transparent;transition:all .15s"
+           onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'"
+           onmouseout="this.style.boxShadow='none'">
+          <i class="bi {{ icon }}"></i>{{ label }}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<script>
+const STORAGE_KEY = 'ls_dashboard_order';
+const grid = document.getElementById('dashboard-grid');
+
+function saveOrder() {
+  const order = [...grid.querySelectorAll('.widget')].map(w => w.dataset.id);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(order));
+}
+
+function applyOrder() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (!saved) return;
+  const order = JSON.parse(saved);
+  const widgets = {};
+  grid.querySelectorAll('.widget').forEach(w => widgets[w.dataset.id] = w);
+  order.forEach(id => { if (widgets[id]) grid.appendChild(widgets[id]); });
+}
+
+function resetLayout() {
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+}
+
+applyOrder();
+
+Sortable.create(grid, {
+  animation: 180,
+  handle: '.drag-handle',
+  ghostClass: 'sortable-ghost',
+  chosenClass: 'sortable-chosen',
+  onEnd: saveOrder,
+});
+</script>
+{% endblock %}

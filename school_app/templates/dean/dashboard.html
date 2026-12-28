@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+{% block title %}Главная • {{ term.faculty if term.faculty is defined else 'Деканат' }}{% endblock %}
+{% block extra_css %}
+<style>
+.dh{--ink:#0f172a;--mut:#64748b;--line:#e8edf3;--soft:#f6f8fb;--acc:#2563eb;--ok:#15803d;--warn:#b45309;--bad:#b91c1c}
+.dh-card{background:#fff;border:1px solid var(--line);border-radius:14px}
+.dh-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.dh-head h1{font-size:1.55rem;font-weight:800;margin:0 0 4px;color:var(--ink)}
+.dh-sub{color:var(--mut);font-size:.88rem}
+.dh-sec{display:flex;justify-content:space-between;align-items:baseline;padding:16px 20px 10px}
+.dh-sec h2{font-size:1rem;font-weight:700;margin:0;color:var(--ink)}
+.dh-sec a,.dh-sec span{font-size:.82rem;text-decoration:none}.dh-sec span{color:var(--mut)}
+.kpi{padding:16px 20px;height:100%;display:block;text-decoration:none;color:var(--ink)}
+.kpi:hover{border-color:#bfd3f8;color:var(--ink)}
+.kpi-l{font-size:.8rem;color:var(--mut)}
+.kpi-v{font-size:1.7rem;font-weight:800;line-height:1.1;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.kpi-v small{font-size:.9rem;font-weight:600;color:var(--mut)}
+.kpi-v.bad{color:var(--bad)}.kpi-v.warn{color:var(--warn)}
+.todo{display:flex;gap:12px;align-items:flex-start;padding:12px 20px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.todo:hover{background:var(--soft);color:var(--ink)}
+.todo-c{min-width:38px;height:34px;padding:0 6px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:.95rem;font-variant-numeric:tabular-nums}
+.todo.warn .todo-c{background:#fef3c7;color:var(--warn)}.todo.bad .todo-c{background:#fee2e2;color:var(--bad)}.todo.info .todo-c{background:#eff6ff;color:var(--acc)}
+.todo-t{font-size:.88rem;line-height:1.35}.todo-s{font-size:.77rem;color:var(--mut);margin-top:3px}
+.allok{display:flex;gap:10px;align-items:center;padding:16px 20px 20px;border-top:1px solid var(--line);color:var(--ok);font-size:.88rem}
+.gt{width:100%;border-collapse:collapse;font-size:.85rem}
+.gt th{font-weight:600;color:var(--mut);font-size:.76rem;padding:8px 12px;border-top:1px solid var(--line);background:var(--soft);white-space:nowrap}
+.gt td{padding:9px 12px;border-top:1px solid var(--line);white-space:nowrap}
+.gt th:first-child,.gt td:first-child{padding-left:20px}.gt th:last-child,.gt td:last-child{padding-right:20px}
+.gt .n{text-align:right;font-variant-numeric:tabular-nums}
+.gt a{text-decoration:none;font-weight:700}
+.gt .hot{color:var(--bad);font-weight:700}.gt .dim{color:var(--mut)}
+.att{display:inline-flex;align-items:center;gap:8px;justify-content:flex-end}
+.att .b{width:56px;height:6px;border-radius:3px;background:#eef1f5;overflow:hidden}.att .b span{display:block;height:100%;background:var(--ok)}
+.att.low .b span{background:#d97706}.att.bad .b span{background:var(--bad)}
+.nocur{color:var(--warn)}
+.ab{display:flex;align-items:center;gap:12px;padding:10px 20px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.ab:hover{background:var(--soft);color:var(--ink)}
+.ab-n{font-weight:600;font-size:.86rem}.ab-g{font-size:.76rem;color:var(--mut)}
+.ab-c{margin-left:auto;font-weight:800;color:var(--bad);font-variant-numeric:tabular-nums}
+.dh-empty{padding:16px 20px 20px;border-top:1px solid var(--line);color:var(--mut);font-size:.88rem}
+.dh a:focus-visible{outline:3px solid rgba(37,99,235,.35);outline-offset:2px}
+@media(max-width:600px){.dh-sec,.todo,.ab,.dh-empty,.allok{padding-left:16px;padding-right:16px}}
+</style>
+{% endblock %}
+
+{% block content %}
+{% set h = home or {} %}{% set sm = h.summary %}
+<div class="dh">
+  <div class="dh-head">
+    <div>
+      <h1>Главная</h1>
+      <div class="dh-sub">{{ day[0]|upper }}{{ day[1:] }} · итоги за 30 дней</div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{{ url_for('dean.create_order') }}" class="btn btn-outline-secondary btn-sm px-3"><i class="bi bi-plus-lg me-1"></i>Новый приказ</a>
+      <a href="{{ url_for('dean.pending_gradesheets') }}" class="btn btn-primary btn-sm px-3"><i class="bi bi-pen me-1"></i>Ведомости на подпись</a>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3">
+      <a class="dh-card kpi" href="{{ url_for('dean.students') }}">
+        <div class="kpi-l">{{ term.students }}</div>
+        <div class="kpi-v">{{ active_students }} <small>из {{ students_count }}</small></div>
+        <div class="kpi-l">обучаются сейчас · {{ groups_count }} групп</div>
+      </a>
+    </div>
+    <div class="col-6 col-lg-3">
+      <a class="dh-card kpi" href="{{ url_for('attendance.index') }}">
+        <div class="kpi-l">Посещаемость</div>
+        {% if sm and sm.attendance is not none %}
+        <div class="kpi-v {{ 'bad' if sm.attendance < 75 else ('warn' if sm.attendance < 85 else '') }}">{{ sm.attendance }}%</div>
+        <div class="kpi-l">пропусков без причины {{ sm.absent }}, по уважительной {{ sm.excused }}</div>
+        {% else %}<div class="kpi-v">—</div><div class="kpi-l">в журналах нет проведённых занятий</div>{% endif %}
+      </a>
+    </div>
+    <div class="col-6 col-lg-3">
+      <a class="dh-card kpi" href="{{ url_for('dean.pending_gradesheets') }}">
+        <div class="kpi-l">Ведомости</div>
+        <div class="kpi-v {{ 'warn' if pending_sheets }}">{{ pending_sheets }} <small>ждут подписи</small></div>
+        <div class="kpi-l">всего {{ grade_sheets_count }}</div>
+      </a>
+    </div>
+    <div class="col-6 col-lg-3">
+      <a class="dh-card kpi" href="{{ url_for('dean.orders') }}">
+        <div class="kpi-l">Приказы</div>
+        <div class="kpi-v">{{ orders_count }} <small>{% if pending_orders %}из них черновиков {{ pending_orders }}{% else %}все подписаны{% endif %}</small></div>
+        <div class="kpi-l">{% if sm %}с задолженностями: {{ sm.debtors }} студ.{% endif %}</div>
+      </a>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-lg-5">
+      <div class="dh-card h-100">
+        <div class="dh-sec"><h2>Требует внимания</h2></div>
+        {% if h.todo %}
+          {% for t in h.todo %}
+          <a class="todo {{ t.tone }}" href="{{ t.href }}">
+            <span class="todo-c">{{ t.count }}</span>
+            <span style="min-width:0"><span class="todo-t d-block">{{ t.text }}</span>{% if t.sub %}<span class="todo-s d-block">{{ t.sub }}</span>{% endif %}</span>
+          </a>
+          {% endfor %}
+        {% elif h.todo is not none %}
+          <div class="allok"><i class="bi bi-check2-circle fs-5"></i>Ведомости и приказы подписаны, у всех групп есть кураторы.</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="dh-card h-100">
+        <div class="dh-sec"><h2>Больше всего пропусков</h2><a href="{{ url_for('attendance.alerts') }}">Кто много пропускает</a></div>
+        {% if sm and sm.top_absent %}
+          {% for s, n in sm.top_absent %}
+          <a class="ab" href="{{ url_for('dean.student_detail', id=s.id) }}">
+            <div style="min-width:0"><div class="ab-n">{{ s.full_name }}</div><div class="ab-g">{{ s.group.name if s.group else '—' }}</div></div>
+            <span class="ab-c" title="пропусков без причины за 30 дней">{{ n }}</span>
+          </a>
+          {% endfor %}
+        {% else %}
+          <div class="dh-empty">Пропусков без уважительной причины за 30 дней нет.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="dh-card">
+    <div class="dh-sec"><h2>Группы</h2><a href="{{ url_for('dean.groups') }}">Все группы и кураторы</a></div>
+    {% if sm and sm.groups %}
+    <div class="table-responsive">
+      <table class="gt">
+        <thead><tr><th>Группа</th><th>Куратор</th><th class="n">Студентов</th><th class="n">Пар в журнале</th><th class="n">Посещаемость</th><th class="n">Пропуски</th><th class="n">Двойки</th><th class="n">Должники</th></tr></thead>
+        <tbody>
+        {% for g in sm.groups %}
+        <tr>
+          <td><a href="{{ url_for('curator.index', group_id=g.group.id) }}">{{ g.group.name }}</a></td>
+          <td>{% if g.curator %}{{ g.curator.name }}{% else %}<a class="nocur" href="{{ url_for('dean.groups', no_curator=1) }}">назначить</a>{% endif %}</td>
+          <td class="n">{{ g.students }}</td>
+          <td class="n {{ 'dim' if not g.lessons }}">{{ g.lessons }}</td>
+          <td class="n">{% if g.attendance is not none %}<span class="att {{ 'bad' if g.attendance < 75 else ('low' if g.attendance < 85 else '') }}"><span class="b"><span style="width:{{ g.attendance }}%"></span></span>{{ g.attendance }}%</span>{% else %}<span class="dim">—</span>{% endif %}</td>
+          <td class="n {{ 'hot' if g.absent >= 10 }}">{{ g.absent }}</td>
+          <td class="n {{ 'hot' if g.twos >= 5 }}">{{ g.twos }}</td>
+          <td class="n {{ 'hot' if g.debtors }}">{{ g.debtors }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="dh-empty">Групп пока нет. <a href="{{ url_for('dean.groups') }}">Создать группу</a></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

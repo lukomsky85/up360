@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Деплой запущен — Учебный План 360°</title>
+{% if logo_url %}
+<link rel="icon" type="image/png" href="{{ logo_url }}">
+{% else %}
+<link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+{% endif %}
+<link href="/static/vendor/bootstrap-icons.min.css" rel="stylesheet">
+<link href="/static/fonts/golos/golos.css?v=1" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Golos Text',sans-serif;min-height:100vh;background:#f7f9fb;
+  display:flex;align-items:center;justify-content:center}
+.card{background:#fff;max-width:480px;width:100%;margin:24px;border-radius:16px;
+  border:1px solid #e8ecf0;box-shadow:0 20px 48px rgba(0,0,0,.09);
+  padding:48px 40px;text-align:center}
+.icon{width:72px;height:72px;border-radius:20px;background:#eff6ff;
+  display:flex;align-items:center;justify-content:center;
+  font-size:2rem;margin:0 auto 20px;color:#1a56db;
+  animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+h2{font-size:1.4rem;font-weight:800;color:#0d1117;margin-bottom:8px}
+.sub{font-size:.875rem;color:#64748b;line-height:1.6;margin-bottom:24px}
+.url-box{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;
+  padding:14px 18px;margin-bottom:24px}
+.url-box .label{font-size:.72rem;font-weight:700;text-transform:uppercase;
+  color:#16a34a;letter-spacing:.4px;margin-bottom:4px}
+.url-box .url{font-size:1rem;font-weight:700;color:#0d1117;font-family:monospace}
+.steps{text-align:left;margin-bottom:28px}
+.step{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid #f3f6f9;
+  font-size:.855rem;color:#374151;align-items:flex-start}
+.step:last-child{border-bottom:none}
+.step-num{width:22px;height:22px;border-radius:50%;background:#eff6ff;
+  color:#1a56db;display:flex;align-items:center;justify-content:center;
+  font-size:.72rem;font-weight:700;flex-shrink:0;margin-top:1px}
+.note{font-size:.78rem;color:#94a3b8}
+</style>
+{% include '_metrika.html' %}
+{% include '_newyear_head.html' %}
+</head>
+<body>
+<div class="card" id="card">
+  <div class="icon" id="icon"><i class="bi bi-rocket-takeoff-fill"></i></div>
+  <h2 id="title">Система разворачивается!</h2>
+  <div class="sub" id="subtitle">
+    Мы создаём вашу личную копию «Учебный План 360°».<br>
+    Это займёт 1–2 минуты.
+  </div>
+
+  <div class="url-box">
+    <div class="label">Ваш адрес</div>
+    <div class="url">https://{{ subdomain }}.{{ base_domain }}</div>
+  </div>
+
+  <div class="steps" id="steps">
+    <div class="step" data-step="1">
+      <div class="step-num" id="num-1"><i class="bi bi-arrow-repeat spin"></i></div>
+      <div>Создание окружения и установка зависимостей</div>
+    </div>
+    <div class="step" data-step="2">
+      <div class="step-num" id="num-2">2</div>
+      <div>Инициализация базы данных</div>
+    </div>
+    <div class="step" data-step="3">
+      <div class="step-num" id="num-3">3</div>
+      <div>Настройка веб-сервера и поддомена</div>
+    </div>
+    <div class="step" data-step="4">
+      <div class="step-num" id="num-4">4</div>
+      <div>Отправка данных для входа на <strong>{{ email }}</strong></div>
+    </div>
+  </div>
+
+  <div class="note" id="note">
+    <i class="bi bi-envelope me-1"></i>
+    Письмо с логином и паролем придёт на {{ email }} после завершения деплоя
+  </div>
+
+  <a href="https://{{ subdomain }}.{{ base_domain }}" id="login-btn" class="login-btn" style="display:none">
+    <i class="bi bi-box-arrow-in-right me-2"></i>Перейти в систему
+  </a>
+</div>
+
+<style>
+.spin{display:inline-block;animation:spin 1s linear infinite}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.step.done .step-num{background:#f0fdf4;color:#16a34a}
+.step.done{color:#16a34a}
+.login-btn{display:flex;align-items:center;justify-content:center;
+  background:#16a34a;color:#fff;font-weight:700;font-size:.95rem;
+  padding:14px 24px;border-radius:10px;text-decoration:none;margin-top:8px}
+.login-btn:hover{background:#15803d}
+.icon.success{background:#f0fdf4;color:#16a34a;animation:none}
+.error-box{background:#fef2f2;border:1px solid #fecaca;border-radius:10px;
+  padding:14px 18px;margin-bottom:24px;color:#dc2626;font-size:.85rem;text-align:left}
+</style>
+
+<script>
+const regId = {{ reg_id }};
+let step = 1;
+const totalSteps = 4;
+
+function advanceStep() {
+  if (step <= totalSteps) {
+    const numEl = document.getElementById('num-' + step);
+    const stepEl = document.querySelector('[data-step="' + step + '"]');
+    if (numEl) numEl.innerHTML = '<i class="bi bi-check-lg"></i>';
+    if (stepEl) stepEl.classList.add('done');
+  }
+  step++;
+  if (step <= totalSteps) {
+    const nextNum = document.getElementById('num-' + step);
+    if (nextNum) nextNum.innerHTML = '<i class="bi bi-arrow-repeat spin"></i>';
+  }
+}
+
+// Имитация прогресса по шагам пока опрашиваем статус
+const stepTimers = [3000, 8000, 12000]; // ms — примерные интервалы для шагов 1→2, 2→3, 3→4
+let elapsedTimers = [];
+stepTimers.forEach((delay, i) => {
+  elapsedTimers.push(setTimeout(advanceStep, delay));
+});
+
+function showSuccess(url) {
+  elapsedTimers.forEach(t => clearTimeout(t));
+  // Завершаем все шаги
+  for (let i = 1; i <= totalSteps; i++) {
+    const numEl = document.getElementById('num-' + i);
+    const stepEl = document.querySelector('[data-step="' + i + '"]');
+    if (numEl) numEl.innerHTML = '<i class="bi bi-check-lg"></i>';
+    if (stepEl) stepEl.classList.add('done');
+  }
+
+  document.getElementById('icon').className = 'icon success';
+  document.getElementById('icon').innerHTML = '<i class="bi bi-check-circle-fill"></i>';
+  document.getElementById('title').textContent = 'Готово! Аккаунт создан 🎉';
+  document.getElementById('subtitle').innerHTML = 'Ваша система «Учебный План 360°» развёрнута и готова к работе.';
+  document.getElementById('note').innerHTML = '<i class="bi bi-envelope me-1"></i>Данные для входа также отправлены на {{ email }}';
+
+  const btn = document.getElementById('login-btn');
+  btn.href = url;
+  btn.style.display = 'flex';
+}
+
+function showError() {
+  elapsedTimers.forEach(t => clearTimeout(t));
+  document.getElementById('icon').className = 'icon';
+  document.getElementById('icon').style.background = '#fef2f2';
+  document.getElementById('icon').style.color = '#dc2626';
+  document.getElementById('icon').innerHTML = '<i class="bi bi-exclamation-triangle-fill"></i>';
+  document.getElementById('title').textContent = 'Деплой занимает больше времени';
+  document.getElementById('subtitle').innerHTML = 'Не переживайте — система продолжает разворачиваться. Мы отправим письмо на {{ email }}, когда всё будет готово. Если письмо не придёт в течение 10 минут, напишите в поддержку.';
+  document.getElementById('steps').style.display = 'none';
+}
+
+let attempts = 0;
+const maxAttempts = 40; // 40 * 3s = 2 минуты опроса
+
+function poll() {
+  attempts++;
+  fetch('/register/status/' + regId)
+    .then(r => r.json())
+    .then(data => {
+      if (data.status === 'active' && data.deployed && data.url) {
+        showSuccess(data.url);
+      } else if (data.status === 'failed') {
+        showError();
+      } else if (attempts < maxAttempts) {
+        setTimeout(poll, 3000);
+      } else {
+        showError();
+      }
+    })
+    .catch(() => {
+      if (attempts < maxAttempts) setTimeout(poll, 3000);
+    });
+}
+
+setTimeout(poll, 2000);
+</script>
+{% include '_newyear.html' %}
+</body>
+</html>

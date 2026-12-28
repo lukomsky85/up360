@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+
+{% block title %}Проверка ведомости - {{ grade_sheet.name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="/dean/gradesheets/pending" class="btn btn-outline-secondary btn-sm mb-3">← Назад</a>
+    
+    <div class="card shadow-sm">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">{{ grade_sheet.name }}</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>Группа:</strong> {{ grade_sheet.group.name }}</p>
+                    <p><strong>Предмет:</strong> {{ grade_sheet.subject.title }}</p>
+                    <p><strong>Преподаватель:</strong> {{ grade_sheet.teacher.name }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>Семестр:</strong> {{ grade_sheet.semester }}</p>
+                    <p><strong>Учебный год:</strong> {{ grade_sheet.academic_year }}</p>
+                    <p><strong>{{ term.exam_type_label }}:</strong> {{ grade_sheet.exam_type }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white">
+        <h5 class="mb-0">📝 Оценки {{ term.students_of }}</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>№</th>
+                        <th>ФИО студента</th>
+                        <th>Оценка</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td><strong>{{ student.full_name }}</strong></td>
+                        <td>
+                            {% set grade = existing_grades.get(student.id) %}
+                            {% if grade %}
+                            <span class="badge {% if grade.grade == '5' or grade.grade == 'зачет' %}bg-success{% elif grade.grade == '4' %}bg-primary{% elif grade.grade == '3' %}bg-warning{% else %}bg-danger{% endif %}">
+                                {{ grade.grade }}
+                            </span>
+                            {% else %}
+                            <span class="badge bg-danger">Нет оценки</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card-footer bg-white">
+        <form method="POST" action="/dean/gradesheet/{{ grade_sheet.id }}/sign">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <button type="submit" name="action" value="sign" class="btn btn-success" 
+                            onclick="return confirm('Подписать ведомость?')">
+                        ✅ Подписать
+                    </button>
+                    <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#rejectModal">
+                        ❌ Вернуть
+                    </button>
+                </div>
+                <a href="/dean/gradesheet/{{ grade_sheet.id }}/export" class="btn btn-outline-success">📥 Экспорт в CSV</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Модальное окно отказа -->
+<div class="modal fade" id="rejectModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="/dean/gradesheet/{{ grade_sheet.id }}/sign">
+                <div class="modal-header bg-danger">
+                    <h5 class="modal-title">❌ Возврат ведомости</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Причина возврата</label>
+                        <textarea name="reason" class="form-control" rows="3" required 
+                                  placeholder="Укажите причину возврата ведомости..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" name="action" value="reject" class="btn btn-danger">Вернуть на доработку</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'email/base_email.html' %}
+
+{% block header_bg %}#10b981{% endblock %}
+
+{% block subject %}✅ Ведомость подписана{% endblock %}
+
+{% block content %}
+    <h2 style="color: #2c3e50; margin: 10px 0 20px;">✅ Ведомость подписана</h2>
+
+    <p><strong>Здравствуйте, {{ teacher.name }}!</strong></p>
+
+    <div style="background: #ecfdf5; border: 1px solid #10b981; padding: 15px; border-radius: 6px; margin: 20px 0;">
+        <p><strong>Ведомость:</strong> {{ gradesheet.name }}</p>
+        <p><strong>Группа:</strong> {{ gradesheet.group.name if gradesheet.group else '—' }}</p>
+        <p><strong>Предмет:</strong> {{ gradesheet.subject.title if gradesheet.subject else '—' }}</p>
+        <p><strong>Подписал:</strong> {{ signed_by.username }}</p>
+        <p><strong>Дата:</strong> {{ sign_date }}</p>
+    </div>
+
+    <p>Ваша ведомость была подписана деканатом. Теперь она доступна для просмотра и экспорта.</p>
+
+    <p style="text-align: center; margin-top: 25px;">
+        <a href="{{ url_for('teacher.gradesheets', _external=True) }}" class="button">Перейти к ведомостям →</a>
+    </p>
+{% endblock %}

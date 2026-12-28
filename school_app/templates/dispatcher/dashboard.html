@@ -1,0 +1,209 @@
+{% extends 'base.html' %}
+{% block title %}Диспетчер • Главная{% endblock %}
+{% block extra_css %}
+<style>
+.dp{--ink:#0f172a;--mut:#64748b;--line:#e3e8ef;--soft:#f6f8fb;--acc:#2563eb;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;--now:#f59e0b;color:var(--ink)}
+.dp-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.dp-head h1{font-size:1.55rem;font-weight:800;margin:0 0 2px}
+.dp-sub{color:var(--mut);font-size:.9rem}
+.dp-card{background:#fff;border:1px solid var(--line);border-radius:14px}
+.dp-sec{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:14px 18px 8px}
+.dp-sec h2{font-size:1rem;font-weight:700;margin:0}
+.dp-sec a,.dp-sec span{font-size:.82rem;text-decoration:none;color:var(--mut)}
+.dp-sec a{color:var(--acc)}
+/* сейчас */
+.now{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.now .tile{padding:14px 18px;display:block;text-decoration:none;color:var(--ink)}
+a.tile:hover{border-color:#bfd3f8}
+.tile .l{font-size:.8rem;color:var(--mut)}
+.tile .v{font-size:1.75rem;font-weight:800;line-height:1.1;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.tile .v small{font-size:.9rem;font-weight:600;color:var(--mut)}
+.tile.live{background:#0f172a;color:#fff;border-color:#0f172a}
+.tile.live .l{color:#94a3b8;display:flex;align-items:center;gap:7px}
+.tile.live .l b{color:var(--now)}
+.tile.live .l::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--now)}
+.tile.live .s{color:#cbd5e1;font-size:.84rem}
+.tile.bad .v{color:var(--bad)}
+/* пары сегодня */
+.pairs{display:flex;gap:6px;align-items:flex-end;height:96px;padding:6px 18px 0}
+.pairs .b{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.pairs .bar{width:100%;max-width:46px;background:#c7d7f5;border-radius:6px 6px 2px 2px;min-height:3px}
+.pairs .b.cur .bar{background:var(--now)}
+.pairs .b.past .bar{background:#e2e8f0}
+.pairs .n{font-size:.72rem;color:var(--mut);font-variant-numeric:tabular-nums}
+.pairs .c{font-size:.74rem;font-weight:700;font-variant-numeric:tabular-nums}
+.pairs-l{display:flex;gap:6px;padding:4px 18px 14px}
+.pairs-l span{flex:1;text-align:center;font-size:.68rem;color:var(--mut);white-space:nowrap;overflow:hidden}
+/* аудитории */
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;padding:0 18px 14px}
+.room{border:1px solid var(--line);border-radius:9px;padding:5px 7px 6px}
+.room.fr{border-color:#bbf7d0;background:#f7fef9}
+.room b{display:block;font-size:.78rem;margin-bottom:4px}
+.room .st{display:flex;gap:2px}
+.room .st i{flex:1;height:8px;border-radius:2px;background:#e8edf3}
+.room .st i.busy{background:#93b4ec}
+.room .st i.busy.cur{background:#1d4ed8}
+.room .st i.cur:not(.busy){background:#86efac}
+.rooms-l{display:flex;gap:14px;flex-wrap:wrap;padding:0 18px 14px;font-size:.74rem;color:var(--mut)}
+.rooms-l i{display:inline-block;width:10px;height:8px;border-radius:2px;margin-right:4px}
+/* неделя */
+.wk{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:6px 18px 16px}
+.wk a{display:block;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.wk a:hover{border-color:#bfd3f8}
+.wk a.today{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.wk .d{font-size:.76rem;color:var(--mut)}
+.wk .v{font-size:1.15rem;font-weight:800;font-variant-numeric:tabular-nums}
+.wk .bar{height:5px;border-radius:3px;background:#dbe7fb;margin-top:5px;overflow:hidden}
+.wk .bar i{display:block;height:100%;background:var(--acc)}
+/* проблемы */
+.todo{display:flex;gap:12px;align-items:flex-start;padding:11px 18px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink)}
+a.todo:hover{background:var(--soft);color:var(--ink)}
+.todo-c{min-width:38px;height:32px;padding:0 6px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:.92rem;font-variant-numeric:tabular-nums}
+.todo.bad .todo-c{background:#fee2e2;color:var(--bad)}.todo.warn .todo-c{background:#fef3c7;color:var(--warn)}.todo.info .todo-c{background:#eff6ff;color:var(--acc)}
+.todo.ok .todo-c{background:#dcfce7;color:var(--ok)}
+.todo-t{font-size:.88rem;line-height:1.35}.todo-s{font-size:.77rem;color:var(--mut);margin-top:2px}
+.sb{display:grid;grid-template-columns:80px minmax(0,1fr);gap:10px;padding:9px 18px;border-top:1px solid var(--line);font-size:.85rem}
+.sb-d{color:var(--mut);font-variant-numeric:tabular-nums}.sb-d b{color:var(--ink)}
+.tag{display:inline-block;font-size:.7rem;font-weight:600;padding:1px 7px;border-radius:20px;margin-left:4px}
+.tag.off{background:#fee2e2;color:var(--bad)}.tag.sub{background:#fef3c7;color:#92400e}
+.dp-empty{padding:12px 18px 16px;border-top:1px solid var(--line);color:var(--mut);font-size:.88rem}
+.pub{display:flex;gap:8px;align-items:center;padding:0 18px 16px;font-size:.84rem}
+.pub input{flex:1;min-width:0;font-size:.82rem}
+@media(max-width:1100px){.now{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.now{grid-template-columns:1fr 1fr}.now .tile.live{grid-column:1/-1}.wk{grid-template-columns:repeat(3,1fr)}}
+</style>
+{% endblock %}
+{% block content %}
+{% set d = b.day %}{% set p = b.prob %}
+<div class="dp">
+  <div class="dp-head">
+    <div>
+      <h1>Расписание</h1>
+      <div class="dp-sub">{{ S.DAYS_LOWER[b.today.isoweekday()]|capitalize }}, {{ S.human_date(b.today) }} · {{ 'числитель' if S.is_odd(b.today) else 'знаменатель' }} · {{ b.now.strftime('%H:%M') }}</div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{{ url_for('substitutions.index') }}" class="btn btn-outline-secondary btn-sm px-3"><i class="bi bi-arrow-left-right me-1"></i>Замены</a>
+      <a href="{{ url_for('schedule.week') }}" class="btn btn-outline-secondary btn-sm px-3"><i class="bi bi-calendar-week me-1"></i>По датам</a>
+      <a href="{{ url_for('schedule.index') }}" class="btn btn-primary btn-sm px-3"><i class="bi bi-grid-3x3-gap me-1"></i>Составление</a>
+    </div>
+  </div>
+
+  <div class="now">
+    {% if d and d.cur %}{% set lt = b.times.get(d.cur) %}
+    <a class="dp-card tile live" href="{{ url_for('schedule.week') }}">
+      <div class="l">Сейчас <b>{{ d.cur }} пара</b>{% if lt %} · до {{ lt.end_time }}{% endif %}</div>
+      <div class="v">{{ d.by_pair.get(d.cur, 0) }} <small style="color:#94a3b8">занятий</small></div>
+      <div class="s">{{ d.cur_groups }} групп на парах{% if d.next %} · далее {{ d.next }} пара в {{ b.times[d.next].start_time if b.times.get(d.next) else '' }}{% endif %}</div>
+    </a>
+    {% elif d and d.next %}{% set lt = b.times.get(d.next) %}
+    <a class="dp-card tile live" href="{{ url_for('schedule.week') }}">
+      <div class="l">Далее <b>{{ d.next }} пара</b>{% if lt %} · в {{ lt.start_time }}{% endif %}</div>
+      <div class="v">{{ d.by_pair.get(d.next, 0) }} <small style="color:#94a3b8">занятий</small></div>
+      <div class="s">Сейчас перерыв</div>
+    </a>
+    {% else %}
+    <div class="dp-card tile live"><div class="l">Сейчас</div><div class="v" style="font-size:1.2rem">Занятий нет</div>
+      <div class="s">{% if d and d.pairs %}Пары на сегодня закончились{% else %}Сегодня по расписанию пар нет{% endif %}</div></div>
+    {% endif %}
+    <a class="dp-card tile" href="{{ url_for('schedule.week') }}">
+      <div class="l">Сегодня пар</div><div class="v">{{ d.pairs if d else '—' }}</div>
+      <div class="l">{% if d %}{{ d.groups }} групп, {{ d.teachers }} преп.{% if d.cancelled %}, отмен {{ d.cancelled }}{% endif %}{% endif %}</div>
+    </a>
+    <a class="dp-card tile" href="{{ url_for('dispatcher.auditoriums') }}">
+      <div class="l">Свободно аудиторий {{ 'сейчас' if d and d.cur else ('на ' ~ d.focus ~ ' пару' if d and d.focus else '') }}</div>
+      <div class="v">{{ d.free_focus|length if d and d.focus else auditoriums_count }} <small>из {{ auditoriums_count }}</small></div>
+      <div class="l">{% if d %}сегодня занято хотя бы раз: {{ d.used_rooms|length }}{% endif %}</div>
+    </a>
+    <a class="dp-card tile{{ ' bad' if b.conf }}" href="{{ url_for('schedule.week') }}">
+      <div class="l">Конфликты на неделе</div><div class="v">{{ b.conf|length }}</div>
+      <div class="l">{{ 'преподаватель, аудитория или группа заняты дважды' if b.conf else 'пересечений нет' }}</div>
+    </a>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-7">
+      {% if d %}
+      <section class="dp-card mb-3" aria-labelledby="h-pairs">
+        <div class="dp-sec"><h2 id="h-pairs">Пары сегодня</h2><span>занятий в каждой паре</span></div>
+        {% if d.pairs %}
+        <div class="pairs" aria-hidden="true">
+          {% for n, lt in b.times.items() %}{% set c = d.by_pair.get(n, 0) %}
+          <div class="b{{ ' cur' if n == d.cur }}{{ ' past' if lt and lt.end_time < b.now.strftime('%H:%M') and n != d.cur }}" title="{{ n }} пара: {{ c }}">
+            <span class="c">{{ c or '' }}</span><div class="bar" style="height:{{ (c / d.max_pair * 64)|round(0)|int if c else 3 }}px"></div></div>
+          {% endfor %}
+        </div>
+        <div class="pairs-l">{% for n, lt in b.times.items() %}<span>{{ n }}{% if lt %} · {{ lt.start_time }}{% endif %}</span>{% endfor %}</div>
+        <div class="visually-hidden">{% for n, lt in b.times.items() %}{{ n }} пара — {{ d.by_pair.get(n, 0) }} занятий. {% endfor %}</div>
+        {% else %}<div class="dp-empty">Сегодня пар нет.</div>{% endif %}
+      </section>
+
+      {% endif %}
+      {% if b.week %}
+      <section class="dp-card mb-3" aria-labelledby="h-week">
+        <div class="dp-sec"><h2 id="h-week">Эта неделя</h2><a href="{{ url_for('schedule.week') }}">расписание по датам</a></div>
+        <div class="wk">{% for x in b.week.days %}
+          <a href="{{ url_for('schedule.week', d=x.date) }}" class="{{ 'today' if x.date == b.today }}">
+            <div class="d">{{ S.DAYS_SHORT[x.date.isoweekday()] }}, {{ x.date.strftime('%d.%m') }}</div>
+            <div class="v">{{ x.n }}</div><div class="bar"><i style="width:{{ (x.n / b.week.max * 100)|round(0)|int }}%"></i></div></a>{% endfor %}
+        </div>
+      </section>
+      {% endif %}
+      {% if d %}
+      <section class="dp-card mb-3" aria-labelledby="h-rooms">
+        <div class="dp-sec"><h2 id="h-rooms">Аудитории сегодня</h2><a href="{{ url_for('schedule.week', mode='room') }}">по датам</a></div>
+        {% if d.rooms %}
+        <div class="rooms">{% for r in d.rooms %}{% set rb = d.busy.get(r.id, {}) %}
+          <div class="room{{ ' fr' if d.focus and d.focus not in rb }}" title="{{ r.number }}: {% for n in b.times %}{{ n }} — {{ rb.get(n)|join(', ') if rb.get(n) else 'свободна' }}{{ '; ' if not loop.last }}{% endfor %}">
+            <b>{{ r.number }}</b><span class="st">{% for n in b.times %}<i class="{{ 'busy' if rb.get(n) }}{{ ' cur' if n == d.focus }}"></i>{% endfor %}</span></div>{% endfor %}
+        </div>
+        <div class="rooms-l"><span><i style="background:#93b4ec"></i>занята</span><span><i style="background:#1d4ed8"></i>занята {{ 'сейчас' if d.cur else 'в ближайшую пару' }}</span><span><i style="background:#86efac"></i>свободна {{ 'сейчас' if d.cur else 'в ближайшую пару' }}</span><span>полоски — пары с 1-й по {{ b.times|length }}-ю</span></div>
+        {% else %}<div class="dp-empty">Аудитории не заведены.</div>{% endif %}
+      </section>
+      {% endif %}
+
+    </div>
+
+    <div class="col-lg-5">
+      <section class="dp-card mb-3" aria-labelledby="h-todo">
+        <div class="dp-sec"><h2 id="h-todo">Требует внимания</h2></div>
+        {% set any_ = namespace(v=false) %}
+        {% if b.conf %}{% set any_.v = true %}
+        <a class="todo bad" href="{{ url_for('schedule.week') }}"><span class="todo-c">{{ b.conf|length }}</span>
+          <span><span class="todo-t">конфликтов в расписании на этой неделе</span>
+            <span class="todo-s d-block">например, {{ S.DAYS_SHORT[b.conf[0].date.isoweekday()] }} {{ b.conf[0].date.strftime('%d.%m') }}, {{ b.conf[0].pair }} пара — {{ b.conf[0].text }}</span></span></a>{% endif %}
+        {% if p and p.empty %}{% set any_.v = true %}
+        <a class="todo warn" href="{{ url_for('schedule.index', g=p.empty[0].id) }}"><span class="todo-c">{{ p.empty|length }}</span>
+          <span><span class="todo-t">групп с нагрузкой, но без занятий на ближайшие 2 недели</span>
+            <span class="todo-s d-block">{{ p.empty[:6]|map(attribute='name')|join(', ') }}{% if p.empty|length > 6 %}…{% endif %}</span></span></a>{% endif %}
+        {% if p and p.no_room %}{% set any_.v = true %}
+        <a class="todo info" href="{{ url_for('schedule.week', g=p.no_room[0].group_id, d=b.monday) }}"><span class="todo-c">{{ p.no_room|length }}</span>
+          <span><span class="todo-t">занятий без аудитории на этой неделе</span>
+            <span class="todo-s d-block">{{ p.no_room|map(attribute='group')|map(attribute='name')|unique|list|sort|join(', ')|truncate(90) }}</span></span></a>{% endif %}
+        {% if p and p.tpl_conf %}{% set any_.v = true %}
+        <a class="todo warn" href="{{ url_for('schedule.index') }}"><span class="todo-c">{{ p.tpl_conf }}</span>
+          <span><span class="todo-t">конфликтов в шаблоне семестра</span><span class="todo-s d-block">исправьте до раскладки на даты</span></span></a>{% endif %}
+        {% if p %}
+        <a class="todo {{ 'ok' if p.with_load and p.with_tpl >= p.with_load else 'info' }}" href="{{ url_for('schedule.index') }}"><span class="todo-c">{{ p.with_tpl }}</span>
+          <span><span class="todo-t">групп с шаблоном недели из {{ p.with_load }} с нагрузкой</span>
+            <span class="todo-s d-block">{{ S.TERMS[p.term]|lower }} {{ p.year }}{% if p.with_tpl < p.with_load %} — остальным поможет автосоставление{% endif %}</span></span></a>{% endif %}
+        {% if not any_.v %}<div class="dp-empty" style="color:var(--ok)"><i class="bi bi-check-circle me-1"></i>Конфликтов и пропусков на этой неделе нет.</div>{% endif %}
+      </section>
+
+      <section class="dp-card mb-3" aria-labelledby="h-subs">
+        <div class="dp-sec"><h2 id="h-subs">Замены на неделю</h2><a href="{{ url_for('substitutions.index') }}">назначить</a></div>
+        {% for s in b.week_subs %}
+        <div class="sb"><span class="sb-d"><b>{{ s.date.strftime('%d.%m') }}</b>, {{ s.lesson_number }} п.</span>
+          <span>{{ s.group.name if s.group else '' }} · {{ (s.new_subject or s.subject).title if (s.new_subject or s.subject) else '' }}
+            {% if s.kind == 'cancel' %}<span class="tag off">отмена</span>{% else %}<span class="tag sub">{{ s.new_teacher.name if s.new_teacher else 'замена' }}</span>{% endif %}</span></div>
+        {% else %}<div class="dp-empty">На ближайшую неделю замен нет.</div>{% endfor %}
+      </section>
+
+      <section class="dp-card mb-3" aria-labelledby="h-pub">
+        <div class="dp-sec"><h2 id="h-pub">Публичное расписание</h2><a href="{{ url_for('public.index') }}" target="_blank" rel="noopener">открыть</a></div>
+        <div class="pub"><input class="form-control form-control-sm" readonly value="{{ url_for('public.index', _external=True) }}" aria-label="Ссылка на публичное расписание" onclick="this.select()">
+          <button type="button" class="btn btn-sm btn-outline-secondary" onclick="var i=this.previousElementSibling;i.select();navigator.clipboard&&navigator.clipboard.writeText(i.value);this.textContent='Скопировано'">Копировать</button></div>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

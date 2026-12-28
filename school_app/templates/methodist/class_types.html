@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}Виды занятий • Методист{% endblock %}
+{% block extra_css %}
+<style>
+.ct-card{background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.07),0 4px 16px rgba(0,0,0,.05);border:1px solid #f1f5f9;transition:box-shadow .2s,transform .15s;}
+.ct-card:hover{box-shadow:0 4px 12px rgba(0,0,0,.1);transform:translateY(-1px);}
+</style>
+{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Виды занятий</h1>
+    <p class="text-muted small mb-0">{{ class_types|length }} типов</p>
+  </div>
+  <button class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#addTypeModal">
+    <i class="bi bi-plus-lg me-2"></i>Добавить тип
+  </button>
+</div>
+
+<div class="row g-3">
+  {% for ct in class_types %}
+  <div class="col-md-4 col-lg-3">
+    <div class="ct-card p-4 text-center">
+      <div class="fs-2 mb-2">{{ ct.icon or '📚' }}</div>
+      <h6 class="fw-bold mb-1">{{ ct.name }}</h6>
+      {% if ct.code %}<div class="badge bg-secondary bg-opacity-10 text-secondary mb-2">{{ ct.code }}</div>{% endif %}
+      <div class="text-muted small mb-3">{{ ct.workloads|length }} записей нагрузки</div>
+      <div class="d-flex justify-content-center gap-2">
+        <a href="{{ url_for('methodist.edit_class_type', id=ct.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+        <a href="{{ url_for('methodist.delete_class_type', id=ct.id) }}" class="btn btn-sm btn-outline-danger"
+           onclick="return confirm('Удалить вид занятия «{{ ct.name }}»?')"><i class="bi bi-trash"></i></a>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12 text-center py-5 text-muted">
+    <i class="bi bi-tag fs-1 d-block mb-2 opacity-25"></i>
+    <p>Виды занятий не добавлены</p>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Модальное окно -->
+<div class="modal fade" id="addTypeModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:16px;border:none">
+      <div class="modal-header border-0 pt-4 px-4 pb-0">
+        <h5 class="modal-title fw-bold"><i class="bi bi-tag me-2 text-primary"></i>Новый вид занятия</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{{ url_for('methodist.class_types') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body px-4 py-3">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Название <span class="text-danger">*</span></label>
+            <input type="text" name="name" class="form-control" required style="border-radius:10px" placeholder="Лекция">
+          </div>
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Код</label>
+              <input type="text" name="code" class="form-control" style="border-radius:10px" placeholder="ЛК">
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Иконка (эмодзи)</label>
+              <input type="text" name="icon" class="form-control" style="border-radius:10px" placeholder="📚">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-0 px-4 pb-4 pt-0">
+          <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Отмена</button>
+          <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Добавить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

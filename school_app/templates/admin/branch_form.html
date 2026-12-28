@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+{% block title %}{{ br.name if br and br.id else 'Новый филиал' }}{% endblock %}
+{% block extra_css %}
+<style>
+.bf{max-width:980px}
+.bf-head{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.bf-head h1{font-size:1.45rem;font-weight:700;margin:0}
+.bf-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+.bf-card{background:#fff;border:1px solid var(--line,#e2e8f0);border-radius:14px;padding:18px 20px}
+.bf-card h2{font-size:1rem;font-weight:700;margin:0 0 4px}
+.bf-card .sub{color:var(--ink-muted,#64748b);font-size:.84rem;margin:0 0 14px}
+.bf-card + .bf-card{margin-top:18px}
+.bf .form-label{font-size:.84rem;font-weight:600;color:#334155;margin-bottom:4px}
+.bf .form-control,.bf .form-select{border-radius:10px}
+.bf-fac{max-height:340px;overflow:auto;border:1px solid var(--line,#e2e8f0);border-radius:10px}
+.bf-fac label{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-bottom:1px solid #f1f5f9;cursor:pointer;font-size:.9rem}
+.bf-fac label:last-child{border-bottom:0}
+.bf-fac label:hover{background:#f8fafc}
+.bf-fac input{margin-top:3px}
+.bf-fac small{display:block;color:var(--ink-muted,#64748b);font-size:.78rem}
+.bf-fac .other{color:#b45309}
+.bf-staff{list-style:none;padding:0;margin:0;font-size:.88rem}
+.bf-staff li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #f1f5f9}
+.bf-staff li:last-child{border-bottom:0}
+.bf-staff a{color:var(--ink,#0f172a);font-weight:600;text-decoration:none}
+.bf-staff a:hover{text-decoration:underline}
+.bf-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
+.bf-danger{margin-left:auto}
+.bf-gone{margin-top:34px;padding-top:18px;border-top:1px solid var(--line,#e2e8f0);scroll-margin-top:80px}
+.bf-gone>h2{font-size:1rem;font-weight:700;margin:0 0 12px}
+.bf-ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.bf-way{background:#fff;border:1px solid var(--line,#e2e8f0);border-radius:14px;padding:16px 18px}
+.bf-way h3{font-size:.92rem;font-weight:700;margin:0 0 6px}
+.bf-way p{font-size:.84rem;color:#475569;margin:0 0 12px}
+.bf-way.danger{border-color:#fecaca}
+.bf-way.danger h3{color:#b91c1c}
+.bf-confirm{display:grid;gap:8px}
+.bf-confirm .form-label{font-weight:500;font-size:.82rem;margin:0}
+.bf-confirm .btn{justify-self:start}
+@media (max-width:860px){.bf-grid,.bf-ways{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+{% block content %}
+{% set is_new = not br or not br.id %}
+<div class="bf">
+  <div class="bf-head">
+    <a href="{{ url_for('branches.index') }}" class="btn btn-sm btn-outline-secondary" aria-label="К списку филиалов"><i class="bi bi-arrow-left"></i></a>
+    <h1>{{ 'Новый филиал' if is_new else br.name }}</h1>
+  </div>
+
+  <form method="post" id="bfForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="bf-grid">
+      <div>
+        <div class="bf-card">
+          <h2>Филиал</h2>
+          <p class="sub">Полное название, руководитель и адрес печатаются в шапках ведомостей и сводных ведомостей групп филиала.</p>
+          <div class="mb-3">
+            <label class="form-label" for="f_name">Краткое название <span class="text-danger">*</span></label>
+            <input id="f_name" name="name" class="form-control" required maxlength="120" value="{{ br.name or '' }}" placeholder="Филиал в г. Тобольске">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="f_full">Полное название</label>
+            <textarea id="f_full" name="full_name" class="form-control" rows="2" maxlength="500" placeholder="Тобольский филиал федерального государственного бюджетного образовательного учреждения …">{{ br.full_name or '' }}</textarea>
+          </div>
+          <div class="row g-3">
+            <div class="col-sm-7"><label class="form-label" for="f_head">Руководитель</label>
+              <input id="f_head" name="head_name" class="form-control" maxlength="150" value="{{ br.head_name or '' }}" placeholder="Фамилия Имя Отчество"></div>
+            <div class="col-sm-5"><label class="form-label" for="f_pos">Должность</label>
+              <input id="f_pos" name="head_position" class="form-control" maxlength="150" value="{{ br.head_position or '' }}" placeholder="Директор филиала"></div>
+            <div class="col-12"><label class="form-label" for="f_addr">Адрес</label>
+              <input id="f_addr" name="address" class="form-control" maxlength="300" value="{{ br.address or '' }}"></div>
+            <div class="col-sm-5"><label class="form-label" for="f_phone">Телефон</label>
+              <input id="f_phone" name="phone" class="form-control" maxlength="60" value="{{ br.phone or '' }}" inputmode="tel"></div>
+            <div class="col-sm-4"><label class="form-label" for="f_email">Почта</label>
+              <input id="f_email" name="email" type="email" class="form-control" maxlength="120" value="{{ br.email or '' }}"></div>
+            <div class="col-sm-3"><label class="form-label" for="f_kpp">КПП</label>
+              <input id="f_kpp" name="kpp" class="form-control" maxlength="9" inputmode="numeric" pattern="\d{9}" value="{{ br.kpp or '' }}"></div>
+          </div>
+          {% if not is_new %}
+          <div class="form-check mt-3">
+            <input class="form-check-input" type="checkbox" name="is_active" value="1" id="f_act" {{ 'checked' if br.is_active != false }}>
+            <label class="form-check-label" for="f_act">Филиал работает</label>
+            <div class="form-text">Отключённый филиал остаётся в системе со всеми данными, его нельзя выбрать для новых сотрудников.</div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div>
+        <div class="bf-card">
+          <h2>{{ term.faculties if term is defined else 'Отделения' }} филиала</h2>
+          <p class="sub">Группы и студенты отмеченных отделений относятся к филиалу. Снимите отметку — отделение вернётся в головную организацию.</p>
+          {% if faculties %}
+          <div class="bf-fac">
+            {% for f in faculties %}
+            <label><input type="checkbox" class="form-check-input" name="faculty_ids" value="{{ f.id }}" {{ 'checked' if br.id and f.branch_id == br.id }}>
+              <span>{{ f.name }}
+                {% if f.branch_id and (not br.id or f.branch_id != br.id) %}<small class="other">сейчас в филиале «{{ f.branch.name if f.branch else '?' }}»</small>
+                {% elif not f.branch_id %}<small>головная организация</small>{% endif %}</span></label>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="text-muted small mb-0">Отделений пока нет. Создайте их в разделе «Структура».</p>
+          {% endif %}
+        </div>
+
+        {% if not is_new %}
+        <div class="bf-card">
+          <h2>Сотрудники филиала</h2>
+          <p class="sub">Видят только этот филиал. Закрепить сотрудника — в его карточке в разделе «Люди».</p>
+          {% if staff %}
+          <ul class="bf-staff">
+            {% for u in staff %}<li><a href="{{ url_for('admin.admin_edit_user', id=u.id) }}">{{ u.full_name or u.username }}</a><span class="text-muted">{{ role_label(u.role_name) }}</span></li>{% endfor %}
+          </ul>
+          {% else %}<p class="text-muted small mb-0">Пока никого. Сотрудники головной организации видят филиал, выбрав его в шапке.</p>{% endif %}
+        </div>
+        <div class="bf-card">
+          <h2>Свой сервер</h2>
+          {% if peer and peer.status == 'active' %}
+          <p class="sub mb-2">Филиал работает на своём сервере. Его данные правятся там и приходят сюда сами{% if peer.last_seen %}; последняя связь {{ peer.last_seen|replace('T', ' ') }} UTC{% endif %}.</p>
+          {% elif peer and peer.status == 'issued' %}
+          <p class="sub mb-2">Ключ подключения выдан — ждём, когда на сервере филиала его введут.</p>
+          {% else %}
+          <p class="sub mb-2">Сейчас филиал работает в этой системе. Его можно перевести на отдельный сервер — в нашем облаке или у себя; данные будут синхронизироваться.</p>
+          {% endif %}
+          <a href="{{ url_for('sync.index') }}" class="btn btn-sm btn-outline-secondary">Серверы филиалов</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="bf-bar">
+      <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>{{ 'Создать филиал' if is_new else 'Сохранить' }}</button>
+      <a href="{{ url_for('branches.index') }}" class="btn btn-light">Отмена</a>
+      {% if not is_new %}<a href="#bfGone" class="btn btn-link text-danger bf-danger">Удалить или отделить филиал…</a>{% endif %}
+    </div>
+  </form>
+  {% if not is_new %}
+  <form method="post" id="bfDel" action="{{ url_for('branches.delete', id=br.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"></form>
+  {% set srv_on = peer and peer.status in ('active', 'issued') %}
+  <section class="bf-gone" id="bfGone" aria-labelledby="bfGoneH">
+    <h2 id="bfGoneH">Если филиал больше не нужен</h2>
+    <div class="bf-ways">
+      <div class="bf-way">
+        <h3>Отключить</h3>
+        <p>Данные остаются, филиал помечается «отключён» и не предлагается для новых сотрудников. Снимите отметку «Филиал работает» выше и сохраните.</p>
+      </div>
+      <div class="bf-way">
+        <h3>Отделить — пусть работает самостоятельно</h3>
+        {% if srv_on %}
+        <p>У филиала свой сервер. На нём администратор филиала открывает «Серверы филиалов» и нажимает «Работать самостоятельно» — сервер станет отдельной организацией со всеми своими данными. Затем здесь отключите его сервер и, если нужно, удалите филиал.</p>
+        <form method="POST" action="{{ url_for('sync.revoke', id=br.id) }}" onsubmit="return confirm('Отключить сервер филиала «{{ br.name|e }}»? Его изменения перестанут приходить сюда.')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-outline-secondary">Отключить сервер филиала</button>
+        </form>
+        {% else %}
+        <p>Сначала переведите филиал на свой сервер (кнопка «Выдать ключ» в «Серверах филиалов»): туда перейдут его отделения, группы, студенты, журналы. Потом на сервере филиала нажмите «Работать самостоятельно», а здесь удалите филиал.</p>
+        <a href="{{ url_for('sync.index') }}" class="btn btn-sm btn-outline-secondary">Серверы филиалов</a>
+        {% endif %}
+      </div>
+      <div class="bf-way danger">
+        <h3>Удалить</h3>
+        {% if bst and bst.empty %}
+        <p>В филиале нет отделений, аудиторий, сотрудников и приказов — его можно просто удалить.</p>
+        <button type="submit" form="bfDel" class="btn btn-sm btn-outline-danger" onclick="return confirm('Удалить филиал «{{ br.name|e }}»?')">Удалить филиал</button>
+        {% elif srv_on %}
+        <p>Пока у филиала подключён свой сервер, удалить его нельзя — сначала отключите сервер.</p>
+        {% else %}
+        <p>Вместе с филиалом удалятся его отделения ({{ bst.faculties or 0 }}), группы ({{ bst.groups or 0 }}), студенты ({{ bst.students or 0 }}) с оценками и журналами, аудитории ({{ bst.rooms or 0 }}), сотрудники ({{ bst.staff or 0 }}), приказы ({{ bst.orders or 0 }}). Планы, РПД, дисциплины и преподаватели останутся. Перед удалением сохраняется резервная копия базы.</p>
+        <form method="POST" action="{{ url_for('branches.purge', id=br.id) }}" class="bf-confirm" onsubmit="return confirm('Удалить филиал «{{ br.name|e }}» со всеми данными? Вернуть можно только из резервной копии.')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="form-label" for="bfName">Для подтверждения введите название: <b>{{ br.name }}</b></label>
+          <input id="bfName" name="confirm_name" class="form-control form-control-sm" autocomplete="off" required>
+          <button class="btn btn-sm btn-danger">Удалить вместе с данными</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

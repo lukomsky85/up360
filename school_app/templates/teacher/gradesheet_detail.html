@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}{{ grade_sheet.name }} • Ведомость{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-4 flex-wrap no-print">
+  <a href="{{ url_for('teacher.gradesheets') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+  <div class="flex-grow-1">
+    <h1 class="h4 fw-bold mb-0">{{ grade_sheet.name }}</h1>
+    <p class="text-muted small mb-0">
+      {{ grade_sheet.group.name if grade_sheet.group else '—' }} ·
+      {{ grade_sheet.subject.title if grade_sheet.subject else '—' }} ·
+      {{ grade_sheet.semester }}
+    </p>
+  </div>
+  <span class="badge rounded-pill {{ {'draft':'text-bg-light','pending':'text-bg-primary','submitted':'text-bg-primary','signed':'text-bg-success'}.get(grade_sheet.status, 'text-bg-light') }} px-3 py-2">{{ SF.STATUS.get(grade_sheet.status, grade_sheet.status) }}</span>
+  {% if grade_sheet.status == 'draft' %}
+  <a href="{{ url_for('teacher.fill_gradesheet', id=grade_sheet.id) }}" class="btn btn-primary px-4"><i class="bi bi-pencil me-1"></i>{{ 'Продолжить заполнение' if v.graded else 'Заполнить' }}</a>
+  {% if not n_missing and v.total %}
+  <form method="POST" action="{{ url_for('teacher.submit_gradesheet', id=grade_sheet.id) }}" class="d-inline"
+        onsubmit="return confirm('Отправить ведомость в деканат на подпись?')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-success px-4"><i class="bi bi-send me-1"></i>Отправить на подпись</button>
+  </form>
+  {% endif %}
+  {% elif grade_sheet.status in ('pending', 'submitted') %}
+  <form method="POST" action="{{ url_for('teacher.withdraw_gradesheet', id=grade_sheet.id) }}" class="d-inline"
+        onsubmit="return confirm('Отозвать ведомость с подписи, чтобы исправить оценки?')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-outline-secondary px-4"><i class="bi bi-arrow-counterclockwise me-1"></i>Отозвать с подписи</button>
+  </form>
+  {% endif %}
+</div>
+{% if returned %}
+<div class="alert alert-warning no-print" role="alert"><b>Деканат вернул ведомость на доработку</b>{% if returned.reason %}: {{ returned.reason }}{% endif %}.</div>
+{% elif grade_sheet.status == 'draft' and n_missing %}
+<div class="alert alert-light border no-print small" role="status">Нет оценки у {{ n_missing }} из {{ v.total }}. Когда заполните всех, ведомость можно отправить на подпись.</div>
+{% elif grade_sheet.status in ('pending', 'submitted') %}
+<div class="alert alert-primary no-print small" role="status">Ведомость в деканате на подписи. Чтобы исправить оценку, отзовите её.</div>
+{% endif %}
+{% include 'gradesheets/_sheet.html' %}
+{% endblock %}

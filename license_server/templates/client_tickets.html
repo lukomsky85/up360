@@ -1,0 +1,106 @@
+{% extends 'client_base.html' %}
+{% block title %}Мои обращения{% endblock %}
+
+{% block content %}
+
+<div class="d-flex align-items-center justify-content-between mb-4" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px">
+  <div>
+    <h2 style="font-size:1.3rem;font-weight:800;margin-bottom:4px">Мои обращения</h2>
+    <div style="font-size:.82rem;color:#64748b">История запросов в поддержку</div>
+  </div>
+  <a href="/dashboard/support" class="btn-primary-sm">
+    <i class="bi bi-plus-lg"></i>Новое обращение
+  </a>
+</div>
+
+{% if tickets %}
+
+<!-- Статистика -->
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px">
+  {% set counts = {'new': tickets|selectattr('status','eq','new')|list|length,
+                   'in_progress': tickets|selectattr('status','eq','in_progress')|list|length,
+                   'resolved': tickets|selectattr('status','eq','resolved')|list|length,
+                   'total': tickets|length} %}
+  {% for lbl, val, bg, clr in [
+    ('Всего',     counts.total,       '#f8fafc','#374151'),
+    ('Новых',     counts.new,         '#eff6ff','#1a56db'),
+    ('В работе',  counts.in_progress, '#fffbeb','#92400e'),
+    ('Решено',    counts.resolved,    '#f0fdf4','#16a34a'),
+  ] %}
+  <div style="background:{{ bg }};border:1px solid #e8ecf0;border-radius:12px;padding:14px 16px;text-align:center">
+    <div style="font-size:1.6rem;font-weight:800;color:{{ clr }};line-height:1">{{ val }}</div>
+    <div style="font-size:.74rem;color:#64748b;margin-top:3px">{{ lbl }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Список обращений -->
+<div style="display:flex;flex-direction:column;gap:10px">
+{% for t in tickets %}
+{% set st_map = {
+  'new':         ('#eff6ff','#1a56db','⏳ Новое'),
+  'in_progress': ('#fffbeb','#92400e','🔄 В работе'),
+  'resolved':    ('#f0fdf4','#16a34a','✅ Решено'),
+  'rejected':    ('#f1f5f9','#64748b','❌ Отклонено'),
+} %}
+{% set st = st_map.get(t.status, ('#f1f5f9','#64748b', t.status)) %}
+{% set type_icons = {'bug':'🐛','feature':'💡','question':'❓','other':'💬'} %}
+
+<a href="/dashboard/tickets/{{ t.id }}"
+   style="display:flex;align-items:center;gap:14px;background:#fff;border-radius:12px;
+          border:1px solid {{ '#bbf7d0' if t.developer_response else '#e8ecf0' }};
+          padding:14px 18px;text-decoration:none;color:inherit;
+          transition:box-shadow .15s,border-color .15s"
+   onmouseover="this.style.boxShadow='0 4px 12px rgba(0,0,0,.08)'"
+   onmouseout="this.style.boxShadow=''">
+
+  <!-- Иконка типа -->
+  <div style="width:38px;height:38px;border-radius:10px;background:#f7f9fb;
+              display:flex;align-items:center;justify-content:center;
+              font-size:1.1rem;flex-shrink:0">
+    {{ type_icons.get(t.type, '💬') }}
+  </div>
+
+  <!-- Содержание -->
+  <div style="flex:1;min-width:0">
+    <div style="font-weight:700;font-size:.9rem;color:#0d1117;margin-bottom:3px;
+                white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+      {{ t.title }}
+    </div>
+    <div style="font-size:.76rem;color:#94a3b8">
+      {{ t.created_at.strftime('%d.%m.%Y %H:%M') if t.created_at else '—' }}
+      {% if t.developer_response %}
+      &nbsp;·&nbsp;
+      <span style="color:#16a34a;font-weight:600">
+        <i class="bi bi-chat-left-text"></i> Есть ответ
+      </span>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Статус -->
+  <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
+    <span style="background:{{ st[0] }};color:{{ st[1] }};padding:3px 10px;
+                 border-radius:20px;font-size:.7rem;font-weight:700">
+      {{ st[2] }}
+    </span>
+    <i class="bi bi-chevron-right" style="color:#94a3b8;font-size:.8rem"></i>
+  </div>
+</a>
+{% endfor %}
+</div>
+
+{% else %}
+<div class="card" style="text-align:center;padding:60px 32px">
+  <i class="bi bi-chat-square-dots" style="font-size:3rem;color:#94a3b8;display:block;margin-bottom:16px;opacity:.4"></i>
+  <h4 style="font-weight:800;margin-bottom:8px">Обращений пока нет</h4>
+  <p style="color:#64748b;margin-bottom:24px;font-size:.875rem">
+    Если есть вопрос или проблема — напишите нам
+  </p>
+  <a href="/dashboard/support" class="btn-primary-sm" style="display:inline-flex">
+    <i class="bi bi-plus-lg"></i>Создать обращение
+  </a>
+</div>
+{% endif %}
+
+{% endblock %}

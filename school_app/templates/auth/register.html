@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% block title %}Регистрация — Бесплатный пробный период{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-5 col-md-7">
+        <div class="card shadow-sm" style="border-radius: 0;">
+            <div class="card-header bg-white text-center py-4">
+                <i class="fas fa-user-plus text-primary fs-1"></i>
+                <h4 class="mt-3 mb-0">Регистрация</h4>
+                <small class="text-muted">14 дней бесплатного пробного периода</small>
+            </div>
+            <div class="card-body p-4">
+                <!-- Преимущества триала -->
+                <div class="alert alert-success mb-4">
+                    <div class="d-flex align-items-start">
+                        <i class="fas fa-gift me-2 mt-1"></i>
+                        <div>
+                            <strong>Что входит в пробный период:</strong>
+                            <ul class="mb-0 mt-2 small">
+                                <li>✅ До 50 пользователей</li>
+                                <li>✅ Все основные функции</li>
+                                <li>✅ Электронные ведомости</li>
+                                <li>✅ Учёт нагрузки</li>
+                                <li>✅ Базовые отчеты</li>
+                                <li>✅ Техническая поддержка</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                
+                <form method="POST" action="/register">
+                    <div class="mb-3">
+                        <label for="full_name" class="form-label">
+                            <i class="fas fa-user me-1"></i>ФИО
+                        </label>
+                        <input type="text" class="form-control" id="full_name" name="full_name" 
+                               placeholder="Иванов Иван Иванович" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="username" class="form-label">
+                            <i class="fas fa-at me-1"></i>Логин <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" class="form-control" id="username" name="username" 
+                               placeholder="Придумайте логин" required autocomplete="username" minlength="3">
+                        <div class="form-text">Минимум 3 символа</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="email" class="form-label">
+                            <i class="fas fa-envelope me-1"></i>Email <span class="text-danger">*</span>
+                        </label>
+                        <input type="email" class="form-control" id="email" name="email" 
+                               placeholder="ваш@email.ru" required autocomplete="email">
+                        <div class="form-text">На email придёт подтверждение</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="organization" class="form-label">
+                            <i class="fas fa-building me-1"></i>Учебное заведение
+                        </label>
+                        <input type="text" class="form-control" id="organization" name="organization" 
+                               placeholder="Например: МГУ им. Ломоносова">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="password" class="form-label">
+                            <i class="fas fa-lock me-1"></i>Пароль <span class="text-danger">*</span>
+                        </label>
+                        <input type="password" class="form-control" id="password" name="password" 
+                               placeholder="Минимум 6 символов" required autocomplete="new-password" minlength="6">
+                        <div class="form-text">Минимум 6 символов</div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="confirm_password" class="form-label">
+                            <i class="fas fa-lock me-1"></i>Подтверждение пароля <span class="text-danger">*</span>
+                        </label>
+                        <input type="password" class="form-control" id="confirm_password" name="confirm_password" 
+                               placeholder="Повторите пароль" required autocomplete="new-password">
+                    </div>
+                    
+                    <div class="mb-4 form-check">
+                        <input type="checkbox" class="form-check-input" id="agree" required>
+                        <label class="form-check-label small" for="agree">
+                            Я согласен с <a href="/docs/terms" target="_blank">условиями использования</a> 
+                            и <a href="/docs/privacy" target="_blank">политикой конфиденциальности</a>
+                        </label>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-user-plus me-2"></i>Зарегистрироваться
+                        </button>
+                    </div>
+                </form>
+                
+                <hr class="my-4">
+                
+                <div class="text-center">
+                    <p class="mb-0 text-muted">
+                        Уже есть аккаунт? 
+                        <a href="/login" class="text-decoration-none">Войти</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Дополнительная информация -->
+        <div class="card mt-3" style="border-radius: 0;">
+            <div class="card-body py-3">
+                <div class="row g-2 text-center">
+                    <div class="col-4">
+                        <i class="fas fa-shield-alt text-success mb-1"></i>
+                        <div class="small">Безопасно</div>
+                    </div>
+                    <div class="col-4">
+                        <i class="fas fa-credit-card text-primary mb-1"></i>
+                        <div class="small">Без карты</div>
+                    </div>
+                    <div class="col-4">
+                        <i class="fas fa-clock text-info mb-1"></i>
+                        <div class="small">14 дней</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

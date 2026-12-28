@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ teacher.name }} - Нагрузка{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="/teachers/{{ teacher.id }}" class="btn btn-outline-secondary btn-sm mb-3">← Назад к преподавателю</a>
+    
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h2>📅 Нагрузка преподавателя</h2>
+            <p class="text-muted mb-0">{{ teacher.name }} {% if teacher.department %}({{ teacher.department }}){% endif %}</p>
+        </div>
+        <div>
+            <span class="badge bg-primary h4 mb-0">{{ total_hours }} часов</span>
+        </div>
+    </div>
+</div>
+
+<!-- Статистика по предметам -->
+{% if subject_stats %}
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white">
+        <h5 class="mb-0">📊 Нагрузка по предметам</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Предмет</th>
+                        <th>Виды занятий</th>
+                        <th>Всего часов</th>
+                        <th>Записей</th>
+                        <th>Доля</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for subject, stats in subject_stats.items() %}
+                    <tr>
+                        <td><strong>{{ subject }}</strong></td>
+                        <td>
+                            {% for type in stats.types %}
+                            <span class="badge bg-info me-1">{{ type }}</span>
+                            {% endfor %}
+                        </td>
+                        <td>{{ stats.hours }}</td>
+                        <td>{{ stats.count }}</td>
+                        <td>
+                            <div class="progress" style="height: 20px; min-width: 150px;">
+                                <div class="progress-bar bg-primary" 
+                                     role="progressbar" 
+                                     style="width: {{ (stats.hours / total_hours * 100)|int }}%">
+                                    {{ (stats.hours / total_hours * 100)|int }}%
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="table-light">
+                    <tr>
+                        <th colspan="2">Итого:</th>
+                        <th><strong>{{ total_hours }}</strong></th>
+                        <th>{{ workloads|length }}</th>
+                        <th>100%</th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Все записи нагрузки -->
+<div class="card shadow-sm">
+    <div class="card-header bg-white">
+        <h5 class="mb-0">📋 Все записи нагрузки</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>№</th>
+                        <th>Предмет</th>
+                        <th>Вид занятия</th>
+                        <th>Часов</th>
+                        <th>Семестр</th>
+                        <th>План</th>
+                        <th>Дата добавления</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for load in workloads %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td><strong>{{ load.subject.title }}</strong></td>
+                        <td>
+                            {% if load.class_type %}
+                            <span class="badge bg-info">{{ load.class_type.icon }} {{ load.class_type.name }}</span>
+                            {% else %}
+                            <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="fw-bold {% if load.hours > 20 %}text-danger{% elif load.hours > 10 %}text-warning{% else %}text-success{% endif %}">
+                                {{ load.hours }}
+                            </span>
+                        </td>
+                        <td>{{ load.semester }}</td>
+                        <td>
+                            {% if load.plan %}
+                            <a href="/plans/{{ load.plan.id }}" class="badge bg-secondary text-decoration-none">
+                                {{ load.plan.name }}
+                            </a>
+                            {% else %}
+                            <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-muted small">{{ load.created_at.strftime('%d.%m.%Y') }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-5">
+                            <div class="h4 mb-3">📭</div>
+                            У преподавателя пока нет записей о нагрузке
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Экспорт -->
+<div class="mt-4 text-end">
+    <button class="btn btn-outline-success" onclick="window.print()">
+        🖨️ Печать
+    </button>
+</div>
+{% endblock %}

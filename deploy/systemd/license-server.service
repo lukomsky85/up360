@@ -1,0 +1,29 @@
+[Unit]
+Description=UP-360 License Server
+After=network.target redis-server.service
+
+[Service]
+Type=simple
+User=licserver
+Group=licserver
+WorkingDirectory=/opt/up360/license-server
+EnvironmentFile=/opt/up360/license-server/.env
+Environment="LS_BASE_DIR=/opt/up360/license-server"
+Environment="LOG_FILE=/opt/up360/license-server/logs/license-server.json.log"
+ExecStart=/opt/up360/license-server/.venv/bin/gunicorn --workers 3 --threads 2 --bind 127.0.0.1:5001 --timeout 600 --access-logfile /opt/up360/license-server/logs/access.log --error-logfile /opt/up360/license-server/logs/error.log --log-level info app:app
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=always
+TimeoutStopSec=30
+KillMode=mixed
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=license-server
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/up360/license-server/instance /opt/up360/license-server/logs /opt/up360/license-server/backups /opt/up360/license-server/uploads /opt/up360/license-server/releases
+
+[Install]
+WantedBy=multi-user.target

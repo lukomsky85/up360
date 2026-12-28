@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Мой кабинет{% endblock %}
+{% block extra_css %}{% include 'student/_style.html' %}
+<style>.kids{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.kids a{padding:5px 12px;border-radius:999px;border:1px solid #cbd5e1;text-decoration:none;color:#334155;font-size:.88rem}.kids a.on{background:#0f172a;border-color:#0f172a;color:#fff}</style>{% endblock %}
+{% block content %}
+<div class="stu">
+  <div class="stu-h">
+    {% if viewer == 'parent' %}
+    <h1>{{ st.full_name }}</h1>
+    <p>{{ d.date_label|capitalize }} · группа {{ group.name if group else '—' }} · кабинет родителя, только просмотр</p>
+    {% if children|length > 1 %}<nav class="kids" aria-label="Дети">{% for k in children %}<a href="{{ url_for('student.child', sid=k.id) }}" class="{{ 'on' if k.id == st.id }}"{% if k.id == st.id %} aria-current="true"{% endif %}>{{ (k.full_name.split() + [''])[1] or k.full_name }}</a>{% endfor %}</nav>{% endif %}
+    {% else %}
+    <h1>Здравствуйте, {{ first_name }}</h1>
+    <p>{{ d.date_label|capitalize }} · группа {{ group.name if group else '—' }}</p>
+    {% endif %}
+  </div>
+
+  {% if d.debts %}<div class="alert-debt"><i class="bi bi-exclamation-triangle me-1"></i>Есть задолженности: {{ d.debts|length }}. <a href="{{ url_for('student.record') }}">Посмотреть в зачётке</a></div>{% endif %}
+
+  <div class="kpi">
+    <a href="{{ url_for('student.grades') }}"><b>{{ ('%.2f'|format(d.avg)).replace('.', ',') if d.avg is not none else '—' }}</b><span>средний балл, {{ d.period|lower }}</span></a>
+    <a href="{{ url_for('student.grades') }}" class="{{ 'bad' if d.absent >= 10 }}"><b>{{ d.absent }}</b><span>пропусков без причины{% if d.excused %}, ещё {{ d.excused }} по уважительной{% endif %}</span></a>
+    <a href="{{ url_for('student.record') }}" class="{{ 'bad' if d.debts }}"><b>{{ d.debts|length }}</b><span>{{ 'задолженность' if d.debts|length == 1 else 'задолженностей' }}</span></a>
+  </div>
+
+  <div class="stu-card">
+    <div class="hd"><h2>Сегодня</h2><a href="{{ url_for('student.schedule') }}">Расписание на неделю</a></div>
+    {% if d.today %}
+    <ul class="ls">
+      {% for l in d.today %}
+      <li class="{{ l.status }}">
+        <div class="tm">{{ l.start or (l.number ~ ' пара') }}<small>{{ l.end }}</small></div>
+        <div>
+          <div class="sb">{{ l.subject }}{% if l.status == 'now' %}<span class="pill now">идёт</span>{% endif %}{% if l.kind %}<span class="pill kind">{{ l.kind|lower }}</span>{% endif %}</div>
+          <div class="mt">{{ l.teacher }}{% if l.room %} · ауд. {{ l.room }}{% endif %}</div>
+          {% if l.homework %}<div class="hw"><b>Задано:</b> {{ l.homework }}</div>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="stu-empty">Сегодня занятий нет.</div>
+    {% endif %}
+    {% if d.next_day %}
+    <div class="hd" style="padding-top:4px"><h2 style="font-size:.92rem;color:var(--mut)">Следующий учебный день — {{ d.next_day.label }}</h2></div>
+    <ul class="ls">
+      {% for l in d.next_day.lessons %}
+      <li><div class="tm">{{ l.start or (l.number ~ ' пара') }}<small>{{ l.end }}</small></div>
+        <div><div class="sb">{{ l.subject }}</div><div class="mt">{{ l.teacher }}{% if l.room %} · ауд. {{ l.room }}{% endif %}</div></div></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="stu-card h-100">
+        <div class="hd"><h2>Новые оценки</h2><a href="{{ url_for('student.grades') }}">Все оценки</a></div>
+        {% if d.recent %}
+        <ul class="rec">{% for r in d.recent %}<li><span class="mk m{{ r.value }} {{ 'ctl' if r.control }}" title="{{ 'контрольная' if r.control }}">{{ r.value }}</span><span>{{ r.subject }}</span><span class="dt">{{ r.label }}</span></li>{% endfor %}</ul>
+        {% else %}<div class="stu-empty">За две недели оценок не было.</div>{% endif %}
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="stu-card h-100">
+        <div class="hd"><h2>Задано</h2><a href="{{ url_for('student.homework') }}">Все задания</a></div>
+        {% if d.homework %}
+        <ul class="rec">{% for h in d.homework %}<li style="align-items:flex-start"><span style="min-width:0"><b style="font-weight:600">{{ h.subject }}</b><br><span style="color:#334155">{{ h.text }}</span></span><span class="dt">{{ h.label }}</span></li>{% endfor %}</ul>
+        {% else %}<div class="stu-empty">Заданий нет.</div>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

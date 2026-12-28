@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block title %}{{ term.faculties }} • Администратор{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ term.faculties }}</h1>
+    <p class="text-muted small mb-0">Управление {{ term.faculties|lower }} учебного заведения</p>
+  </div>
+  <a href="{{ url_for_structure('faculty_create') }}" class="btn btn-primary px-4">
+    <i class="bi bi-plus-lg me-2"></i>Добавить {{ term.faculty|lower }}
+  </a>
+</div>
+
+<div class="row g-3">
+  {% for faculty in faculties %}
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm h-100" style="border-radius:16px">
+      <div class="card-body p-4">
+        <div class="d-flex align-items-start justify-content-between">
+          <div class="flex-grow-1 me-3">
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <span class="fw-bold">{{ faculty.name }}</span>
+              {% if branch_ctx and branch_ctx.on %}
+              <span class="badge {{ 'bg-info bg-opacity-10 text-info-emphasis' if faculty.branch_id else 'bg-secondary bg-opacity-10 text-secondary' }}" style="font-size:.7rem"><i class="bi bi-buildings me-1"></i>{{ faculty.branch.name if faculty.branch else 'Головная' }}</span>
+              {% endif %}
+              {% if faculty.short_name %}
+              <span class="badge bg-primary bg-opacity-10 text-primary" style="font-size:.7rem">{{ faculty.short_name }}</span>
+              {% endif %}
+            </div>
+            {% if faculty.description %}
+            <p class="text-muted small mb-2">{{ faculty.description[:100] }}{% if faculty.description|length > 100 %}…{% endif %}</p>
+            {% endif %}
+            <div class="d-flex gap-3 text-muted small">
+              {% if institution_type == 'vuz' %}
+              <span><i class="bi bi-building me-1"></i>{{ faculty.departments|length }} {{ term.departments|lower }}</span>
+              {% endif %}
+              <span><i class="bi bi-people me-1"></i>{{ faculty.groups|length }} {{ term.groups|lower }}</span>
+              {% if faculty.dean %}
+              <span><i class="bi bi-person-check me-1"></i>{{ faculty.dean.name[:20] }}</span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="d-flex gap-1 flex-shrink-0">
+            <a href="{{ url_for_structure('faculty_edit', id=faculty.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+            <a href="{{ url_for_structure('faculty_delete', id=faculty.id) }}" class="btn btn-sm btn-outline-danger"
+               onclick="return confirm('Удалить {{ term.faculty|lower }} «{{ faculty.name }}»?')"><i class="bi bi-trash"></i></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12 text-center py-5 text-muted">
+    <i class="bi bi-building-x fs-1 d-block mb-2 opacity-25"></i>
+    <p>{{ term.faculties }} не добавлены</p>
+    <a href="{{ url_for_structure('faculty_create') }}" class="btn btn-primary">Добавить {{ term.faculty|lower }}</a>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Нагрузка кафедры • {{ department.name }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Нагрузка кафедры</h1>
+    <p class="text-muted small mb-0">{{ department.name }} · {{ total_hours }} ч · {{ workloads|length }} записей</p>
+  </div>
+</div>
+<div class="card border-0 shadow-sm p-3 mb-3" style="border-radius:14px">
+  <form method="GET" class="d-flex gap-2 flex-wrap align-items-center">
+    <select name="semester" class="form-select form-select-sm" style="max-width:160px;border-radius:8px" onchange="this.form.submit()">
+      <option value="">Все {{ term.semesters|lower }}</option>
+      {% for s in (term.semester_options if term.institution_type == 'school'
+                    else ['Осень','Весна','Семестр 1','Семестр 2','Семестр 3','Семестр 4','Семестр 5','Семестр 6','Семестр 7','Семестр 8']) %}
+      <option value="{{ s }}" {{ 'selected' if filters.semester==s }}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    {% if filters.semester %}<a href="{{ url_for('dept_head.workload') }}" class="btn btn-sm btn-outline-secondary">Сброс</a>{% endif %}
+  </form>
+</div>
+{% set semesters = workloads | groupby('semester') %}
+{% if semesters %}
+  {% for sem_name, sem_workloads in semesters %}
+  <div class="card border-0 shadow-sm mb-3" style="border-radius:14px;overflow:hidden">
+    <div class="d-flex align-items-center justify-content-between px-4 py-3 border-bottom" style="background:#f8fafc">
+      <span class="fw-bold small"><i class="bi bi-calendar3 me-2 text-primary"></i>{{ sem_name or 'Без семестра' }}</span>
+      <span class="badge bg-secondary bg-opacity-10 text-secondary">{{ sem_workloads|sum(attribute='total_hours') }} ч</span>
+    </div>
+    <table class="table table-hover mb-0">
+      <thead style="background:#f8fafc">
+        <tr>
+          <th class="ps-4 py-2 small text-muted fw-semibold">{{ term.teacher }}</th>
+          <th class="py-2 small text-muted fw-semibold">Предмет</th>
+          <th class="py-2 small text-muted fw-semibold">{{ term.group }}</th>
+          <th class="py-2 small text-muted fw-semibold">Вид</th>
+          <th class="pe-4 py-2 small text-muted fw-semibold">Часов</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for w in sem_workloads %}
+        <tr>
+          <td class="ps-4 py-2 small fw-semibold">{{ w.teacher.name if w.teacher else '—' }}</td>
+          <td class="py-2 small text-muted">{{ w.subject.title if w.subject else '—' }}</td>
+          <td class="py-2 small text-muted">{{ w.group.name if w.group else '—' }}</td>
+          <td class="py-2 small text-muted">{{ w.class_type.name if w.class_type else '—' }}</td>
+          <td class="pe-4 py-2"><span class="badge bg-primary bg-opacity-10 text-primary">{{ w.total_hours }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot style="background:#f8fafc">
+        <tr>
+          <td colspan="4" class="ps-4 py-2 text-end fw-semibold small">Итого:</td>
+          <td class="pe-4 py-2 fw-bold text-primary">{{ sem_workloads|sum(attribute='total_hours') }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  {% endfor %}
+{% else %}
+<div class="card border-0 shadow-sm text-center py-5 text-muted" style="border-radius:16px">
+  <i class="bi bi-graph-up fs-1 d-block mb-2 opacity-25"></i><p>Нагрузки нет</p>
+</div>
+{% endif %}
+{% endblock %}

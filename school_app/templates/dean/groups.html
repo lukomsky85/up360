@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+{% block title %}Группы • Деканат{% endblock %}
+{% block extra_css %}
+<style>
+.gl{--line:#e8edf3;--muted:#64748b}
+.gl-bar{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.gl-q{position:relative;flex:1 1 280px;min-width:200px}
+.gl-q i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#94a3b8}
+.gl-q input{padding-left:36px;border-radius:10px}
+.gl-bar select{border-radius:10px;width:auto;max-width:260px}
+.gl-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);font-size:.86rem;text-decoration:none;color:#334155;background:#fff}
+.gl-chip.on{background:#fff7ed;border-color:#fdba74;color:#9a3412}
+.gl-meta{font-size:.84rem;color:var(--muted);margin:0 0 12px 2px}
+.gl-card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:16px}
+.gl-fac{display:flex;align-items:baseline;gap:10px;padding:12px 18px;background:#f8fafc;border-bottom:1px solid var(--line)}
+.gl-fac h2{font-size:.95rem;font-weight:700;margin:0}
+.gl-fac span{font-size:.8rem;color:var(--muted)}
+.gl-t{width:100%;border-collapse:collapse;font-size:.88rem;table-layout:fixed;min-width:720px}
+.gl-t th{font-size:.74rem;font-weight:600;color:var(--muted);padding:8px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.gl-t td{padding:8px 12px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+.gl-t tr:last-child td{border-bottom:0}
+.gl-t tr:hover td{background:#fafcff}
+.gl-name{font-weight:700;color:#0f172a;text-decoration:none}
+.gl-name:hover{text-decoration:underline}
+.gl-yr{color:var(--muted);font-weight:400;font-size:.78rem;margin-left:4px}
+.gl-c{text-align:center;color:#334155;font-variant-numeric:tabular-nums}
+.gl-spec{color:#475569}
+.gl-st{display:inline-block;min-width:34px;text-align:center;padding:2px 8px;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-weight:600;font-size:.8rem;text-decoration:none}
+.gl-cur summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:#0f172a}
+.gl-cur summary::-webkit-details-marker{display:none}
+.gl-cur summary .bi{color:#94a3b8;font-size:.8rem}
+.gl-cur .none{color:#b45309}
+.gl-cur form{margin-top:6px}
+.gl-act{display:flex;gap:4px;justify-content:flex-end}
+.gl-act a{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.8rem;text-decoration:none;border:1px solid #dbeafe;background:#eff6ff;color:#2563eb}
+.gl-act a:hover{background:#dbeafe}
+@media (max-width:760px){.gl-t .hide-sm{display:none}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="gl">
+<div class="d-flex align-items-start justify-content-between mb-3 flex-wrap gap-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ 'Архив групп' if v.archive else 'Учебные группы' }}</h1>
+    <p class="text-muted small mb-0">
+      {% if v.archive %}{{ v.total }} групп прошлых учебных лет · <a href="{{ url_for('dean.groups') }}">текущие группы</a>
+      {% else %}{{ v.shown }} групп · {{ v.students }} обучающихся{% if v.archived_count %} · <a href="{{ url_for('dean.groups', archive=1) }}" class="text-muted">архив: {{ v.archived_count }}</a>{% endif %}{% endif %}
+    </p>
+  </div>
+  {% if not v.archive %}
+  <button class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#addGroupModal">
+    <i class="bi bi-plus-lg me-2"></i>Добавить группу
+  </button>
+  {% endif %}
+</div>
+
+<form method="GET" class="gl-bar" role="search">
+  {% if v.archive %}<input type="hidden" name="archive" value="1">{% endif %}
+  {% if v.f.empty %}<input type="hidden" name="empty" value="1">{% endif %}
+  <div class="d-flex gap-2 flex-wrap align-items-center">
+    <div class="gl-q">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input type="search" name="q" value="{{ v.f.q }}" class="form-control" placeholder="Группа, специальность или куратор" aria-label="Поиск групп">
+    </div>
+    <select name="faculty_id" class="form-select" onchange="this.form.submit()" aria-label="Факультет">
+      <option value="">Все факультеты</option>
+      {% for fc in faculties if fc.id in v.fac_ids %}<option value="{{ fc.id }}" {{ 'selected' if v.f.faculty_id == fc.id }}>{{ fc.name }}</option>{% endfor %}
+    </select>
+    <select name="course" class="form-select" onchange="this.form.submit()" aria-label="Курс">
+      <option value="">Все курсы</option>
+      {% for c in v.courses %}<option value="{{ c }}" {{ 'selected' if v.f.course == c }}>{{ c }} курс</option>{% endfor %}
+    </select>
+    {% if not v.archive %}
+    <label class="gl-chip {{ 'on' if v.f.no_curator }}">
+      <input type="checkbox" name="no_curator" value="1" class="form-check-input m-0" {{ 'checked' if v.f.no_curator }} onchange="this.form.submit()">
+      Без куратора{% if v.no_curator_count %}: {{ v.no_curator_count }}{% endif %}
+    </label>
+    {% endif %}
+    <button class="btn btn-primary px-3" style="border-radius:10px">Найти</button>
+    {% if v.active %}<a href="{{ url_for('dean.groups', archive=1) if v.archive else url_for('dean.groups') }}" class="btn btn-light" style="border-radius:10px">Сбросить</a>{% endif %}
+  </div>
+</form>
+<p class="gl-meta" aria-live="polite">
+  {% if v.active %}Найдено групп: {{ v.shown }}{% endif %}
+  {% if v.empty_count %}{{ ' · ' if v.active }}Скрыто {{ v.empty_count }} групп без обучающихся (будущие учебные годы и служебные) —
+    <a href="{{ url_for('dean.groups', empty=1, **({'q': v.f.q} if v.f.q else {})) }}">показать</a>{% endif %}
+  {% if v.f.empty and not v.archive %}<a href="{{ url_for('dean.groups') }}">скрыть группы без обучающихся</a>{% endif %}
+</p>
+
+{% for fac, rows in v.sections.items() %}
+<section class="gl-card" aria-labelledby="fac{{ loop.index }}">
+  <div class="gl-fac"><h2 id="fac{{ loop.index }}">{{ fac }}</h2><span>{{ rows|length }} групп · {{ rows|sum(attribute='students') }} обучающихся</span></div>
+  <div class="table-responsive">
+  <table class="gl-t">
+    <thead><tr>
+      <th style="width:21%">{{ term.group }}</th>
+      <th class="text-center" style="width:7%">Курс</th>
+      <th class="hide-sm">Специальность</th>
+      <th class="text-center" style="width:10%">{{ term.students }}</th>
+      <th style="width:22%">{{ term.curator }}</th>
+      <th class="text-end" style="width:118px"><span class="visually-hidden">Действия</span></th>
+    </tr></thead>
+    <tbody>
+    {% for r in rows %}{% set group = r.g %}
+      <tr>
+        <td><a class="gl-name" href="{{ url_for('dean.students') }}?group_id={{ group.id }}">{{ group.name.split(' · ')[0] }}</a>{% if r.year_label %}<span class="gl-yr" title="Учебный год {{ group.academic_year or '' }}">{{ r.year_label }}</span>{% endif %}</td>
+        <td class="gl-c">{{ group.year or '—' }}</td>
+        <td class="gl-spec hide-sm">{{ r.specialty or '—' }}</td>
+        <td class="gl-c"><a class="gl-st" href="{{ url_for('dean.students') }}?group_id={{ group.id }}" title="Обучающиеся">{{ r.students }}</a></td>
+        <td class="gl-cur">
+          <details>
+            <summary>{% if group.curator %}{{ group.curator.name }} <i class="bi bi-pencil" aria-hidden="true"></i>{% else %}<span class="none">Назначить</span>{% endif %}</summary>
+            <form method="POST" action="{{ url_for('dean.group_curator', group_id=group.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <select name="curator_id" class="form-select form-select-sm" style="min-width:200px;max-width:260px;border-radius:8px"
+                      aria-label="{{ term.curator }} группы {{ group.name }}" onchange="this.form.submit()">
+                <option value="">— не назначен —</option>
+                {% for t in teachers %}<option value="{{ t.id }}" {{ 'selected' if group.curator_id == t.id }}>{{ t.name }}</option>{% endfor %}
+              </select>
+              <noscript><button class="btn btn-sm btn-outline-primary mt-1">Сохранить</button></noscript>
+            </form>
+          </details>
+        </td>
+        <td><div class="gl-act">
+          <a href="{{ url_for('dean.students') }}?group_id={{ group.id }}" title="Студенты" aria-label="Студенты группы {{ group.name }}"><i class="bi bi-people"></i></a>
+          <a href="{{ url_for('dean.group_summary', group_id=group.id) }}" title="Сводная ведомость" aria-label="Сводная ведомость группы {{ group.name }}"><i class="bi bi-table"></i></a>
+          <a href="{{ url_for('dean.gradesheets', q=group.name.split(' · ')[0]) }}" title="Ведомости группы" aria-label="Ведомости группы {{ group.name }}"><i class="bi bi-file-earmark-text"></i></a>
+        </div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% else %}
+<div class="gl-card text-center text-muted py-5">
+  {% if v.active %}Ничего не найдено — измените запрос или сбросьте фильтры.{% else %}Групп пока нет. Добавьте первую кнопкой «Добавить группу».{% endif %}
+</div>
+{% endfor %}
+</div>
+
+<!-- Модальное окно -->
+<div class="modal fade" id="addGroupModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:16px;border:none">
+      <div class="modal-header border-0 pt-4 px-4 pb-0">
+        <h5 class="modal-title fw-bold"><i class="bi bi-people me-2 text-primary"></i>Новая группа</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body px-4 py-3">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Название группы <span class="text-danger">*</span></label>
+            <input type="text" name="name" class="form-control" required style="border-radius:10px" placeholder="ИТ-101">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Специальность</label>
+            <input type="text" name="specialty" class="form-control" style="border-radius:10px">
+          </div>
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Курс</label>
+              <select name="year" class="form-select" style="border-radius:10px">
+                {% for y in range(1, 7) %}<option value="{{ y }}">{{ y }} курс</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">{{ term.faculty }}</label>
+              <select name="faculty_id" class="form-select" style="border-radius:10px">
+                <option value="">—</option>
+                {% for f in faculties %}<option value="{{ f.id }}">{{ f.name }}</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="mt-3">
+            <label class="form-label fw-semibold small">{{ term.curator }}</label>
+            <select name="curator_id" class="form-select" style="border-radius:10px">
+              <option value="">— не назначен —</option>
+              {% for t in teachers %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer border-0 px-4 pb-4 pt-0">
+          <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Отмена</button>
+          <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Создать</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

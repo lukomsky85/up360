@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Редактировать ' ~ term.department|lower if department else 'Создать ' ~ term.department|lower }} • Администратор{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+<div class="col-lg-6">
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <a href="{{ url_for_structure('departments') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+    <h1 class="h4 fw-bold mb-0">{{ 'Редактировать ' ~ term.department|lower if department else 'Новая ' ~ term.department|lower }}</h1>
+  </div>
+  <div class="card border-0 shadow-sm" style="border-radius:16px">
+    <div class="card-body p-4">
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Название <span class="text-danger">*</span></label>
+          <input type="text" name="name" class="form-control" value="{{ department.name if department else '' }}" required style="border-radius:10px">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Краткое название</label>
+          <input type="text" name="short_name" class="form-control" value="{{ department.short_name if department else '' }}" style="border-radius:10px" placeholder="КиВТ">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">{{ term.faculty }} <span class="text-danger">*</span></label>
+          <select name="faculty_id" class="form-select" required style="border-radius:10px">
+            <option value="">— выберите —</option>
+            {% for f in faculties %}
+            <option value="{{ f.id }}" {{ 'selected' if department and department.faculty_id == f.id }}>{{ f.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">{{ term.dept_head }}</label>
+          <select name="head_id" class="form-select" style="border-radius:10px">
+            <option value="">— не назначен —</option>
+            {% for t in teachers %}
+            <option value="{{ t.id }}" {{ 'selected' if department and department.head_id == t.id }}>{{ t.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-4">
+            <label class="form-label fw-semibold small">Аудитория</label>
+            <input type="text" name="room" class="form-control" value="{{ department.room if department else '' }}" style="border-radius:10px" placeholder="301">
+          </div>
+          <div class="col-4">
+            <label class="form-label fw-semibold small">Телефон</label>
+            <input type="text" name="phone" class="form-control" value="{{ department.phone if department else '' }}" style="border-radius:10px" placeholder="12-34">
+          </div>
+          <div class="col-4">
+            <label class="form-label fw-semibold small">Email</label>
+            <input type="email" name="email" class="form-control" value="{{ department.email if department else '' }}" style="border-radius:10px">
+          </div>
+        </div>
+        <div class="d-flex gap-2 mt-4">
+          <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Сохранить</button>
+          <a href="{{ url_for_structure('departments') }}" class="btn btn-light px-4">Отмена</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+</div>
+{% endblock %}

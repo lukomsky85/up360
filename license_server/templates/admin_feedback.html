@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+{% block title %}Обращения{% endblock %}
+{% block page_title %}Обращения пользователей{% endblock %}
+{% block content %}
+<!-- Статистика -->
+<div class="row g-3 mb-4">
+  {% for lbl, val, clr in [('Всего',stats.total,'#64748b'),('Новых',stats.new,'#1a56db'),('В работе',stats.in_progress,'#d97706'),('Решено',stats.resolved,'#059669'),('Ошибок',stats.bugs,'#dc2626'),('Критических',stats.critical,'#dc2626')] %}
+  <div class="col-4 col-md-2">
+    <div class="stat-card py-3 text-center">
+      <div class="stat-val" style="font-size:1.5rem;color:{{ clr }}">{{ val }}</div>
+      <div class="stat-lbl">{{ lbl }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Фильтры и экспорт -->
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+<form method="GET" class="d-flex gap-2 flex-wrap">
+  <select name="status" class="form-select form-select-sm" style="max-width:140px;border-radius:8px" onchange="this.form.submit()">
+    <option value="">Все статусы</option>
+    {% for s, sl in [('','Все статусы'),('new','Новые'),('in_progress','В работе'),('resolved','Решено'),('rejected','Отклонено')] %}
+    <option value="{{ s }}" {{ 'selected' if request.args.get('status')==s }}>{{ sl }}</option>
+    {% endfor %}
+  </select>
+  <select name="type" class="form-select form-select-sm" style="max-width:140px;border-radius:8px" onchange="this.form.submit()">
+    <option value="">Все типы</option>
+    {% for t, tl in [('','Все типы'),('bug','Ошибка'),('feature','Предложение'),('question','Вопрос'),('other','Другое')] %}
+    <option value="{{ t }}" {{ 'selected' if request.args.get('type')==t }}>{{ tl }}</option>
+    {% endfor %}
+  </select>
+  {% if status_filter or type_filter %}
+  <a href="/admin/feedback" class="btn btn-sm btn-outline-secondary" style="border-radius:8px">Сброс</a>
+  {% endif %}
+</form>
+</form>
+{% set ep = '&status=' ~ request.args.get('status','') ~ '&type=' ~ request.args.get('type','') ~ '&q=' ~ request.args.get('q','') %}
+<div class="d-flex gap-2">
+  <a href="{{ url_for('admin.admin_feedback_export', fmt='xlsx') ~ ep }}"
+     class="btn btn-sm btn-success" style="border-radius:8px;font-size:.8rem">
+    <i class="bi bi-file-earmark-excel me-1"></i>Excel
+  </a>
+  <a href="{{ url_for('admin.admin_feedback_export', fmt='csv') ~ ep }}"
+     class="btn btn-sm btn-outline-secondary" style="border-radius:8px;font-size:.8rem">
+    <i class="bi bi-filetype-csv me-1"></i>CSV
+  </a>
+</div>
+</div>
+
+<div class="card-flat overflow-hidden">
+  <table class="table tbl mb-0">
+    <thead>
+      <tr style="font-size:.72rem;font-weight:700;text-transform:uppercase;
+                  letter-spacing:.4px;color:#64748b;background:#f7f9fb">
+        <th style="padding:10px 14px;width:50px">ID</th>
+        <th style="padding:10px 14px">Тип</th>
+        <th style="padding:10px 14px">Заголовок</th>
+        <th style="padding:10px 14px">Инстанс</th>
+        <th style="padding:10px 14px">Пользователь</th>
+        <th style="padding:10px 14px">Приоритет</th>
+        <th style="padding:10px 14px">Статус</th>
+        <th style="padding:10px 14px">Дата</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+      <tr style="{{ 'background:#fffbeb;' if not item.is_read and item.status=='new' else '' }}">
+        <td class="text-muted small">#{{ item.id }}</td>
+        <td><span class="badge-type-{{ item.type }}">
+  {{ {'bug':'Ошибка','feature':'Предложение','question':'Вопрос','other':'Другое'}.get(item.type, item.type) }}
+</span></td>
+        <td>
+          <a href="/admin/feedback/{{ item.id }}" class="text-decoration-none fw-semibold" style="color:#0d1117">
+            {{ item.title[:50] }}{% if item.title|length > 50 %}…{% endif %}
+          </a>
+          {% if item.developer_response %}
+          <i class="bi bi-chat-left-text ms-1 text-success" title="Есть ответ" style="font-size:.7rem"></i>
+          {% endif %}
+          {% if not item.is_read and item.status=='new' %}
+          <span class="badge bg-primary ms-1" style="font-size:.6rem;vertical-align:middle">НОВОЕ</span>
+          {% endif %}
+        </td>
+        <td style="font-size:.78rem">
+          {% set reg = reg_by_lic.get(item.license_id) %}
+          {% if reg %}
+          <div style="font-weight:600;color:#1a56db">{{ reg.subdomain }}</div>
+          <div style="color:#94a3b8;font-size:.7rem">{{ reg.org_name }}</div>
+          {% else %}
+          <span style="color:#94a3b8">—</span>
+          {% endif %}
+        </td>
+        <td style="font-size:.78rem">
+          {% if item.username %}
+          <div style="font-weight:600">{{ item.username }}</div>
+          {% set role_labels = {'admin':'Администратор','teacher':'Преподаватель',
+                                'dean':'Деканат','methodist':'Методист',
+                                'dispatcher':'Диспетчер','department_head':'Зав. кафедрой'} %}
+          {% if item.browser_info and 'role:' in item.browser_info %}
+            {% set role_part = item.browser_info.split('role:')[1].split('|')[0] %}
+            {% set name_part = item.browser_info.split('name:')[1] if 'name:' in item.browser_info else '' %}
+            <div style="color:#64748b;font-size:.7rem">
+              {{ role_labels.get(role_part, role_part) }}
+              {% if name_part and name_part != item.username %} · {{ name_part }}{% endif %}
+            </div>
+          {% elif reg_users and item.username and (item.license_id|string + ':' + item.username) in reg_users %}
+            {% set role_part = reg_users[item.license_id|string + ':' + item.username] %}
+            <div style="color:#64748b;font-size:.7rem">
+              {{ role_labels.get(role_part, role_part) }}
+            </div>
+          {% else %}
+            <div style="color:#94a3b8;font-size:.7rem">роль не определена</div>
+          {% endif %}
+          {% else %}
+          <span style="color:#94a3b8">—</span>
+          {% endif %}
+        </td>
+        <td><span class="badge-prio-{{ item.priority }}">
+  {{ {'low':'Низкий','medium':'Средний','high':'Высокий','critical':'Критический'}.get(item.priority, item.priority) }}
+</span></td>
+        <td><span class="badge-status-{{ item.status }}">
+  {{ {'new':'Новое','in_progress':'В работе','resolved':'Решено','rejected':'Отклонено','closed':'Закрыто'}.get(item.status, item.status) }}
+</span></td>
+        <td class="text-muted" style="font-size:.78rem;white-space:nowrap">
+          {{ item.created_at.strftime('%d.%m.%Y %H:%M') if item.created_at else '—' }}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="text-center py-5 text-muted">Обращений нет</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

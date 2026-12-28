@@ -1,0 +1,403 @@
+{% extends 'base.html' %}
+{% block title %}Инстансы{% endblock %}
+{% block page_title %}Инстансы{% endblock %}
+
+{% block content %}
+<style>
+.ix{--ln:#e6eaf0;--mut:#64748b;--ink:#0f172a;--ok:#15803d;--okbg:#ecfdf3;--bad:#b91c1c;--badbg:#fef2f2;--warn:#92400e;--warnbg:#fffbeb;--blue:#1a56db;--bluebg:#eff6ff}
+.ix-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.ix-k{background:#fff;border:1px solid var(--ln);border-radius:12px;padding:14px 16px}
+.ix-k b{display:block;font-size:1.6rem;font-weight:800;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.ix-k span{display:block;font-size:.75rem;color:var(--mut);margin-top:5px}
+.ix-k.ok b{color:var(--ok)}.ix-k.bad b{color:var(--bad)}.ix-k.warn b{color:var(--warn)}.ix-k.blue b{color:var(--blue)}
+.ix-k.zero b{color:#cbd5e1}
+.ix-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.ix-search{flex:1 1 240px;max-width:360px;position:relative}
+.ix-search input{width:100%;padding:7px 12px 7px 32px;border:1px solid var(--ln);border-radius:9px;font-size:.85rem;background:#fff}
+.ix-search i{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:#94a3b8}
+.ix-seg{display:inline-flex;border:1px solid var(--ln);border-radius:9px;overflow:hidden;background:#fff}
+.ix-seg button{border:0;background:transparent;padding:6px 12px;font-size:.8rem;color:#475569;cursor:pointer;white-space:nowrap}
+.ix-seg button+button{border-left:1px solid var(--ln)}
+.ix-seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.ix-seg button small{opacity:.7;margin-left:3px}
+.ix-sort{padding:6px 10px;border:1px solid var(--ln);border-radius:9px;font-size:.8rem;background:#fff;color:#334155}
+.ix-card{background:#fff;border:1px solid var(--ln);border-radius:14px;margin-bottom:10px;overflow:hidden}
+.ix-card.failed{border-color:#fecaca;box-shadow:0 0 0 2px #fef2f2}
+.ix-main{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:18px;align-items:center;padding:14px 18px}
+.ix-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ix-name a.dom{font-weight:700;font-size:.97rem;color:var(--ink);text-decoration:none}
+.ix-name a.dom:hover{color:var(--blue);text-decoration:underline}
+.ix-st{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;font-weight:700;padding:2px 9px;border-radius:20px}
+.ix-st::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.ix-st.active{background:var(--okbg);color:var(--ok)}.ix-st.failed{background:var(--badbg);color:var(--bad)}
+.ix-st.inactive,.ix-st.unknown{background:var(--warnbg);color:var(--warn)}.ix-st.pending{background:#eff6ff;color:#1d4ed8}.ix-st.client{background:#f1f5f9;color:#475569}
+.ix-tag{font-size:.7rem;font-weight:600;padding:2px 8px;border-radius:6px;background:#f1f5f9;color:#475569}
+.ix-org{font-size:.8rem;color:var(--mut);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ix-org a{color:inherit}
+.ix-act{display:grid;grid-template-columns:auto auto;gap:4px 16px;align-items:end}
+.ix-act .num{font-size:1.35rem;font-weight:800;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.ix-act .num.zero{color:#cbd5e1}
+.ix-act .lbl{font-size:.72rem;color:var(--mut);grid-column:1}
+.ix-spark{grid-row:1/3;grid-column:2;display:flex;align-items:flex-end;gap:2px;height:34px;width:112px}
+.ix-spark i{flex:1;background:#c7d7fe;border-radius:2px 2px 0 0;min-height:2px}
+.ix-spark i.t{background:var(--blue)}
+.ix-spark i.z{background:#eef2f7}
+.ix-act .sub{grid-column:1/3;font-size:.74rem;color:var(--mut);margin-top:2px}
+.ix-act .sub b{color:#334155;font-weight:600}
+.ix-nodata{font-size:.78rem;color:#94a3b8}
+.ix-open{display:flex;gap:6px;align-items:center}
+.ix-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border:1px solid var(--ln);background:#fff;color:#334155;
+  border-radius:8px;font-size:.76rem;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap;line-height:1.5}
+.ix-btn:hover{background:#f8fafc;color:var(--ink)}
+.ix-btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.ix-btn.pri:hover{background:#1446b5}
+.ix-btn.go{color:var(--ok);border-color:#bbf7d0;background:var(--okbg)}
+.ix-btn.on{background:var(--bluebg);color:var(--blue);border-color:#bfdbfe}
+.ix-foot{display:flex;align-items:center;gap:6px;padding:8px 18px;background:#f8fafc;border-top:1px solid #f1f5f9;flex-wrap:wrap}
+.ix-meta{margin-left:auto;display:flex;gap:14px;font-size:.72rem;color:#94a3b8;flex-wrap:wrap}
+.ix-meta code{color:#94a3b8;font-size:.72rem}
+.ix-more{position:relative}
+.ix-menu{display:none;position:fixed;background:#fff;border:1px solid var(--ln);border-radius:10px;
+  box-shadow:0 8px 24px rgba(15,23,42,.14);z-index:30;min-width:210px;padding:4px}
+.ix-menu.open{display:block}
+.ix-menu button,.ix-menu .lbl{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;text-align:left;
+  padding:7px 10px;font-size:.8rem;color:#334155;border-radius:7px;cursor:pointer}
+.ix-menu button:hover{background:#f1f5f9}
+.ix-menu .lbl{cursor:default;font-size:.7rem;color:#94a3b8;padding:6px 10px 2px}
+.ix-menu button.cur{color:var(--blue);font-weight:600}
+.ix-menu hr{margin:4px 0;border:0;border-top:1px solid #f1f5f9}
+.ix-menu button.danger{color:#be123c}
+.ix-menu button.danger:hover{background:#fff1f2}
+.ix-del{padding:9px 18px;background:#fef2f2;border-top:1px solid #fecaca;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.8rem;color:#991b1b}
+.ix-creds{display:none;padding:10px 18px;background:#1e293b;font-family:monospace;font-size:.8rem;color:#e2e8f0}
+.ix-log{display:none;border-top:1px solid #1e293b}
+.ix-empty{text-align:center;padding:50px 20px;color:#94a3b8}
+.ix-none{display:none;text-align:center;padding:30px;color:#94a3b8;font-size:.9rem}
+@media (max-width:900px){.ix-main{grid-template-columns:minmax(0,1fr);gap:10px}.ix-open{justify-content:flex-start}.ix-meta{margin-left:0;width:100%}}
+</style>
+
+<div class="ix">
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for cat, msg in messages %}
+  <div class="alert alert-{{ cat }} py-2 mb-3" style="border-radius:9px;font-size:.875rem">{{ msg }}</div>
+  {% endfor %}
+{% endwith %}
+
+{% set total    = instances|length %}
+{% set active   = instances|selectattr('svc_status','eq','active')|list|length %}
+{% set failed   = instances|selectattr('svc_status','eq','failed')|list|length %}
+{% set client_n = instances|selectattr('plan','eq','self_hosted')|list|length %}
+{% set ns = namespace(stopped=0) %}{% for i in instances %}{% if i.plan != 'self_hosted' and i.svc_status not in ('active', 'failed') and i.reg.status not in ('unconfirmed', 'new', 'deploying') %}{% set ns.stopped = ns.stopped + 1 %}{% endif %}{% endfor %}
+{% set stopped = ns.stopped %}
+<div class="ix-top">
+  <div class="ix-k"><b>{{ total }}</b><span>систем всего</span></div>
+  <div class="ix-k ok{{ ' zero' if not active }}"><b>{{ active }}</b><span>работают</span></div>
+  <div class="ix-k bad{{ ' zero' if not failed }}"><b>{{ failed }}</b><span>упали</span></div>
+  <div class="ix-k warn{{ ' zero' if not stopped }}"><b>{{ stopped }}</b><span>остановлены</span></div>
+  <div class="ix-k blue{{ ' zero' if not summary.today }}"><b>{{ summary.today }}</b><span>входов сегодня</span></div>
+  <div class="ix-k blue{{ ' zero' if not summary.d7 }}"><b>{{ summary.d7 }}</b><span>входов за 7 дней · {{ summary.users7 }} чел.</span></div>
+</div>
+
+{% if instances %}
+<div class="ix-bar">
+  <label class="ix-search"><i class="bi bi-search" aria-hidden="true"></i>
+    <input type="search" id="ixQ" placeholder="Адрес, организация или почта" aria-label="Поиск"></label>
+  <div class="ix-seg" role="group" aria-label="Состояние">
+    <button type="button" data-f="all" aria-pressed="true">Все<small>{{ total }}</small></button>
+    <button type="button" data-f="active" aria-pressed="false">Работают<small>{{ active }}</small></button>
+    <button type="button" data-f="down" aria-pressed="false">Стоят и упали<small>{{ stopped + failed }}</small></button>
+    <button type="button" data-f="client" aria-pressed="false">У клиента<small>{{ client_n }}</small></button>
+  </div>
+  <select class="ix-sort" id="ixSort" aria-label="Порядок">
+    <option value="act">Сначала активные</option>
+    <option value="new">Сначала новые</option>
+    <option value="name">По адресу</option>
+  </select>
+  <form method="POST" action="/admin/instances/digest" style="margin:0 0 0 auto"
+        onsubmit="return confirm('Отправить сводку входов за неделю на почту оператора и в Telegram?')">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <button class="ix-btn" title="Сама приходит по понедельникам в 9:07"><i class="bi bi-envelope-paper"></i>Сводка на почту</button>
+  </form>
+</div>
+
+<div id="ixList">
+{% for inst in instances %}
+{% set reg = inst.reg %}
+{% set st  = inst.svc_status %}
+{% set is_client = inst.plan == 'self_hosted' %}
+{% set lg = inst.logins %}
+{% set pre = (not is_client) and st != 'active' and reg.status in ('unconfirmed', 'new', 'deploying') %}
+{% set stkey = 'pending' if pre else ('client' if is_client and st != 'active' else (st if st in ('active', 'failed', 'inactive') else 'unknown')) %}
+{% set st_label = {'active': 'работает', 'failed': 'упала', 'inactive': 'остановлена', 'unknown': 'нет данных', 'client': 'на сервере клиента', 'pending': {'unconfirmed': 'ждёт подтверждения e-mail', 'new': 'заявка, ещё не развёрнута', 'deploying': 'разворачивается'}.get(reg.status, 'не развёрнута')}[stkey] %}
+{% set url = 'https://' ~ reg.subdomain ~ '.' ~ base_domain %}
+<article class="ix-card{{ ' failed' if st == 'failed' }}" data-state="{{ 'client' if is_client else ('active' if st == 'active' else 'down') }}"
+         data-q="{{ (reg.subdomain ~ ' ' ~ (reg.org_name or '') ~ ' ' ~ (reg.admin_email or ''))|lower }}"
+         data-act="{{ (lg.d7 if lg and lg.ok else -1) }}" data-new="{{ reg.created_at.strftime('%Y%m%d%H%M') if reg.created_at else 0 }}" data-name="{{ reg.subdomain }}">
+  <div class="ix-main">
+    <div style="min-width:0">
+      <div class="ix-name">
+        {% if st == 'active' %}<a class="dom" href="{{ url }}" target="_blank" rel="noopener">{{ reg.subdomain }}.{{ base_domain }}</a>
+        {% else %}<span class="dom" style="font-weight:700;font-size:.97rem">{{ reg.subdomain }}.{{ base_domain }}</span>{% endif %}
+        <span class="ix-st {{ stkey }}">{{ st_label }}</span>
+        <span class="ix-tag">{{ 'свой сервер' if is_client else ('облако' if inst.plan == 'cloud' else inst.plan) }}</span>
+        <span class="ix-tag">{{ {'spo': 'СПО', 'vuz': 'Вуз'}.get(reg.institution_type, reg.institution_type or '—') }}</span>
+      </div>
+      <div class="ix-org" title="{{ reg.org_name }}">{{ reg.org_name or 'Без названия' }}{% if reg.admin_email %} · <a href="mailto:{{ reg.admin_email }}">{{ reg.admin_email }}</a>{% endif %}</div>
+      {% if reg.status == 'unconfirmed' %}<div class="ix-org" style="color:#1d4ed8">Письмо подтверждения отправлено; система не разворачивалась. Заявка удалится сама через {{ inst.purge_hours_left }} ч., если e-mail не подтвердят.</div>{% endif %}
+    </div>
+
+    <div>
+      {% if lg and lg.ok %}
+      <div class="ix-act" title="Входы пользователей в систему">
+        <div class="num{{ ' zero' if not lg.d7 }}">{{ lg.d7 }}</div>
+        <div class="ix-spark" aria-label="Входы по дням за 2 недели">
+          {% for x in lg.days %}<i class="{{ 'z' if not x.n }}{{ ' t' if loop.last and x.n }}" style="height:{{ [x.h, 6]|max if x.n else 6 }}%" title="{{ x.d }}: {{ x.n }}"></i>{% endfor %}
+        </div>
+        <div class="lbl">входов за 7 дней</div>
+        <div class="sub">сегодня <b>{{ lg.today }}</b> · за 30 дней <b>{{ lg.d30 }}</b> · заходили <b>{{ lg.users30 }}</b> из {{ lg.users }}
+          {% if lg.last %}· <span title="{{ lg.last_full }}">последний {{ lg.last }}</span>{% else %}· входов ещё не было{% endif %}</div>
+      </div>
+      {% elif is_client %}
+      <div class="ix-nodata"><i class="bi bi-hdd-network me-1"></i>Входы не видны — система на сервере клиента</div>
+      {% else %}
+      <div class="ix-nodata" title="{{ lg.error if lg else '' }}"><i class="bi bi-question-circle me-1"></i>Входы недоступны{% if lg and lg.error %}: {{ lg.error }}{% endif %}</div>
+      {% endif %}
+    </div>
+
+    <div class="ix-open">
+      {% if st == 'active' %}<a href="{{ url }}" target="_blank" rel="noopener" class="ix-btn pri"><i class="bi bi-box-arrow-up-right"></i>Открыть</a>{% endif %}
+    </div>
+  </div>
+
+  {% if inst.deletion_days_left is not none %}
+  <div class="ix-del">
+    <span><i class="bi bi-exclamation-triangle-fill me-1"></i>Запрошено удаление данных (152-ФЗ) {{ reg.deletion_requested_at.strftime('%d.%m.%Y') }}. Автоудаление через {{ inst.deletion_days_left }} дн.</span>
+    <form method="POST" action="/admin/instances/{{ reg.id }}/cancel-deletion" style="margin:0">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="ix-btn" style="color:#dc2626;border-color:#fecaca">Отменить удаление</button>
+    </form>
+  </div>
+  {% endif %}
+
+  <div class="ix-foot">
+    <form method="POST" action="/admin/instances/{{ reg.id }}/action" id="act-{{ reg.id }}" style="display:flex;gap:6px;flex-wrap:wrap;margin:0">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      {% if st != 'active' and not is_client and not pre %}
+      <button name="action" value="start" class="ix-btn go"><i class="bi bi-play-fill"></i>Запустить</button>
+      {% endif %}
+      {% if st == 'active' %}
+      <button name="action" value="restart" class="ix-btn" onclick="return confirm('Перезапустить {{ reg.subdomain }}? Пользователи на минуту потеряют связь.')"><i class="bi bi-arrow-repeat"></i>Перезапуск</button>
+      <button name="action" value="stop" class="ix-btn" onclick="return confirm('Остановить {{ reg.subdomain }}? Система станет недоступна, пока её не запустят.')"><i class="bi bi-stop-fill"></i>Остановить</button>
+      {% endif %}
+    </form>
+    {% if not pre %}
+    <button type="button" class="ix-btn" onclick="toggleLog(this, {{ reg.id }})"><i class="bi bi-terminal"></i>Лог</button>
+    <button type="button" class="ix-btn" onclick="toggleCredentials(this, '{{ reg.subdomain }}')"><i class="bi bi-key"></i>Пароль</button>
+    {% endif %}
+
+    <form method="POST" action="/admin/instances/{{ reg.id }}/institution-type" id="inst-type-form-{{ reg.id }}" style="margin:0">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="institution_type" id="inst-type-value-{{ reg.id }}" value="{{ reg.institution_type }}">
+    </form>
+    <div class="ix-more">
+      <button type="button" class="ix-btn" aria-haspopup="true" aria-expanded="false" onclick="ixMenu(this)"><i class="bi bi-three-dots"></i>Ещё</button>
+      <div class="ix-menu" role="menu">
+        <button type="button" role="menuitem" onclick="sendCredentials({{ reg.id }})"><i class="bi bi-envelope"></i>Отправить данные для входа</button>
+        <div class="lbl">Тип учреждения</div>
+        {% for val, label in [('spo', 'СПО'), ('vuz', 'Вуз')] %}
+        <button type="button" role="menuitem" class="{{ 'cur' if reg.institution_type == val }}" onclick="selectInstType({{ reg.id }}, '{{ val }}', '{{ reg.subdomain }}')">
+          <i class="bi {{ 'bi-check2' if reg.institution_type == val else 'bi-dot' }}"></i>{{ label }}</button>
+        {% endfor %}
+        <hr>
+        <button type="button" role="menuitem" class="danger" onclick="ixDelete({{ reg.id }}, '{{ reg.subdomain }}')"><i class="bi bi-trash"></i>Удалить систему…</button>
+      </div>
+    </div>
+
+    <div class="ix-meta">
+      {% if reg.deploy_port %}<span title="Порт">порт {{ reg.deploy_port }}</span>{% endif %}
+      {% if inst.disk_size and inst.disk_size != '—' and not is_client %}<span title="Размер папки">{{ inst.disk_size }}</span>{% endif %}
+      <span title="Создана">с {{ reg.created_at.strftime('%d.%m.%Y') if reg.created_at else '—' }}</span>
+      {% if not is_client %}<code>{{ inst.inst_dir }}</code>{% endif %}
+    </div>
+  </div>
+
+  <div class="ix-creds" id="creds-{{ reg.subdomain }}">Загрузка...</div>
+
+  <div class="ix-log" id="log-{{ reg.id }}">
+    <div style="background:#0d1117;padding:10px 16px;display:flex;justify-content:space-between;border-bottom:1px solid #1e293b">
+      <span style="color:#64748b;font-size:.72rem;font-family:monospace"><i class="bi bi-terminal me-1"></i>deploy log · {{ reg.subdomain }}</span>
+      <span style="color:#64748b;font-size:.72rem">{{ reg.created_at.strftime('%d.%m.%Y %H:%M') if reg.created_at else '' }}</span>
+    </div>
+    <div style="background:#0d1117;padding:14px 18px;max-height:320px;overflow-y:auto" id="logtext-{{ reg.id }}">
+      {% if reg.deploy_log %}
+        {% for line in reg.deploy_log.strip().split('\n') %}{% if line.strip() %}
+          {% set cl = line|replace('🚀','')|replace('✅','')|replace('❌','')|replace('🐍','')|replace('🔑','')|replace('🗄️','')|replace('🔧','')|replace('🌐','')|replace('📌','')|replace('📂','')|replace('⚙️','') %}
+          {% set ok = '✅' in line or 'завершён' in line %}{% set err = '❌' in line or 'Ошибка' in line %}
+          <div style="display:flex;gap:8px;padding:2px 0;font-size:.75rem;font-family:monospace;line-height:1.6">
+            <i class="bi {{ 'bi-check-circle-fill' if ok else ('bi-x-circle-fill' if err else 'bi-chevron-right') }}" style="color:{{ '#22c55e' if ok else ('#ef4444' if err else '#475569') }};flex-shrink:0;margin-top:2px"></i>
+            <span style="color:{{ '#86efac' if ok else ('#fca5a5' if err else '#cbd5e1') }}">{{ cl.strip() }}</span>
+          </div>
+        {% endif %}{% endfor %}
+      {% else %}
+        <span style="color:#475569;font-size:.75rem;font-family:monospace">Лог пуст</span>
+      {% endif %}
+    </div>
+  </div>
+</article>
+{% endfor %}
+</div>
+<div class="ix-none" id="ixNone">Ничего не найдено — измените поиск или фильтр.</div>
+
+{% else %}
+<div class="ix-empty">
+  <i class="bi bi-server d-block mb-3" style="font-size:3rem;opacity:.3"></i>
+  <p class="small mb-0">Инстансов нет — зарегистрируйте первого клиента</p>
+  <a href="/register" class="btn btn-primary btn-sm mt-3" style="border-radius:9px"><i class="bi bi-plus me-1"></i>Зарегистрировать</a>
+</div>
+{% endif %}
+</div>
+
+<script>
+(function () {
+  var list = document.getElementById('ixList');
+  if (!list) return;
+  var q = document.getElementById('ixQ'), sort = document.getElementById('ixSort'), none = document.getElementById('ixNone');
+  var segs = document.querySelectorAll('.ix-seg button'), filter = 'all';
+  try { var saved = localStorage.getItem('ixSort'); if (saved) sort.value = saved; } catch (e) {}
+  function apply() {
+    var t = (q.value || '').trim().toLowerCase(), shown = 0;
+    list.querySelectorAll('.ix-card').forEach(function (c) {
+      var ok = (filter === 'all' || c.dataset.state === filter) && (!t || c.dataset.q.indexOf(t) >= 0);
+      c.style.display = ok ? '' : 'none'; if (ok) shown++;
+    });
+    none.style.display = shown ? 'none' : 'block';
+  }
+  function order() {
+    var cards = Array.prototype.slice.call(list.querySelectorAll('.ix-card')), v = sort.value;
+    cards.sort(function (a, b) {
+      if (v === 'name') return a.dataset.name.localeCompare(b.dataset.name);
+      if (v === 'new') return (+b.dataset.new) - (+a.dataset.new);
+      var fa = a.classList.contains('failed') ? 0 : 1, fb = b.classList.contains('failed') ? 0 : 1;
+      return fa - fb || (+b.dataset.act) - (+a.dataset.act) || (+b.dataset.new) - (+a.dataset.new);
+    });
+    cards.forEach(function (c) { list.appendChild(c); });
+    try { localStorage.setItem('ixSort', v); } catch (e) {}
+  }
+  segs.forEach(function (b) {
+    b.addEventListener('click', function () {
+      segs.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      filter = b.dataset.f; apply();
+    });
+  });
+  q.addEventListener('input', apply);
+  sort.addEventListener('change', order);
+  if (sort.value !== 'act') order();
+})();
+
+function ixMenu(btn) {
+  var m = btn.nextElementSibling, open = !m.classList.contains('open');
+  document.querySelectorAll('.ix-menu.open').forEach(function (x) { x.classList.remove('open'); x.previousElementSibling.setAttribute('aria-expanded', 'false'); });
+  if (open) {
+    var r = btn.getBoundingClientRect();
+    m.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
+    var w = m.offsetWidth, h = m.offsetHeight;
+    m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
+    m.style.top = (r.bottom + 4 + h > window.innerHeight ? Math.max(8, r.top - h - 4) : r.bottom + 4) + 'px';
+  }
+}
+window.addEventListener('scroll', function () { document.querySelectorAll('.ix-menu.open').forEach(function (x) { x.classList.remove('open'); }); }, true);
+document.addEventListener('click', function (e) {
+  if (!e.target.closest('.ix-more')) document.querySelectorAll('.ix-menu.open').forEach(function (x) { x.classList.remove('open'); });
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') document.querySelectorAll('.ix-menu.open').forEach(function (x) { x.classList.remove('open'); });
+});
+
+function ixDelete(rid, subdomain) {
+  var v = prompt('Удалить ' + subdomain + '?\n\nБудут удалены сервис, настройки nginx, папка с базой и учётная запись клиента. Вернуть нельзя.\n\nЧтобы подтвердить, введите адрес: ' + subdomain);
+  if (v === null) return;
+  if (v.trim() !== subdomain) { alert('Адрес введён неверно — ничего не удалено'); return; }
+  var f = document.getElementById('act-' + rid), b = document.createElement('input');
+  b.type = 'hidden'; b.name = 'action'; b.value = 'delete'; f.appendChild(b); f.submit();
+}
+
+function selectInstType(rid, value, subdomain) {
+  if (!confirm('Сменить тип учреждения для ' + subdomain + '?\n\nЭто изменит терминологию во всём интерфейсе (отделение/кафедра и т. п.)')) return;
+  document.getElementById('inst-type-value-' + rid).value = value;
+  document.getElementById('inst-type-form-' + rid).submit();
+}
+
+function toggleLog(btn, rid) {
+  var box = document.getElementById('log-' + rid);
+  if (box.style.display !== 'block') {
+    box.style.display = 'block'; btn.classList.add('on');
+    btn.innerHTML = '<i class="bi bi-terminal"></i>Скрыть лог';
+    startLogPolling(rid);
+  } else {
+    box.style.display = 'none'; btn.classList.remove('on');
+    btn.innerHTML = '<i class="bi bi-terminal"></i>Лог';
+  }
+}
+
+var pollingTimers = {};
+function startLogPolling(rid) {
+  if (pollingTimers[rid]) return;
+  pollingTimers[rid] = setInterval(function () {
+    fetch('/admin/instances/' + rid + '/log')
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var box = document.getElementById('logtext-' + rid);
+        if (!box) return;
+        if (d.html) box.innerHTML = d.html;
+        if (d.status !== 'deploying' && d.status !== 'pending') { clearInterval(pollingTimers[rid]); delete pollingTimers[rid]; }
+      })
+      .catch(function () { clearInterval(pollingTimers[rid]); delete pollingTimers[rid]; });
+  }, 2000);
+}
+
+function sendCredentials(rid) {
+  document.querySelectorAll('.ix-menu.open').forEach(function (x) { x.classList.remove('open'); });
+  if (!confirm('Отправить клиенту письмо с адресом, логином и паролем администратора?')) return;
+  var csrf = document.querySelector('[name="_csrf_token"]');
+  fetch('/admin/instances/' + rid + '/send-credentials', {
+    method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf ? csrf.value : ''}
+  })
+  .then(function (r) { return r.json(); })
+  .then(function (d) { if (d.ok) alert('Отправлено на ' + d.email); else alert('Ошибка: ' + (d.error || '?')); })
+  .catch(function () { alert('Ошибка запроса'); });
+}
+
+function toggleCredentials(btn, subdomain) {
+  var box = document.getElementById('creds-' + subdomain);
+  if (box.style.display !== 'block') {
+    box.style.display = 'block'; btn.classList.add('on');
+    if (box.textContent.trim() === 'Загрузка...') {
+      fetch('/admin/instances/' + subdomain + '/credentials')
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (d.error) { box.textContent = 'Ошибка: ' + d.error; return; }
+          box.textContent = '';
+          function row(icon, color, label, value, link) {
+            var div = document.createElement('div');
+            div.innerHTML = '<i class="bi ' + icon + '" style="color:' + color + '"></i> ' + label;
+            var el = document.createElement(link ? 'a' : 'b');
+            el.textContent = value || '—'; el.style.color = color;
+            if (link) { el.href = value; el.target = '_blank'; el.rel = 'noopener'; }
+            div.appendChild(el); box.appendChild(div);
+          }
+          row('bi-globe', '#7dd3fc', '', d.url, true);
+          row('bi-person-fill', '#86efac', 'Логин: ', d.username);
+          row('bi-key-fill', '#fbbf24', 'Пароль: ', d.password === null ? 'скрыт (виден только суперадмину)' : d.password);
+          var meta = document.createElement('div');
+          meta.style.cssText = 'margin-top:4px;font-size:.72rem;color:#94a3b8';
+          meta.textContent = (d.institution_type || '—') + ' · ' + (d.admin_email || '—');
+          box.appendChild(meta);
+        })
+        .catch(function () { box.textContent = 'Не удалось загрузить'; });
+    }
+  } else {
+    box.style.display = 'none'; btn.classList.remove('on');
+  }
+}
+</script>
+{% endblock %}

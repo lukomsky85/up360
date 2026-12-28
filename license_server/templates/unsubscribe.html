@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Отписка от рассылки — Учебный План 360°</title>
+  <link rel="stylesheet" href="/static/vendor/bootstrap.min.css">
+  <style>
+    body { background: #f1f5f9; display: flex; align-items: center; justify-content: center; min-height: 100vh; font-family: system-ui, sans-serif; }
+    .card { background: #fff; border-radius: 16px; padding: 40px; max-width: 480px; width: 100%; box-shadow: 0 4px 24px rgba(0,0,0,.08); text-align: center; }
+    .icon { font-size: 3rem; margin-bottom: 16px; }
+    h1 { font-size: 1.4rem; font-weight: 700; color: #0d1117; margin-bottom: 8px; }
+    p { color: #64748b; font-size: .9rem; margin-bottom: 24px; }
+    .btn-primary { background: #1a56db; border: none; border-radius: 9px; padding: 10px 24px; color: #fff; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
+    .btn-outline { background: none; border: 1.5px solid #e8ecf0; border-radius: 9px; padding: 10px 24px; color: #64748b; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; margin-left: 8px; }
+    select { width: 100%; border: 1.5px solid #e8ecf0; border-radius: 9px; padding: 10px 12px; font-size: .9rem; margin-bottom: 16px; outline: none; }
+  </style>
+</head>
+<body>
+<div class="card">
+  {% if unsubscribed %}
+    <div class="icon">✅</div>
+    <h1>Вы отписались от рассылки</h1>
+    <p>Email <strong>{{ email }}</strong> удалён из списка рассылки.<br>Вы больше не будете получать маркетинговые письма.</p>
+    <a href="https://up-360.ru/" class="btn-primary">На главную</a>
+  {% elif token and email %}
+    <div class="icon">📧</div>
+    <h1>Отписаться от рассылки?</h1>
+    <p>Email: <strong>{{ email }}</strong></p>
+    <form method="POST" action="/unsubscribe/confirm">
+  <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="email" value="{{ email }}">
+      <input type="hidden" name="token" value="{{ token }}">
+      <select name="reason">
+        <option value="">Причина отписки (необязательно)</option>
+        <option value="too_many">Слишком много писем</option>
+        <option value="not_relevant">Не актуально для меня</option>
+        <option value="never_subscribed">Я не подписывался</option>
+        <option value="other">Другое</option>
+      </select>
+      <br>
+      <button type="submit" class="btn-primary">Отписаться</button>
+      <a href="https://up-360.ru/" class="btn-outline">Отмена</a>
+    </form>
+  {% else %}
+    <div class="icon">❓</div>
+    <h1>Ссылка недействительна</h1>
+    <p>Ссылка для отписки устарела или некорректна.<br>Напишите нам на <a href="mailto:support@up-360.ru">support@up-360.ru</a></p>
+    <a href="https://up-360.ru/" class="btn-primary">На главную</a>
+  {% endif %}
+</div>
+</body>
+</html>

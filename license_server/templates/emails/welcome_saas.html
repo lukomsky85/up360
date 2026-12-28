@@ -1,0 +1,71 @@
+{% extends 'emails/base.html' %}
+{% block title %}Ваш доступ готов (SaaS) — {{ org_name }}{% endblock %}
+
+{% block content %}
+<h1 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#0d1117">
+  {{ f_title|default('Ваш доступ готов! 🎉')|safe }}
+</h1>
+<p style="margin:0 0 28px;font-size:15px;color:#64748b;line-height:1.6">
+  {{ f_intro|default('Здравствуйте, <strong>{{ admin_name }}</strong>! Система настроена и готова к работе.')|replace('{{ admin_name }}', admin_name)|safe }}
+</p>
+
+<!-- Данные для входа -->
+<div style="background:#f8fafc;border-radius:12px;padding:20px;margin-bottom:24px;border:1px solid #e2e8f0">
+  <p style="margin:0 0 14px;font-size:11px;font-weight:700;color:#94a3b8;
+            text-transform:uppercase;letter-spacing:.6px">{{ f_section_label|default('Данные для входа') }}</p>
+  <table width="100%" cellpadding="0" cellspacing="0">
+    <tr>
+      <td style="padding:7px 0;font-size:13px;color:#64748b;width:130px">{{ url_label }}</td>
+      <td style="padding:7px 0;font-size:13px">
+        <a href="{{ url }}" style="color:#1a56db;font-weight:600;text-decoration:none">{{ url }}</a>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:7px 0;font-size:13px;color:#64748b">{{ f_label_login|default('Email') }}</td>
+      <td style="padding:7px 0;font-size:14px;color:#0d1117;font-weight:700;font-family:monospace">{{ login_value|default('admin') }}</td>
+    </tr>
+    <tr>
+      <td style="padding:7px 0;font-size:13px;color:#64748b">{{ f_label_password|default('Пароль') }}</td>
+      <td style="padding:7px 0;font-size:14px;color:#0d1117;font-weight:700;font-family:monospace">{{ admin_pass }}</td>
+    </tr>
+    <tr>
+      <td style="padding:7px 0;font-size:13px;color:#64748b">{{ f_label_org|default('Организация') }}</td>
+      <td style="padding:7px 0;font-size:13px;color:#0d1117">{{ org_name }}</td>
+    </tr>
+    <tr>
+      <td style="padding:7px 0;font-size:13px;color:#64748b">{{ f_label_plan|default('Тариф') }}</td>
+      <td style="padding:7px 0;font-size:13px;color:#0d1117">{{ plan_label }}</td>
+    </tr>
+    {% if cabinet_url %}
+    <tr>
+      <td style="padding:7px 0;font-size:13px;color:#64748b">Личный кабинет</td>
+      <td style="padding:7px 0;font-size:13px"><a href="{{ cabinet_url }}" style="color:#1a56db;font-weight:600;text-decoration:none">{{ cabinet_url }}</a>
+        <div style="font-size:12px;color:#64748b">{{ cabinet_note }}</div></td>
+    </tr>
+    {% endif %}
+    {% if lic_key %}
+    <tr>
+      <td style="padding:7px 0;font-size:13px;color:#64748b">{{ f_label_lic_key|default('Лицензионный ключ') }}</td>
+      <td style="padding:7px 0;font-size:12px;color:#0d1117;font-family:monospace;word-break:break-all">{{ lic_key }}</td>
+    </tr>
+    {% endif %}
+  </table>
+</div>
+
+<!-- Предупреждение -->
+<div style="background:#fff7ed;border-radius:10px;padding:14px 16px;
+            margin-bottom:28px;border-left:3px solid #f59e0b">
+  <p style="margin:0;font-size:13px;color:#92400e;line-height:1.5">
+    ⚠️ {{ f_warning|default(note)|safe }}
+  </p>
+</div>
+
+<!-- Кнопка -->
+<div style="text-align:center">
+  <a href="{{ action_url }}"
+     style="display:inline-block;padding:14px 32px;background:#1a56db;color:#ffffff;
+            text-decoration:none;border-radius:10px;font-size:15px;font-weight:600">
+    {{ f_button|default('Войти в систему →') }}
+  </a>
+</div>
+{% endblock %}

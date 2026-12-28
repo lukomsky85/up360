@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+
+{% block title %}Учебные планы{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>📚 Учебные планы</h2>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addPlanModal">
+        + Создать учебный план
+    </button>
+</div>
+
+<div class="row g-4">
+    {% for plan in plans %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h5 class="card-title mb-1">{{ plan.name }}</h5>
+                        <p class="text-muted small mb-0">{{ plan.specialty or 'Общий план' }}</p>
+                    </div>
+                    <span class="badge bg-primary">{{ plan.year }}</span>
+                </div>
+                
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="text-muted">Всего часов:</span>
+                        <strong>{{ plan.total_hours }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="text-muted">Предметов:</span>
+                        <strong>{{ plan.subjects|length }}</strong>
+                    </div>
+                </div>
+                
+                <div class="d-flex gap-2">
+                    <a href="/plans/{{ plan.id }}" class="btn btn-sm btn-outline-primary flex-grow-1">
+                        📋 Открыть
+                    </a>
+                    <a href="/plans/delete/{{ plan.id }}" 
+                       class="btn btn-sm btn-outline-danger"
+                       onclick="return confirm('Удалить учебный план?')">
+                        🗑️
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12">
+        <div class="alert alert-info text-center">
+            Учебные планы еще не созданы. Нажмите "Создать учебный план" для начала.
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Модальное окно добавления -->
+<div class="modal fade" id="addPlanModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST">
+                <div class="modal-header">
+                    <h5 class="modal-title">Новый учебный план</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Название плана *</label>
+                        <input type="text" name="name" class="form-control" placeholder="Например: Бакалавриат ИВТ" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Специальность</label>
+                        <input type="text" name="specialty" class="form-control" placeholder="Например: Информатика">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Учебный год *</label>
+                        <input type="text" name="year" class="form-control" placeholder="Например: 2023-2024" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Создать</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

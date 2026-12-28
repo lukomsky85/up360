@@ -1,0 +1,679 @@
+{% extends 'base.html' %}
+{% block title %}Расписание{% endblock %}
+{% block content %}
+<style>
+.sc{--line:#e2e8f0;--soft:#f1f5f9;--muted:#64748b;--ink:#0f172a;color:#1e293b}
+.sc-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.sc-top h1{margin:0;font-size:1.5rem;font-weight:700;margin-right:auto}
+.sc-switch{display:inline-flex;background:#e2e8f0;border-radius:10px;padding:3px}
+.sc-switch a{padding:6px 14px;border-radius:8px;text-decoration:none;color:#334155;font-size:.88rem;font-weight:600}
+.sc-switch a.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(15,23,42,.12)}
+.sc-start{background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:12px 14px;margin-bottom:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.sc-start b{color:#1e3a8a}
+.sc-per{display:flex;gap:6px;align-items:center}
+.sc-per select{width:auto;border-radius:8px}
+.sc-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.sc-seg a{padding:6px 12px;text-decoration:none;color:#475569;font-size:.86rem;border-right:1px solid var(--line)}
+.sc-seg a:last-child{border-right:0}
+.sc-seg a.on{background:var(--ink);color:#fff}
+.sc-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:12px}
+.sc-bar select{width:auto;max-width:280px;border-radius:8px}
+.sc-bar .sp{flex:1}
+.sc-conf{color:#b91c1c;font-size:.84rem;font-weight:600}
+.sc-ok{color:#15803d;font-size:.84rem}
+.sc-main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
+.sc-load{background:#fff;border:1px solid var(--line);border-radius:12px;position:sticky;top:70px;max-height:calc(100vh - 90px);display:flex;flex-direction:column}
+.sc-load h2{font-size:.95rem;font-weight:700;margin:0;padding:10px 12px;border-bottom:1px solid var(--soft)}
+.sc-load .sum{font-size:.78rem;color:var(--muted);padding:6px 12px;border-bottom:1px solid var(--soft)}
+.sc-items{overflow:auto;padding:6px}
+.sc-item{display:block;width:100%;text-align:left;border:1px solid var(--line);border-left:4px solid #cbd5e1;border-radius:9px;background:#fff;
+  padding:7px 9px;margin-bottom:6px;cursor:pointer;font-size:.82rem}
+.sc-item:hover{border-color:#94a3b8}
+.sc-item.on{outline:2px solid #2563eb;outline-offset:1px;background:#eff6ff}
+.sc-item b{display:block;font-size:.85rem;line-height:1.25}
+.sc-item .t{color:#475569}
+.sc-item .h{display:flex;justify-content:space-between;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
+.sc-item.none{border-left-color:#e11d48}.sc-item.less{border-left-color:#f59e0b}.sc-item.more{border-left-color:#7c3aed}.sc-item.ok{border-left-color:#16a34a}
+.sc-item.ok .h b{color:#15803d}
+.k{display:inline-block;font-size:.68rem;font-weight:700;padding:1px 6px;border-radius:6px;margin-right:4px;vertical-align:1px}
+.k-Лек{background:#dbeafe;color:#1d4ed8}.k-Пр{background:#dcfce7;color:#15803d}.k-Лаб{background:#fef3c7;color:#b45309}.k-Сем{background:#ede9fe;color:#6d28d9}.k-{background:#f1f5f9;color:#475569}
+.sc-hint{background:#1e293b;color:#fff;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:.86rem;display:flex;gap:10px;align-items:center}
+.sc-hint[hidden]{display:none}
+.sc-grid{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:auto}
+.sc-t{border-collapse:separate;border-spacing:0;width:100%;font-size:.8rem;table-layout:fixed;min-width:900px}
+.sc-t th{position:sticky;top:0;background:#f8fafc;z-index:2;font-size:.76rem;color:#334155;font-weight:700;padding:7px 6px;border-bottom:1px solid var(--line);text-align:center}
+.sc-t th.pr,.sc-t td.pr{position:sticky;left:0;background:#f8fafc;z-index:1;width:64px;min-width:64px;text-align:center;color:#475569;font-weight:600}
+.sc-t th.pr{z-index:3}
+.sc-t td.pr small{display:block;font-weight:400;font-size:.68rem;color:var(--muted)}
+.sc-t td{border-bottom:1px solid var(--soft);border-right:1px solid var(--soft);vertical-align:top;padding:3px;min-width:132px;height:64px}
+.sc-t tr.dsep td{border-top:2px solid #cbd5e1}
+.sc-t td.cell.tgt{background:#f0f7ff;cursor:copy}
+.sc-t td.cell.tgt:hover{background:#dbeafe}
+.sc-t td.cell.av-free{background:#ecfdf5;cursor:copy}
+.sc-t td.cell.av-free:hover{background:#d1fae5;outline:2px solid #16a34a;outline-offset:-2px}
+.sc-t td.cell.av-half{background:#fefce8;cursor:copy}
+.sc-t td.cell.av-half:hover{outline:2px solid #ca8a04;outline-offset:-2px}
+.sc-t td.cell.av-teacher{background:#fff1f2;cursor:not-allowed}
+.sc-t td.cell.av-group{background:#f1f5f9;cursor:not-allowed}
+.sc-t td.cell[data-why]:hover::after{content:attr(data-why);position:absolute;z-index:5;background:#0f172a;color:#fff;font-size:.72rem;
+  padding:4px 7px;border-radius:6px;max-width:220px;margin-top:2px;white-space:normal}
+.sc-t td.cell{position:relative}
+.sc-av{display:flex;flex-wrap:wrap;gap:10px;font-size:.76rem;color:#cbd5e1;margin-left:8px}
+.sc-av i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:3px;vertical-align:-1px}
+.sc-auto{background:#fff;border:1px solid var(--line);border-left:4px solid #2563eb;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:.86rem}
+.sc-auto ul{margin:6px 0 0;padding-left:1.2rem;max-height:160px;overflow:auto;color:#475569}
+.sc-conf-btn{border:0;background:none;padding:0;color:#b91c1c;font-size:.84rem;font-weight:600;text-decoration:underline dotted}
+.cl-list{max-height:60vh;overflow:auto}
+.cl-list .it{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--soft);font-size:.88rem}
+.cl-list .it .w{min-width:86px;color:#475569;font-weight:600}
+.cl-list .it .k{font-size:.7rem}
+.sc-t td.cell.over{background:#dbeafe;outline:2px dashed #2563eb;outline-offset:-3px}
+.sl{display:block;width:100%;text-align:left;border:1px solid #e2e8f0;border-radius:7px;background:#fff;padding:4px 6px;margin-bottom:3px;cursor:pointer;
+  font-size:.76rem;line-height:1.25}
+.sl:hover{border-color:#64748b}
+.sl b{font-weight:600}
+.sl .m{display:block;color:var(--muted)}
+.sl .w{float:right;font-size:.66rem;color:#7c3aed;font-weight:700}
+.sl.bad{border-color:#ef4444;background:#fef2f2}
+.sl.stream{box-shadow:inset 3px 0 0 #2563eb}
+.sl[draggable=true]{cursor:grab}
+.dayh{font-size:.72rem;color:#475569;font-weight:700;background:#f8fafc}
+.sc-legend{font-size:.76rem;color:var(--muted);margin-top:8px}
+.sc-empty{padding:30px;text-align:center;color:var(--muted)}
+.modal .rooms{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.modal .rooms label{display:flex;gap:8px;align-items:center;padding:4px 8px;border-bottom:1px solid var(--soft);font-size:.86rem;margin:0}
+.modal .rooms label.busy{color:#94a3b8}
+.modal .cf{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:8px 10px;font-size:.84rem}
+.hcl{display:flex;justify-content:space-between;gap:6px;margin-top:3px;font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.hcl b{font-weight:700}.hcl.less b,.hcl.none b{color:#b91c1c}.hcl.more b{color:#7c3aed}
+.hcw{color:#b91c1c;font-weight:600}
+.sc-lim-btn{color:#0369a1}
+.sc-tlim{font-size:.84rem;padding:8px 12px;border-bottom:1px solid var(--soft);display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:#334155}
+.sc-t td.lim{background:repeating-linear-gradient(135deg,#fff 0 6px,#f1f5f9 6px 12px)}
+.pm-what label{display:block;margin-bottom:4px}
+@media (max-width:1100px){.sc-main{grid-template-columns:1fr}.sc-load{position:static;max-height:none}}
+</style>
+{% macro slot_btn(s, show_group=false) %}
+{% set bad = conflicts.get(s.id) %}
+<button type="button" class="sl{{ ' bad' if bad }}{{ ' stream' if s.stream }}" data-slot="{{ s.id }}"
+        {% if can_edit and mode in ('group', 'groups') %}draggable="true"{% endif %}
+        title="{{ s.subject.title }}{% if s.teacher %} — {{ s.teacher.name }}{% endif %}{% if bad %}&#10;Конфликт: {{ bad|join('; ') }}{% endif %}{% if s.stream %}&#10;Поток{% endif %}">
+  {% if s.week_type != 'both' %}<span class="w">{{ S.WEEK_SHORT[s.week_type] }}</span>{% endif %}
+  <span class="k k-{{ s.kind or '' }}">{{ s.kind or '—' }}</span><b>{{ s.subject.title|truncate(46) }}</b>{% if s.subgroup %} <small>п/г {{ s.subgroup }}</small>{% endif %}
+  {% set parts = [] %}{% if show_group %}{% set _ = parts.append(s.group.name) %}{% endif %}{% if mode != 'teacher' and s.teacher %}{% set _ = parts.append(s.teacher.name) %}{% endif %}{% if mode != 'room' and s.auditorium %}{% set _ = parts.append(s.auditorium.number) %}{% endif %}
+  <span class="m">{{ parts|join(' · ') }}</span>
+</button>
+{% endmacro %}
+<div class="sc">
+  <div class="sc-top">
+    <h1 style="margin-right:0">Расписание</h1>
+    <nav class="sc-switch" aria-label="Режим">
+      <a href="{{ url_for('schedule.week', g=group.id if group else None) }}">Текущее</a>
+      <a href="{{ url_for('schedule.index') }}" class="on" aria-current="page">Составление</a>
+    </nav>
+    <span style="flex:1"></span>
+    <form class="sc-per" method="get">
+      <input type="hidden" name="mode" value="{{ mode }}">{% if group %}<input type="hidden" name="g" value="{{ group.id }}">{% endif %}
+      <select name="year" class="form-select form-select-sm" aria-label="Учебный год" onchange="this.form.submit()">
+        {% for y in years|unique %}<option value="{{ y }}" {{ 'selected' if y == year }}>{{ y }}</option>{% endfor %}
+      </select>
+      <select name="term" class="form-select form-select-sm" aria-label="Семестр" onchange="this.form.submit()">
+        {% for k, t in S.TERMS.items() %}<option value="{{ k }}" {{ 'selected' if k == term }}>{{ t }}</option>{% endfor %}
+      </select>
+    </form>
+    <nav class="sc-seg" aria-label="Вид">
+      {% set base = {'year': year, 'term': term} %}
+      <a href="{{ url_for('schedule.index', mode='group', g=group.id if group else None, **base) }}" class="{{ 'on' if mode == 'group' }}">Группа</a>
+      <a href="{{ url_for('schedule.index', mode='groups', g=group.id if group else None, **base) }}" class="{{ 'on' if mode == 'groups' }}">Группы рядом</a>
+      <a href="{{ url_for('schedule.index', mode='teacher', **base) }}" class="{{ 'on' if mode == 'teacher' }}">Преподаватель</a>
+      <a href="{{ url_for('schedule.index', mode='room', **base) }}" class="{{ 'on' if mode == 'room' }}">Аудитория</a>
+    </nav>
+  </div>
+
+  <div class="sc-bar">
+    {% if mode in ('group', 'groups') %}
+    <form method="get" class="d-flex gap-2 align-items-center">
+      <input type="hidden" name="mode" value="{{ mode }}"><input type="hidden" name="year" value="{{ year }}"><input type="hidden" name="term" value="{{ term }}">
+      <label for="gsel" class="small text-muted">Группа</label>
+      <select id="gsel" name="g" class="form-select form-select-sm" onchange="this.form.submit()">
+        {% for g in groups %}<option value="{{ g.id }}" {{ 'selected' if group and g.id == group.id }}>{{ g.name }}</option>{% endfor %}
+      </select>
+    </form>
+    {% elif mode == 'teacher' %}
+    <form method="get" class="d-flex gap-2 align-items-center">
+      <input type="hidden" name="mode" value="teacher"><input type="hidden" name="year" value="{{ year }}"><input type="hidden" name="term" value="{{ term }}">
+      <label for="tsel" class="small text-muted">Преподаватель</label>
+      <select id="tsel" name="t" class="form-select form-select-sm" onchange="this.form.submit()">
+        {% for t in teachers %}<option value="{{ t.id }}" {{ 'selected' if teacher and t.id == teacher.id }}>{{ t.name }}</option>{% endfor %}
+      </select>
+    </form>
+    {% else %}
+    <form method="get" class="d-flex gap-2 align-items-center">
+      <input type="hidden" name="mode" value="room"><input type="hidden" name="year" value="{{ year }}"><input type="hidden" name="term" value="{{ term }}">
+      <label for="rsel" class="small text-muted">Аудитория</label>
+      <select id="rsel" name="r" class="form-select form-select-sm" onchange="this.form.submit()">
+        {% for r in rooms %}<option value="{{ r.id }}" {{ 'selected' if room and r.id == room.id }}>{{ r.number }}{% if r.capacity %} · {{ r.capacity }} мест{% endif %}</option>{% endfor %}
+      </select>
+    </form>
+    {% endif %}
+    <span class="sp"></span>
+    {% if n_conflicts %}<button type="button" class="sc-conf-btn" data-bs-toggle="modal" data-bs-target="#mConf"><i class="bi bi-exclamation-triangle"></i> Конфликтов в шаблоне: {{ n_conflicts }}</button>
+    {% else %}<span class="sc-ok"><i class="bi bi-check-circle"></i> Конфликтов нет</span>{% endif %}
+    {% if n_limits %}<button type="button" class="sc-conf-btn sc-lim-btn" data-bs-toggle="modal" data-bs-target="#mConf">Не по ограничениям: {{ n_limits }}</button>{% endif %}
+    <a class="btn btn-sm btn-light" href="{{ url_for('schedule.limits', year=year, term=term) }}"><i class="bi bi-person-lock me-1"></i>Ограничения</a>
+    <a class="btn btn-sm btn-light" href="{{ url_for('schedule.hours', year=year, term=term, weeks=weeks) }}"><i class="bi bi-hourglass-split me-1"></i>Вычитка</a>
+    <button class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#mPrint"><i class="bi bi-printer me-1"></i>Печать и Excel</button>
+    {% if can_edit %}
+    <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#mFrom"><i class="bi bi-magic me-1"></i>Из расписания по датам</button>
+    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#mAuto"><i class="bi bi-cpu me-1"></i>Автосоставление</button>
+    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#mGen"><i class="bi bi-calendar-range me-1"></i>Разложить на даты</button>
+    {% endif %}
+  </div>
+
+  {% if mode in ('group', 'groups') %}
+  <div class="sc-main">
+    <aside class="sc-load" aria-label="Нагрузка группы">
+      <h2>Что поставить{% if group %}: {{ group.name }}{% endif %}</h2>
+      <div class="sum">По нагрузке {{ year }}, {{ S.TERMS[term]|lower }}. Недель: <form method="get" class="d-inline">
+        {% for k, v in request.args.items() if k != 'weeks' %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+        <input name="weeks" type="number" min="1" max="30" value="{{ weeks }}" style="width:48px" class="form-control form-control-sm d-inline p-0 px-1" onchange="this.form.submit()" aria-label="Недель в семестре"></form>.
+        В шаблоне {{ (group_hours or 0)|round(0)|int }} ч в неделю.
+        {% if hc %}{% set bad = hc.rows|selectattr('state', 'in', ['none', 'less', 'more'])|list %}{% if bad %}<br><a href="{{ url_for('schedule.hours', year=year, term=term, weeks=weeks) }}#hg{{ group.id }}" class="hcw">Часы не сходятся: {{ bad|length }}</a>{% else %}<br><span class="text-success">Часы за семестр сходятся с планом</span>{% endif %}{% endif %}</div>
+      <div class="sc-items">
+        {% for it in items %}
+        <button type="button" class="sc-item {{ it.state }}" data-item='{{ it|tojson }}'>
+          <b><span class="k k-{{ it.kind }}">{{ it.kind }}</span>{{ it.title }}{% if it.subgroup %} <small>п/г {{ it.subgroup }}</small>{% endif %}</b>
+          <span class="t">{{ it.teacher }}</span>
+          <span class="h"><span>{{ it.hours|round(0)|int }} ч · нужно {{ '%g'|format(it.need) }} пар/нед</span><b>стоит {{ '%g'|format(it.have) }}</b></span>
+          {% if it.stream_groups %}<span class="h"><span>поток: {{ it.stream_groups|map(attribute=1)|join(', ') }}</span></span>{% endif %}
+          {% set h = it.hc %}{% if h and h.plan %}<span class="hcl {{ h.state }}" title="Часы за семестр: по плану, {{ 'в расписании' if h.basis != 'template' else 'по шаблону недели (на даты ещё не разложено)' }}, проведено">
+            <span>план {{ '%g'|format(h.plan) }} · {{ 'в расп.' if h.basis != 'template' else 'шаблон' }} {{ '%g'|format(h.forecast) }} · пров. {{ '%g'|format(h.held) }}</span>
+            {% if h.state == 'less' %}<b>−{{ '%g'|format(-h.diff) }} ч</b>{% elif h.state == 'more' %}<b>+{{ '%g'|format(h.diff) }} ч</b>{% elif h.state == 'none' %}<b>нет</b>{% endif %}</span>{% endif %}
+        </button>
+        {% else %}
+        <div class="sc-empty">Аудиторной нагрузки группы на этот семестр нет.{% if can_edit %} Пару можно поставить вручную — кнопка ниже.{% endif %}</div>
+        {% endfor %}
+        {% if can_edit %}<button type="button" class="btn btn-sm btn-outline-secondary w-100" id="manualBtn"><i class="bi bi-plus-lg me-1"></i>Другое занятие</button>{% endif %}
+      </div>
+    </aside>
+
+    <section>
+      {% if auto and can_edit %}
+      <div class="sc-auto">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <b>Автосоставление: поставлено пар {{ auto.placed }} у групп: {{ auto.groups }}{% if auto.failed_n %}, не удалось — {{ auto.failed_n }}{% endif %}.</b>
+          <span class="flex-grow-1"></span>
+          {% if auto.placed and not auto.rebuild %}
+          <form method="post" action="{{ url_for('schedule.auto_undo') }}" onsubmit="return confirm('Убрать все пары, поставленные автосоставлением?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="back" value="{{ request.full_path }}">
+            <button class="btn btn-sm btn-outline-danger">Отменить автосоставление</button></form>{% endif %}
+          <form method="post" action="{{ url_for('schedule.auto_hide') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="back" value="{{ request.full_path }}">
+            <button class="btn btn-sm btn-light">Скрыть</button></form>
+        </div>
+        {% if auto.failed %}<ul>{% for g, t, k, why in auto.failed %}<li><b>{{ g }}</b>: {{ k }} «{{ t }}» — {{ why }}</li>{% endfor %}
+          {% if auto.failed_n > auto.failed|length %}<li>и ещё {{ auto.failed_n - auto.failed|length }}</li>{% endif %}</ul>
+        <div class="small text-muted mt-1">Эти пары поставьте вручную: выберите строку нагрузки — свободные клетки подсветятся.</div>{% endif %}
+      </div>
+      {% endif %}
+      {% if mode == 'group' and group and not cells %}
+      <div class="sc-start">
+        <div class="flex-grow-1"><b>Шаблон группы {{ group.name }} на {{ S.TERMS[term]|lower }} пуст.</b><br>
+          {% if dated_n %}В текущем расписании у группы {{ dated_n }} занятий по датам — из них можно собрать шаблон за один шаг.
+          {% else %}Поставьте пары из нагрузки слева: щёлкните строку, затем клетку.{% endif %}</div>
+        {% if dated_n and can_edit %}
+        <form method="post" action="{{ url_for('schedule.from_dates') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="year" value="{{ year }}"><input type="hidden" name="term" value="{{ term }}">
+          <input type="hidden" name="g" value="{{ group.id }}"><input type="hidden" name="scope" value="one"><input type="hidden" name="back" value="{{ request.full_path }}">
+          <input type="hidden" name="monday" value="{{ dated_monday }}">
+          <button class="btn btn-primary btn-sm"><i class="bi bi-magic me-1"></i>Заполнить из расписания (с {{ dated_monday.strftime('%d.%m') }})</button>
+        </form>{% endif %}
+        <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('schedule.week', g=group.id) }}">Посмотреть текущее</a>
+      </div>
+      {% endif %}
+      <div class="sc-hint" id="hint" hidden><i class="bi bi-hand-index"></i><span id="hintText"></span>
+        <span class="sc-av"><span><i style="background:#bbf7d0"></i>свободно</span><span><i style="background:#fde68a"></i>только числитель или знаменатель</span><span><i style="background:#fecdd3"></i>преподаватель занят</span><span><i style="background:#e2e8f0"></i>у группы пара</span></span><button type="button" class="btn btn-sm btn-light ms-auto" id="hintOff">Отменить</button></div>
+      <div class="sc-grid">
+        {% if mode == 'group' %}
+        <table class="sc-t">
+          <thead><tr><th class="pr">Пара</th>{% for d, n in S.DAYS.items() %}<th>{{ n }}</th>{% endfor %}</tr></thead>
+          <tbody>
+          {% for p, lt in times.items() %}
+          <tr><td class="pr">{{ p }}{% if lt %}<small>{{ lt.start_time }}–{{ lt.end_time }}</small>{% endif %}</td>
+            {% for d in S.DAYS %}
+            <td class="cell" data-day="{{ d }}" data-pair="{{ p }}" data-group="{{ group.id if group else '' }}">
+              {% for s in cells.get((d, p), []) %}{{ slot_btn(s) }}{% endfor %}
+            </td>{% endfor %}
+          </tr>{% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <table class="sc-t" style="min-width:{{ 70 + cols|length * 160 }}px">
+          <thead><tr><th class="pr">День, пара</th>{% for c in cols %}<th><a href="{{ url_for('schedule.index', mode='groups', g=c.id, gs=gs, year=year, term=term) }}" class="{{ 'text-primary' if group and c.id == group.id else 'text-reset' }}">{{ c.name }}</a></th>{% endfor %}</tr></thead>
+          <tbody>
+          {% for d, n in S.DAYS.items() %}
+            {% for p, lt in times.items() %}
+            <tr class="{{ 'dsep' if loop.first }}">
+              <td class="pr">{% if loop.first %}<b>{{ S.DAYS_SHORT[d] }}</b> {% endif %}{{ p }}</td>
+              {% for c in cols %}
+              <td class="cell" data-day="{{ d }}" data-pair="{{ p }}" data-group="{{ c.id }}">
+                {% for s in by.get((c.id, d, p), []) %}{{ slot_btn(s) }}{% endfor %}
+              </td>{% endfor %}
+            </tr>{% endfor %}
+          {% endfor %}
+          </tbody>
+        </table>
+        {% endif %}
+      </div>
+      <div class="sc-legend">Синяя полоса слева — поток (одна лекция для нескольких групп). Красная рамка — конфликт, подробности во всплывающей подсказке.
+        {% if can_edit %}Пару можно перетащить в другую клетку.{% endif %}</div>
+      {% if can_edit and group and mode == 'group' %}
+      <form method="post" action="{{ url_for('schedule.clear') }}" class="mt-2" onsubmit="return confirm('Убрать все пары группы {{ group.name }} из шаблона этого семестра? Занятия по датам не изменятся.')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="g" value="{{ group.id }}">
+        <input type="hidden" name="year" value="{{ year }}"><input type="hidden" name="term" value="{{ term }}">
+        <button class="btn btn-link btn-sm text-danger p-0">Очистить шаблон группы</button>
+      </form>{% endif %}
+    </section>
+  </div>
+  {% else %}
+  <div class="sc-grid">
+    {% set who = teacher if mode == 'teacher' else room %}
+    {% if mode == 'teacher' and who %}<div class="sc-tlim">{% if tlimit %}<i class="bi bi-person-lock"></i> Ограничения: {{ tlimit }}{% else %}Ограничений не задано.{% endif %}
+      <a href="{{ url_for('schedule.limits', year=year, term=term, q=who.name.split()[0]) }}">{{ 'Изменить' if tlimit else 'Задать' }}</a></div>{% endif %}
+    {% if who %}
+    <table class="sc-t">
+      <thead><tr><th class="pr">Пара</th>{% for d, n in S.DAYS.items() %}<th>{{ n }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for p, lt in times.items() %}
+      <tr><td class="pr">{{ p }}{% if lt %}<small>{{ lt.start_time }}–{{ lt.end_time }}</small>{% endif %}</td>
+        {% for d in S.DAYS %}{% set lim = lim_cells.get((d, p)) %}<td{% if lim %} class="lim" title="{{ lim }}"{% endif %}>{% for s in cells.get((d, p), []) %}
+          <a href="{{ url_for('schedule.index', mode='group', g=s.group_id, year=year, term=term) }}" class="text-reset text-decoration-none">{{ slot_btn(s, true) }}</a>{% endfor %}</td>{% endfor %}
+      </tr>{% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="sc-empty">В шаблоне этого семестра пока нет пар.</div>{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+{% if can_edit %}
+<!-- постановка пары -->
+<div class="modal fade" id="mPlace" tabindex="-1" aria-labelledby="mPlaceT"><div class="modal-dialog"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title" id="mPlaceT">Поставить пару</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button></div>
+  <div class="modal-body">
+    <div id="pWhat" class="mb-2"></div>
+    <div id="pManual" class="row g-2 mb-2" hidden>
+      <div class="col-12"><label class="form-label small fw-semibold" for="pTitle">Дисциплина</label><input id="pTitle" class="form-control" maxlength="100"></div>
+      <div class="col-5"><label class="form-label small fw-semibold" for="pKind">Вид</label>
+        <select id="pKind" class="form-select">{% for k in S.KINDS %}<option value="{{ k }}">{{ S.KIND_TITLE[k] }}</option>{% endfor %}</select></div>
+      <div class="col-7"><label class="form-label small fw-semibold" for="pTeacher">Преподаватель</label><select id="pTeacher" class="form-select"></select></div>
+    </div>
+    <div class="mb-2"><span class="form-label small fw-semibold d-block">Недели</span>
+      {% for k, t in S.WEEK.items() %}<label class="me-3"><input type="radio" name="pWeek" value="{{ k }}" class="form-check-input" {{ 'checked' if k == 'both' }}> {{ t }}</label>{% endfor %}</div>
+    <div id="pStream" class="mb-2" hidden><label><input type="checkbox" id="pStreamOn" class="form-check-input" checked> Всему потоку: <span id="pStreamNames"></span></label></div>
+    <span class="form-label small fw-semibold d-block">Аудитория <small class="text-muted fw-normal">— свободные сверху</small></span>
+    <div class="rooms" id="pRooms"></div>
+    <div class="cf mt-2" id="pCf" hidden></div>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Отмена</button>
+    <button type="button" class="btn btn-warning" id="pForce" hidden>Всё равно поставить</button>
+    <button type="button" class="btn btn-primary" id="pGo">Поставить</button>
+  </div>
+</div></div></div>
+
+<!-- правка пары -->
+<div class="modal fade" id="mEdit" tabindex="-1" aria-labelledby="mEditT"><div class="modal-dialog"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title" id="mEditT">Пара</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button></div>
+  <div class="modal-body">
+    <div id="eWhat" class="mb-2"></div>
+    <div class="mb-2"><label class="form-label small fw-semibold" for="eTeacher">Преподаватель</label><select id="eTeacher" class="form-select"></select></div>
+    <div class="mb-2"><span class="form-label small fw-semibold d-block">Недели</span>
+      {% for k, t in S.WEEK.items() %}<label class="me-3"><input type="radio" name="eWeek" value="{{ k }}" class="form-check-input"> {{ t }}</label>{% endfor %}</div>
+    <span class="form-label small fw-semibold d-block">Аудитория</span>
+    <div class="rooms" id="eRooms"></div>
+    <div class="mt-2"><label class="form-label small fw-semibold" for="eNote">Примечание</label><input id="eNote" class="form-control" maxlength="200"></div>
+    <div class="form-text" id="eStream" hidden>Это пара потока — изменения применятся ко всем его группам.</div>
+    <div class="cf mt-2" id="eCf" hidden></div>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-outline-danger me-auto" id="eDel">Убрать из шаблона</button>
+    <button type="button" class="btn btn-warning" id="eForce" hidden>Всё равно сохранить</button>
+    <button type="button" class="btn btn-primary" id="eGo">Сохранить</button>
+  </div>
+</div></div></div>
+
+{% endif %}
+<!-- конфликты -->
+<div class="modal fade" id="mConf" tabindex="-1" aria-labelledby="mConfT"><div class="modal-dialog modal-lg"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title" id="mConfT">Конфликты шаблона: {{ n_conflicts }}{% if n_limits %} · не по ограничениям: {{ n_limits }}{% endif %}</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button></div>
+  <div class="modal-body cl-list">
+    {% for c in conflict_list %}
+    <div class="it"><span class="w">{{ S.DAYS_SHORT[c.day] }}, {{ c.pair }} пара</span>
+      <span class="flex-grow-1"><span class="badge text-bg-{{ 'danger' if c.kind == 'group' else ('warning' if c.kind == 'teacher' else ('info' if c.kind == 'limit' else 'secondary')) }} k">{{ {'group': 'группа', 'teacher': 'преподаватель', 'room': 'аудитория', 'limit': 'ограничение'}[c.kind] }}</span> {{ c.text }}</span>
+      <span>{% for gid, gname in c.groups %}<a href="{{ url_for('schedule.index', mode='group', g=gid, year=year, term=term) }}" class="me-2">{{ gname }}</a>{% endfor %}</span></div>
+    {% else %}<div class="text-muted">Конфликтов нет.</div>{% endfor %}
+  </div>
+</div></div></div>
+
+<!-- 3.7.42: печать и Excel -->
+<div class="modal fade" id="mPrint" tabindex="-1" aria-labelledby="mPrintT"><div class="modal-dialog"><div class="modal-content">
+  <form method="get" action="{{ url_for('schedule.print_view') }}" target="_blank" id="pmForm">
+  <input type="hidden" name="year" value="{{ year }}"><input type="hidden" name="term" value="{{ term }}">
+  <div class="modal-header"><h5 class="modal-title" id="mPrintT">Печать и Excel</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button></div>
+  <div class="modal-body">
+    <p class="small text-muted mb-2">Шаблон недели, {{ S.TERMS[term]|lower }} {{ year }}: с числителем и знаменателем, временем пар, аудиториями и грифом «Утверждаю».</p>
+    <fieldset class="pm-what mb-2"><legend class="form-label small fw-semibold">Что печатать</legend>
+      <label><input type="radio" name="what" value="groups" class="form-check-input" checked> Группы курса или отделения — для стенда</label>
+      <div class="row g-2 ms-3 mb-2" id="pmGroups">
+        <div class="col-6"><label class="form-label small mb-0" for="pmCourse">Курс</label>
+          <select id="pmCourse" name="course" class="form-select form-select-sm"><option value="">все</option>{% for c in courses %}<option value="{{ c }}" {{ 'selected' if group and group.year == c }}>{{ c }} курс</option>{% endfor %}</select></div>
+        <div class="col-6"><label class="form-label small mb-0" for="pmFac">Отделение / факультет</label>
+          <select id="pmFac" name="faculty" class="form-select form-select-sm"><option value="">все</option>{% for f in faculties %}<option value="{{ f.id }}" {{ 'selected' if group and group.faculty_id == f.id }}>{{ f.name }}</option>{% endfor %}</select></div>
+        {% if mode == 'groups' and gs %}<label class="small"><input type="checkbox" name="gs" value="{{ gs }}" class="form-check-input"> только группы, открытые на экране</label>{% endif %}
+      </div>
+      <label><input type="radio" name="what" value="teacher" class="form-check-input"> Преподаватель</label>
+      <div class="ms-3 mb-2"><label class="visually-hidden" for="pmT">Преподаватель</label>
+        <select id="pmT" name="t" class="form-select form-select-sm">{% for t in all_teachers %}<option value="{{ t.id }}" {{ 'selected' if teacher is defined and teacher and teacher.id == t.id }}>{{ t.name }}</option>{% endfor %}</select></div>
+      <label><input type="radio" name="what" value="teachers" class="form-check-input"> Все преподаватели — каждый на своём листе</label>
+      {% if all_rooms %}<label><input type="radio" name="what" value="room" class="form-check-input"> Аудитория</label>
+      <div class="ms-3 mb-2"><select name="r" class="form-select form-select-sm" aria-label="Аудитория">{% for r in all_rooms %}<option value="{{ r.id }}" {{ 'selected' if room is defined and room and r.id == room.id }}>{{ r.number }}</option>{% endfor %}</select></div>{% endif %}
+    </fieldset>
+    <label class="form-label small fw-semibold" for="pmPaper">Лист</label>
+    <select id="pmPaper" name="paper" class="form-select form-select-sm"><option value="a4">A4 альбомный</option><option value="a3">A3 — плакат на стенд</option></select>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-outline-secondary" id="pmXlsx"><i class="bi bi-file-earmark-excel me-1"></i>Скачать Excel</button>
+    <button class="btn btn-primary"><i class="bi bi-printer me-1"></i>Открыть для печати</button></div>
+  </form>
+</div></div></div>
+<script>
+document.getElementById('pmXlsx').addEventListener('click', function () {
+  var f = document.getElementById('pmForm');
+  location.href = '{{ url_for("schedule.export_xlsx") }}?' + new URLSearchParams(new FormData(f)).toString();
+});
+</script>
+
+{% if can_edit %}
+<!-- автосоставление -->
+<div class="modal fade" id="mAuto" tabindex="-1" aria-labelledby="mAutoT"><div class="modal-dialog"><div class="modal-content">
+  <form method="post" action="{{ url_for('schedule.auto') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="year" value="{{ year }}"><input type="hidden" name="term" value="{{ term }}"><input type="hidden" name="weeks" value="{{ weeks }}">
+  <input type="hidden" name="g" value="{{ group.id if group else '' }}"><input type="hidden" name="gs" value="{{ gs or '' }}">
+  <input type="hidden" name="back" value="{{ request.full_path }}">
+  <div class="modal-header"><h5 class="modal-title" id="mAutoT">Автосоставление шаблона</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button></div>
+  <div class="modal-body">
+    <p class="small text-muted">Система расставит недостающие пары из нагрузки: без пересечений по группам, преподавателям и аудиториям, равномерно по дням и без «окон», лекции — ближе к началу дня, лекции потока — сразу всем его группам. Половина пары в неделю ставится по числителю. Результат можно поправить вручную или отменить.</p>
+    <span class="form-label small fw-semibold d-block">Группы</span>
+    {% if group %}<label class="d-block"><input type="radio" name="scope" value="one" class="form-check-input" checked> {{ group.name }}</label>{% endif %}
+    {% if gs %}<label class="d-block"><input type="radio" name="scope" value="shown" class="form-check-input"> группы на экране</label>{% endif %}
+    <label class="d-block mb-2"><input type="radio" name="scope" value="all" class="form-check-input" {{ 'checked' if not group }}> все группы с нагрузкой на {{ year }}</label>
+    <div class="row g-2 mb-2">
+      <div class="col-6"><label class="form-label small fw-semibold" for="aDays">Учебные дни</label>
+        <select id="aDays" name="days" class="form-select"><option value="6">Пн – Сб</option><option value="5">Пн – Пт</option></select></div>
+      <div class="col-3"><label class="form-label small fw-semibold" for="aMax">Пар в день</label>
+        <input id="aMax" name="max_per_day" type="number" min="1" max="8" value="4" class="form-control"></div>
+      <div class="col-3"><label class="form-label small fw-semibold" for="aLast">Не позже</label>
+        <select id="aLast" name="last_pair" class="form-select">{% for p in times %}<option value="{{ p }}" {{ 'selected' if p == ([times|length, 5]|min) }}>{{ p }} пары</option>{% endfor %}</select></div>
+    </div>
+    <label class="d-block"><input type="checkbox" name="rooms" value="1" class="form-check-input" checked> подбирать аудитории (по вместимости, для лабораторных — лаборатории и компьютерные классы)</label>
+    <label class="d-block mt-1"><input type="checkbox" name="rebuild" value="1" class="form-check-input" id="aRebuild"> перестроить заново — сначала убрать текущий шаблон этих групп</label>
+    <div class="form-text" id="aRebuildNote" hidden>Текущий шаблон выбранных групп будет удалён, отменить это нельзя.</div>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Отмена</button>
+    <button class="btn btn-primary"><i class="bi bi-cpu me-1"></i>Составить</button></div>
+  </form>
+</div></div></div>
+{% endif %}
+
+{% if can_edit %}
+<!-- раскладка на даты -->
+<div class="modal fade" id="mGen" tabindex="-1" aria-labelledby="mGenT"><div class="modal-dialog"><div class="modal-content">
+  <form method="post" action="{{ url_for('schedule.generate') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="year" value="{{ year }}"><input type="hidden" name="term" value="{{ term }}">
+  <input type="hidden" name="g" value="{{ group.id if group else '' }}"><input type="hidden" name="gs" value="{{ gs or '' }}">
+  <input type="hidden" name="back" value="{{ request.full_path }}">
+  <div class="modal-header"><h5 class="modal-title" id="mGenT">Разложить шаблон на даты</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button></div>
+  <div class="modal-body">
+    <p class="small text-muted">Создаёт занятия по датам — их видят журнал, замены и публичное расписание. Праздничные и каникулярные дни пропускаются, числитель — нечётные недели от начала семестра.</p>
+    <div class="row g-2 mb-2">
+      <div class="col-6"><label class="form-label small fw-semibold" for="gFrom">С</label><input type="date" id="gFrom" name="from" class="form-control" value="{{ gen_from }}"></div>
+      <div class="col-6"><label class="form-label small fw-semibold" for="gTo">По</label><input type="date" id="gTo" name="to" class="form-control" value="{{ d_to }}"></div>
+    </div>
+    <span class="form-label small fw-semibold d-block">Группы</span>
+    {% if group %}<label class="d-block"><input type="radio" name="scope" value="one" class="form-check-input" checked> {{ group.name }}</label>{% endif %}
+    {% if gs %}<label class="d-block"><input type="radio" name="scope" value="shown" class="form-check-input"> группы на экране</label>{% endif %}
+    <label class="d-block mb-2"><input type="radio" name="scope" value="all" class="form-check-input" {{ 'checked' if not group }}> все группы, у которых есть шаблон</label>
+    <span class="form-label small fw-semibold d-block">Прежние занятия этих групп в периоде</span>
+    <label class="d-block"><input type="radio" name="replace" value="gen" class="form-check-input" checked> заменить только созданные шаблоном раньше</label>
+    <label class="d-block"><input type="radio" name="replace" value="all" class="form-check-input"> заменить все, включая перенесённые из ММИС</label>
+    <div class="form-text">Занятия, по которым уже есть посещаемость или записи журнала, не удаляются.</div>
+    <div class="alert alert-secondary mt-2 mb-0 small" id="gPrev">Считаю…</div>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Отмена</button>
+    <button class="btn btn-primary" id="gGo">Разложить</button></div>
+  </form>
+</div></div></div>
+
+<!-- шаблон из расписания по датам -->
+<div class="modal fade" id="mFrom" tabindex="-1" aria-labelledby="mFromT"><div class="modal-dialog"><div class="modal-content">
+  <form method="post" action="{{ url_for('schedule.from_dates') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="year" value="{{ year }}"><input type="hidden" name="term" value="{{ term }}">
+  <input type="hidden" name="g" value="{{ group.id if group else '' }}"><input type="hidden" name="gs" value="{{ gs or '' }}">
+  <input type="hidden" name="back" value="{{ request.full_path }}">
+  <div class="modal-header"><h5 class="modal-title" id="mFromT">Шаблон из расписания по датам</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button></div>
+  <div class="modal-body">
+    <p class="small text-muted">Берутся две недели, начиная с выбранной: пара в обе недели — «каждую неделю», только в одну — числитель или знаменатель. Удобно, чтобы начать с расписания, перенесённого из ММИС.</p>
+    <label class="form-label small fw-semibold" for="fMon">Неделя, с которой начать</label>
+    <input type="date" id="fMon" name="monday" class="form-control mb-2" value="{{ d_from }}" required>
+    <span class="form-label small fw-semibold d-block">Группы</span>
+    {% if group %}<label class="d-block"><input type="radio" name="scope" value="one" class="form-check-input" checked> {{ group.name }}</label>{% endif %}
+    {% if gs %}<label class="d-block"><input type="radio" name="scope" value="shown" class="form-check-input"> группы на экране</label>{% endif %}
+    <label class="d-block mb-2"><input type="radio" name="scope" value="all" class="form-check-input" {{ 'checked' if not group }}> все группы</label>
+    <label class="d-block"><input type="checkbox" name="replace" value="1" class="form-check-input"> сначала очистить шаблон этих групп</label>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Отмена</button><button class="btn btn-primary">Заполнить шаблон</button></div>
+  </form>
+</div></div></div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if can_edit %}
+<script>
+(function () {
+  var YEAR = {{ year|tojson }}, TERM = {{ term|tojson }}, TEACHERS = {{ all_teachers|tojson }}, MODE = {{ mode|tojson }};
+  var GROUP = {{ (group.id if group else none)|tojson }};
+  var DAYS = {{ S.DAYS_SHORT|tojson }};
+  var csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+  function api(url, body) {
+    return fetch(url, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf,
+      'X-Requested-With': 'XMLHttpRequest'}, body: JSON.stringify(body)}).then(function (r) { return r.json(); });
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+  function reload() { sessionStorage.setItem('scScroll', window.scrollY); location.reload(); }
+  try { var y = sessionStorage.getItem('scScroll'); if (y) { window.scrollTo(0, +y); sessionStorage.removeItem('scScroll'); } } catch (e) {}
+  function teacherOptions(sel, cur) {
+    sel.innerHTML = '<option value="">— не указан —</option>' + TEACHERS.map(function (t) {
+      return '<option value="' + t.id + '"' + (t.id === cur ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('');
+  }
+  function loadRooms(box, q, cur) {
+    box.innerHTML = '<div class="p-2 small text-muted">Загружаю…</div>';
+    return fetch('{{ url_for("schedule.api_rooms") }}?' + new URLSearchParams(q)).then(function (r) { return r.json(); }).then(function (list) {
+      box.innerHTML = '<label><input type="radio" name="' + box.id + 'R" value=""' + (cur ? '' : ' checked') + '> без аудитории</label>' +
+        list.map(function (r) {
+          return '<label class="' + (r.busy ? 'busy' : '') + '"><input type="radio" name="' + box.id + 'R" value="' + r.id + '"' +
+            (r.id === cur ? ' checked' : '') + '> <b>' + esc(r.number) + '</b>' + (r.capacity ? ' <small>' + r.capacity + ' мест</small>' : '') +
+            (r.busy ? ' <small>— занята: ' + esc(r.busy) + '</small>' : '') + '</label>';
+        }).join('');
+    });
+  }
+  function roomVal(box) { var c = box.querySelector('input:checked'); return c ? c.value : ''; }
+  function weekVal(name) { var c = document.querySelector('input[name=' + name + ']:checked'); return c ? c.value : 'both'; }
+
+  // выбор нагрузки и постановка — только в сетке группы и групп
+  if (document.getElementById('hint')) {
+  var sel = null, cell = null, hint = document.getElementById('hint');
+  var mPlace = new bootstrap.Modal(document.getElementById('mPlace')), mEdit = new bootstrap.Modal(document.getElementById('mEdit'));
+  function setSel(it, btn) {
+    document.querySelectorAll('.sc-item.on').forEach(function (b) { b.classList.remove('on'); });
+    sel = it;
+    document.querySelectorAll('td.cell').forEach(function (td) {
+      td.classList.toggle('tgt', !!it); td.classList.remove('av-free', 'av-half', 'av-teacher', 'av-group'); td.removeAttribute('data-why');
+    });
+    if (it && !it.manual) {                         // сразу показать, куда можно поставить
+      var gids = Array.prototype.map.call(document.querySelectorAll('td.cell'), function (td) { return td.dataset.group; })
+        .filter(function (v, i, a) { return v && a.indexOf(v) === i; });
+      fetch('{{ url_for("schedule.api_availability") }}?' + new URLSearchParams({year: YEAR, term: TERM, groups: gids.join(','),
+        teacher: it.teacher_id || '', subgroup: it.subgroup || ''})).then(function (r) { return r.json(); }).then(function (av) {
+        if (sel !== it) return;
+        document.querySelectorAll('td.cell').forEach(function (td) {
+          var a = av[td.dataset.group + '-' + td.dataset.day + '-' + td.dataset.pair]; if (!a) return;
+          td.classList.remove('tgt'); td.classList.add('av-' + a.st); if (a.why) td.setAttribute('data-why', a.why);
+        });
+      });
+    }
+    hint.hidden = !it;
+    if (it) { btn && btn.classList.add('on'); document.getElementById('hintText').textContent = it.manual ? 'Щёлкните клетку для нового занятия' :
+      'Выбрано: ' + it.kind + ' «' + it.title + '», ' + it.teacher + '. Щёлкните клетку.'; }
+  }
+  document.querySelectorAll('.sc-item').forEach(function (b) {
+    b.addEventListener('click', function () { var it = JSON.parse(b.dataset.item); if (sel && sel.key === it.key) setSel(null); else setSel(it, b); });
+  });
+  var mb = document.getElementById('manualBtn');
+  if (mb) mb.addEventListener('click', function () { setSel({manual: true, key: '_manual'}, mb); });
+  document.getElementById('hintOff').addEventListener('click', function () { setSel(null); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setSel(null); });
+
+  function openPlace(td) {
+    cell = {day: +td.dataset.day, pair: +td.dataset.pair, group: +td.dataset.group};
+    var it = sel;
+    document.getElementById('pManual').hidden = !it.manual;
+    document.getElementById('pWhat').innerHTML = (it.manual ? '' : '<span class="k k-' + esc(it.kind) + '">' + esc(it.kind) + '</span><b>' + esc(it.title) + '</b><br>' +
+      '<span class="text-muted">' + esc(it.teacher) + '</span><br>') + '<span class="text-muted">' + DAYS[cell.day] + ', ' + cell.pair + ' пара</span>';
+    if (it.manual) teacherOptions(document.getElementById('pTeacher'), null);
+    var ps = document.getElementById('pStream');
+    ps.hidden = !(it.stream_groups && it.stream_groups.length > 1);
+    if (!ps.hidden) document.getElementById('pStreamNames').textContent = it.stream_groups.map(function (g) { return g[1]; }).join(', ');
+    document.getElementById('pCf').hidden = true; document.getElementById('pForce').hidden = true;
+    document.querySelector('input[name=pWeek][value=both]').checked = true;
+    loadRooms(document.getElementById('pRooms'), {year: YEAR, term: TERM, day: cell.day, pair: cell.pair, week_type: 'both'});
+    mPlace.show();
+  }
+  document.querySelectorAll('input[name=pWeek]').forEach(function (r) {
+    r.addEventListener('change', function () { loadRooms(document.getElementById('pRooms'), {year: YEAR, term: TERM, day: cell.day, pair: cell.pair, week_type: weekVal('pWeek')}); });
+  });
+  function place(force) {
+    var it = sel, body = {year: YEAR, term: TERM, day: cell.day, pair: cell.pair, week_type: weekVal('pWeek'),
+      auditorium_id: roomVal(document.getElementById('pRooms')), force: !!force, group_ids: [cell.group]};
+    if (it.manual) {
+      body.title = document.getElementById('pTitle').value.trim(); body.kind = document.getElementById('pKind').value;
+      body.teacher_id = document.getElementById('pTeacher').value;
+      if (!body.title) { document.getElementById('pTitle').focus(); return; }
+    } else {
+      body.subject_id = it.subject_id; body.title = it.title; body.kind = it.kind; body.teacher_id = it.teacher_id; body.subgroup = it.subgroup;
+      if (!document.getElementById('pStream').hidden && document.getElementById('pStreamOn').checked)
+        body.group_ids = it.stream_groups.map(function (g) { return g[0]; });
+    }
+    api('{{ url_for("schedule.api_place") }}', body).then(function (r) {
+      if (r.ok) { mPlace.hide(); reload(); return; }
+      var cf = document.getElementById('pCf'); cf.hidden = false;
+      cf.innerHTML = r.error ? esc(r.error) : '<b>Не поставлено:</b><br>' + r.conflicts.map(esc).join('<br>');
+      document.getElementById('pForce').hidden = !r.need_force;
+    });
+  }
+  document.getElementById('pGo').addEventListener('click', function () { place(false); });
+  document.getElementById('pForce').addEventListener('click', function () { place(true); });
+
+  document.querySelectorAll('td.cell').forEach(function (td) {
+    td.addEventListener('click', function (e) {
+      if (!sel || e.target.closest('.sl')) return;
+      if (td.classList.contains('av-group')) return;
+      if (td.classList.contains('av-teacher') && !confirm((td.dataset.why || 'Преподаватель занят') + '.\nВсё равно поставить сюда?')) return;
+      openPlace(td);
+    });
+    td.addEventListener('dragover', function (e) { if (dragId) { e.preventDefault(); td.classList.add('over'); } });
+    td.addEventListener('dragleave', function () { td.classList.remove('over'); });
+    td.addEventListener('drop', function (e) {
+      e.preventDefault(); td.classList.remove('over'); if (!dragId) return;
+      var body = {day: +td.dataset.day, pair: +td.dataset.pair};
+      if (MODE === 'groups') body.group_id = +td.dataset.group;
+      var id = dragId; dragId = null;
+      api('{{ url_for("schedule.api_slot", sid=0) }}'.replace('/0', '/' + id), body).then(function (r) {
+        if (r.ok) return reload();
+        if (r.need_force && confirm('Конфликт:\n' + r.conflicts.join('\n') + '\n\nВсё равно перенести?')) {
+          body.force = true; api('{{ url_for("schedule.api_slot", sid=0) }}'.replace('/0', '/' + id), body).then(function (x) { if (x.ok) reload(); });
+        } else if (!r.need_force) alert('Не перенесено:\n' + r.conflicts.join('\n'));
+      });
+    });
+  });
+  var dragId = null;
+  document.querySelectorAll('.sl[draggable=true]').forEach(function (b) {
+    b.addEventListener('dragstart', function (e) { dragId = b.dataset.slot; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); });
+    b.addEventListener('dragend', function () { setTimeout(function () { dragId = null; }, 50); });
+  });
+
+  // правка пары
+  var SLOTS = {{ slots_json|default({})|tojson }};
+  var cur = null;
+  document.querySelectorAll('.sl[data-slot]').forEach(function (b) {
+    b.addEventListener('click', function (e) {
+      if (MODE !== 'group' && MODE !== 'groups') return;
+      e.stopPropagation();
+      var s = SLOTS[b.dataset.slot]; if (!s) return; cur = s;
+      document.getElementById('eWhat').innerHTML = '<span class="k k-' + esc(s.kind || '') + '">' + esc(s.kind || '—') + '</span><b>' + esc(s.subject) + '</b><br>' +
+        '<span class="text-muted">' + esc(s.group) + ' · ' + DAYS[s.day] + ', ' + s.pair + ' пара</span>' + (s.conflict ? '<div class="cf mt-2">Конфликт: ' + esc(s.conflict) + '</div>' : '');
+      teacherOptions(document.getElementById('eTeacher'), s.teacher_id);
+      document.querySelector('input[name=eWeek][value=' + s.week_type + ']').checked = true;
+      document.getElementById('eNote').value = s.note || '';
+      document.getElementById('eStream').hidden = !s.stream;
+      document.getElementById('eCf').hidden = true; document.getElementById('eForce').hidden = true;
+      loadRooms(document.getElementById('eRooms'), {year: YEAR, term: TERM, day: s.day, pair: s.pair, week_type: s.week_type, stream: s.stream || '', exclude: s.id}, s.auditorium_id);
+      mEdit.show();
+    });
+  });
+  function save(force) {
+    api('{{ url_for("schedule.api_slot", sid=0) }}'.replace('/0', '/' + cur.id), {week_type: weekVal('eWeek'), auditorium_id: roomVal(document.getElementById('eRooms')),
+      teacher_id: document.getElementById('eTeacher').value, note: document.getElementById('eNote').value, force: !!force}).then(function (r) {
+      if (r.ok) { mEdit.hide(); reload(); return; }
+      var cf = document.getElementById('eCf'); cf.hidden = false; cf.innerHTML = '<b>Не сохранено:</b><br>' + r.conflicts.map(esc).join('<br>');
+      document.getElementById('eForce').hidden = !r.need_force;
+    });
+  }
+  document.getElementById('eGo').addEventListener('click', function () { save(false); });
+  document.getElementById('eForce').addEventListener('click', function () { save(true); });
+  document.getElementById('eDel').addEventListener('click', function () {
+    if (!confirm(cur.stream ? 'Убрать пару у всех групп потока?' : 'Убрать пару из шаблона?')) return;
+    api('{{ url_for("schedule.api_slot", sid=0) }}'.replace('/0', '/' + cur.id), {delete: true}).then(function (r) { if (r.ok) { mEdit.hide(); reload(); } });
+  });
+
+  }
+
+  // раскладка: предпросмотр
+  var gm = document.getElementById('mGen');
+  function preview() {
+    var f = gm.querySelector('form'), q = new URLSearchParams(new FormData(f)); q.delete('csrf_token');
+    var box = document.getElementById('gPrev'); box.textContent = 'Считаю…';
+    fetch('{{ url_for("schedule.api_generate_preview") }}?' + q).then(function (r) { return r.json(); }).then(function (r) {
+      if (!r.ok) { box.textContent = r.error; document.getElementById('gGo').disabled = true; return; }
+      document.getElementById('gGo').disabled = !r.lessons;
+      box.innerHTML = 'Групп: <b>' + r.groups + '</b>, будет занятий: <b>' + r.lessons + '</b>' +
+        (r.skipped_days.length ? '; праздничные дни пропущены: ' + r.skipped_days.join(', ') : '') +
+        '<br>Сейчас в периоде занятий: ' + r.existing + ' (созданы шаблоном: ' + r.generated + ', другие: ' + r.other + ', с журналом или посещаемостью: ' + r.used + ')' +
+        (r.other && f.replace.value !== 'all' ? '<br><b>Другие занятия останутся — возможны двойные пары.</b> Чтобы заменить их, выберите «заменить все».' : '');
+    });
+  }
+  gm.addEventListener('shown.bs.modal', preview);
+  gm.querySelectorAll('input').forEach(function (i) { i.addEventListener('change', preview); });
+  var rb = document.getElementById('aRebuild');
+  if (rb) rb.addEventListener('change', function () { document.getElementById('aRebuildNote').hidden = !rb.checked; });
+  gm.querySelector('form').addEventListener('submit', function (e) {
+    if (gm.querySelector('form').replace.value === 'all' && !confirm('Заменить все занятия выбранных групп в периоде, включая перенесённые из ММИС?')) e.preventDefault();
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

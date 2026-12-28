@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Установка на свой сервер — Учебный План 360°</title>
+<meta name="robots" content="noindex">
+{% if logo_url %}<link rel="icon" type="image/png" href="{{ logo_url }}">{% else %}<link rel="icon" type="image/x-icon" href="/static/favicon.ico">{% endif %}
+<link href="/static/vendor/bootstrap-icons.min.css" rel="stylesheet">
+<link href="/static/fonts/golos/golos.css?v=1" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--ink:#15233f;--ink-2:#3a4a66;--muted:#5b6b85;--rule:#dde5f2;--paper:#fbfcfe;--blue:#1a56db;--green:#15803d}
+body{font-family:'Golos Text',system-ui,sans-serif;background:var(--paper);color:var(--ink);line-height:1.6;padding:32px 16px 64px}
+.wrap{max-width:720px;margin:0 auto}
+a{color:var(--blue)}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:800;color:var(--ink);text-decoration:none;margin-bottom:32px}
+.brand-ico{width:36px;height:36px;border-radius:10px;background:var(--blue);color:#fff;display:grid;place-items:center}
+.brand-ico img{width:36px;height:36px;border-radius:10px;object-fit:contain}
+h1{font-size:clamp(1.5rem,4vw,2rem);font-weight:800;letter-spacing:-.02em;line-height:1.2;margin-bottom:8px}
+.sub{color:var(--ink-2);margin-bottom:28px}
+.box{background:#fff;border:1px solid var(--rule);border-radius:14px;padding:20px 22px;margin-bottom:16px}
+.key{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.key code{flex:1 1 260px;font-size:.95rem;background:#f1f5fb;border:1px solid var(--rule);border-radius:9px;padding:10px 12px;word-break:break-all}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 18px;border-radius:10px;font:700 .9rem/1 inherit;font-family:inherit;
+     border:2px solid transparent;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn-main{background:var(--blue);color:#fff}.btn-main:hover{background:#1442ad}
+.btn-line{border-color:var(--rule);background:#fff;color:var(--ink)}.btn-line:hover{border-color:var(--blue);color:var(--blue)}
+.lbl{font-weight:700;margin-bottom:8px}
+.hint{font-size:.88rem;color:var(--muted)}
+ol.steps{list-style:none;counter-reset:s;margin:0}
+ol.steps>li{counter-increment:s;position:relative;padding:0 0 22px 44px}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;
+  display:grid;place-items:center;font-weight:800;font-size:.85rem}
+ol.steps>li:last-child{padding-bottom:0}
+ol.steps b{display:block;margin-bottom:6px}
+pre{background:#0f1a30;color:#e6edf8;border-radius:10px;padding:12px 14px;font-size:.84rem;overflow-x:auto;white-space:pre-wrap;word-break:break-all;margin-top:6px;position:relative}
+.dl{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+ul.req{list-style:none;display:grid;gap:6px;font-size:.92rem}
+ul.req li{display:flex;gap:8px}ul.req i{color:var(--green)}
+.copy{font-size:.8rem;min-height:32px;padding:0 12px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:6px}
+</style>
+{% include '_metrika.html' %}
+{% include '_newyear_head.html' %}
+</head>
+<body>
+<div class="wrap">
+  <a href="/" class="brand">
+    <span class="brand-ico">{% if logo_url %}<img src="{{ logo_url }}" alt="">{% else %}<i class="bi bi-mortarboard-fill"></i>{% endif %}</span>
+    Учебный План 360°
+  </a>
+
+  <h1>Установка на свой сервер</h1>
+  <p class="sub">Здравствуйте, {{ reg.admin_name }}! Ниже — ключ лицензии и три команды. Эти данные также есть в <a href="/login">личном кабинете</a> (вход по {{ reg.admin_email }}).</p>
+
+  {% if lic_key %}
+  <div class="box">
+    <div class="lbl">Ключ лицензии</div>
+    <div class="key"><code id="lk">{{ lic_key }}</code><button type="button" class="btn btn-line copy" data-copy="lk">Скопировать</button></div>
+    <p class="hint" style="margin-top:8px">Нужен для обновлений и техподдержки. Подходит для одного сервера.</p>
+  </div>
+  {% endif %}
+
+  <div class="box">
+    <ol class="steps">
+      <li>
+        <b>Архив системы</b>
+        {% if rel and rel.file %}
+        <div class="dl">
+          <a class="btn btn-main" href="/releases/{{ rel.file }}"><i class="bi bi-download"></i>Архив v{{ rel.version }}</a>
+          {% if rel.sig %}<a class="btn btn-line" href="/releases/{{ rel.file }}.ed25519"><i class="bi bi-patch-check"></i>Подпись .ed25519</a>{% endif %}
+        </div>
+        <p class="hint" style="margin-top:6px">Подпись понадобится только для обновления сервера без интернета.</p>
+        {% else %}
+        <p class="hint">Архив временно недоступен — напишите в поддержку через личный кабинет.</p>
+        {% endif %}
+      </li>
+      <li>
+        <b>Скачайте архив на сервер и распакуйте</b>
+        <p class="hint">Если у сервера есть интернет — выполните прямо на сервере:</p>
+        <pre id="c1w">cd ~
+wget https://{{ base_domain }}/releases/{{ rel.file if rel and rel.file else 'school_app_v….tar.gz' }}
+tar xzf {{ rel.file if rel and rel.file else 'school_app_v….tar.gz' }} && cd {{ (rel.file[:-7]) if rel and rel.file else 'school_app_v…' }}</pre>
+        <button type="button" class="btn btn-line copy" data-copy="c1w" style="margin-top:8px">Скопировать</button>
+        <p class="hint" style="margin-top:14px">Без интернета на сервере — скачайте архив кнопкой выше и перенесите с компьютера:</p>
+        <pre id="c1">scp {{ rel.file if rel and rel.file else 'school_app_v….tar.gz' }} root@АДРЕС_СЕРВЕРА:/root/
+ssh root@АДРЕС_СЕРВЕРА
+tar xzf {{ rel.file if rel and rel.file else 'school_app_v….tar.gz' }} && cd {{ (rel.file[:-7]) if rel and rel.file else 'school_app_v…' }}</pre>
+      </li>
+      <li>
+        <b>Запустите установщик</b>
+        <pre id="c2">sudo bash install.sh --key {{ lic_key or 'КЛЮЧ' }} --type {{ 'vuz' if reg.institution_type == 'vuz' else 'spo' }}</pre>
+        <button type="button" class="btn btn-line copy" data-copy="c2" style="margin-top:8px">Скопировать</button>
+        <p class="hint">Если у сайта будет свой домен, добавьте <code>--domain college.ru</code>. Установщик поставит nginx, создаст базу и сервис и в конце покажет адрес, логин <code>admin</code> и пароль. Пароль показывается один раз — запишите его.</p>
+      </li>
+    </ol>
+  </div>
+
+  <div class="box">
+    <div class="lbl">Обновления</div>
+    <p class="hint">В системе: Администрирование → Обновления → «Установить». Перед обновлением сохраняется копия базы; если новая версия не запустится, вернётся прежняя. Можно включить автоматическое обновление ночью. Для сервера без интернета там же есть установка из файла.</p>
+  </div>
+
+  <div class="box">
+    <div class="lbl">Требования к серверу</div>
+    <ul class="req">
+      <li><i class="bi bi-check-circle-fill"></i>Ubuntu 22.04 или 24.04, Debian 12 (Python 3.10 и новее)</li>
+      <li><i class="bi bi-check-circle-fill"></i>1 ГБ памяти, 10 ГБ на диске</li>
+      <li><i class="bi bi-check-circle-fill"></i>Доступ root или sudo</li>
+      <li><i class="bi bi-check-circle-fill"></i>Во время установки — доступ к pypi.org для загрузки пакетов Python</li>
+    </ul>
+  </div>
+</div>
+<script>
+document.querySelectorAll('[data-copy]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var t = document.getElementById(b.dataset.copy).textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () {
+      b.textContent = 'Скопировано'; setTimeout(function () { b.textContent = 'Скопировать'; }, 1500);
+    }).catch(function () {});
+  });
+});
+</script>
+{% include '_newyear.html' %}
+</body>
+</html>

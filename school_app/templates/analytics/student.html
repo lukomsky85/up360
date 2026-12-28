@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% block title %}{{ student.full_name }} — аналитика{% endblock %}
+{% block extra_css %}{% include 'analytics/_style.html' %}
+<style>
+.trend-wrap{position:relative}
+.trend-wrap svg{display:block;width:100%;height:220px}
+.trend-wrap .grid line{stroke:#eef1f5;stroke-width:1}
+.trend-wrap .axis text{fill:var(--ink-muted);font-size:11px}
+.trend-wrap .line{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.trend-wrap .pt{fill:var(--accent);stroke:#fff;stroke-width:2}
+.trend-wrap .xh{stroke:var(--ink-muted);stroke-width:1;opacity:0}
+.trend-tip{position:absolute;pointer-events:none;background:#111827;color:#fff;border-radius:8px;padding:6px 10px;font-size:.8rem;display:none;white-space:nowrap;transform:translate(-50%,-110%)}
+.trend-tip b{font-size:.95rem}
+</style>
+{% endblock %}
+{% block content %}
+{% set r = data.row %}
+<nav class="small mb-2 no-print"><a href="{{ url_for('analytics.group', group_id=student.group_id, period=period) }}" class="text-decoration-none">← {{ term.group }} {{ student.group.name if student.group else '' }}</a></nav>
+<div class="d-flex align-items-end justify-content-between flex-wrap gap-3 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ student.full_name }}</h1>
+    <p class="text-muted small mb-0">{{ term.group }} {{ student.group.name if student.group else '—' }} · {{ period_label }}</p>
+  </div>
+  <div class="no-print">{% include 'analytics/_periods.html' %}</div>
+</div>
+
+{% if r %}
+<div class="row g-2 mb-3">
+  <div class="col-6 col-lg-3"><div class="an-card an-tile"><div class="v">{{ '%.2f'|format(r.avg) if r.avg is not none else '—' }}</div>
+    <div class="l">средний балл{% if place %} · {{ place }}-е место из {{ ranked_count }}{% endif %}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="an-card an-tile"><div class="v {{ 'text-danger' if r.failing_count }}">{{ r.failing_count }}</div><div class="l">дисциплин с рекомендуемой «2»</div></div></div>
+  <div class="col-6 col-lg-3"><div class="an-card an-tile"><div class="v">{{ r.absent_hours }}<small class="fs-6 text-muted"> / {{ r.excused_hours }}</small></div><div class="l">ч пропусков: без причины / по уважительной</div></div></div>
+  <div class="col-6 col-lg-3"><div class="an-card an-tile"><div class="v">{{ r.late }}</div><div class="l">опозданий</div></div></div>
+</div>
+{% if r.risk %}<div class="alert alert-danger py-2"><i class="bi bi-exclamation-triangle me-1"></i><b>Группа риска:</b> {{ r.risk|join('; ') }}</div>{% endif %}
+{% endif %}
+
+{% if trend|length >= 2 %}
+<h2 class="h5 fw-bold mb-2">Средний балл по неделям</h2>
+<div class="an-card p-3 mb-4">
+  <div class="trend-wrap" id="trend" role="img" aria-label="Средний балл по неделям, {{ trend|length }} недель">
+    <div class="trend-tip" id="trendTip"></div>
+  </div>
+  <details class="mt-2 small"><summary class="text-muted">Таблица</summary>
+    <table class="table table-sm an-table mt-2 mb-0" style="max-width:360px"><thead><tr><th>Неделя с</th><th class="an-num">Средний</th><th class="an-num">Оценок</th></tr></thead>
+      <tbody>{% for t in trend %}<tr><td>{{ t.week[8:10] }}.{{ t.week[5:7] }}.{{ t.week[:4] }}</td><td class="an-num">{{ '%.2f'|format(t.avg) }}</td><td class="an-num">{{ t.n }}</td></tr>{% endfor %}</tbody></table>
+  </details>
+</div>
+{% endif %}
+
+<h2 class="h5 fw-bold mb-2">По дисциплинам</h2>
+{% if r and r.per_subject %}
+<div class="an-card mb-4">
+  <div class="table-responsive">
+    <table class="table an-table align-middle">
+      <thead><tr><th>Дисциплина</th><th class="an-num">Оценок</th><th class="an-num">«2»</th><th class="an-num">Средний</th><th class="an-num">Рекомендуемая</th></tr></thead>
+      <tbody>
+        {% for sid, c in r.per_subject.items()|sort(attribute='1.avg') %}
+        <tr>
+          <td>{{ names.get(sid, '—') }}</td>
+          <td class="an-num">{{ c.count }}</td>
+          <td class="an-num">{{ c.twos or '' }}</td>
+          <td class="an-num {{ 'an-fail' if c.final == '2' }}">{{ '%.2f'|format(c.avg) }}</td>
+          <td class="an-num fw-semibold">{{ c.final }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="an-card p-4 text-center text-muted mb-4">За этот период оценок нет.</div>
+{% endif %}
+
+{% if data.misses %}
+<h2 class="h5 fw-bold mb-2">Пропуски и опоздания</h2>
+<div class="an-card">
+  <div class="table-responsive" style="max-height:360px">
+    <table class="table table-sm an-table mb-0">
+      <thead><tr><th>Дата</th><th>Пара</th><th>Дисциплина</th><th>Отметка</th></tr></thead>
+      <tbody>
+        {% for d, n, sj, st in data.misses %}
+        <tr><td>{{ d.strftime('%d.%m.%Y') }}</td><td>{{ n or '—' }}</td><td>{{ names.get(sj, '—') }}</td>
+          <td>{{ {'absent': 'н — без причины', 'excused': 'у — уважительная', 'late': 'оп — опоздание'}[st] }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if trend|length >= 2 %}
+<script>
+(function () {
+  var data = {{ trend|tojson }};
+  var wrap = document.getElementById('trend'), tip = document.getElementById('trendTip');
+  var NS = 'http://www.w3.org/2000/svg';
+  function mk(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+  function fmt(iso) { return iso.slice(8, 10) + '.' + iso.slice(5, 7); }
+  function draw() {
+    var old = wrap.querySelector('svg'); if (old) old.remove();
+    var W = wrap.clientWidth, H = 220, L = 34, R = 12, T = 12, B = 26;
+    var svg = mk('svg', {viewBox: '0 0 ' + W + ' ' + H, 'aria-hidden': 'true'});
+    wrap.insertBefore(svg, tip);
+    var x = function (i) { return L + (data.length === 1 ? 0 : i * (W - L - R) / (data.length - 1)); };
+    var y = function (v) { return T + (5 - v) / 3 * (H - T - B); };
+    var grid = mk('g', {'class': 'grid'}, svg), axis = mk('g', {'class': 'axis'}, svg);
+    [2, 3, 4, 5].forEach(function (v) {
+      mk('line', {x1: L, x2: W - R, y1: y(v), y2: y(v)}, grid);
+      var t = mk('text', {x: L - 8, y: y(v) + 4, 'text-anchor': 'end'}, axis); t.textContent = v;
+    });
+    var step = Math.max(1, Math.ceil(data.length / Math.max(2, Math.floor((W - L - R) / 56))));
+    data.forEach(function (d, i) {
+      if (i % step === 0 || i === data.length - 1) { var t = mk('text', {x: x(i), y: H - 6, 'text-anchor': i === 0 ? 'start' : (i === data.length - 1 ? 'end' : 'middle')}, axis); t.textContent = fmt(d.week); }
+    });
+    mk('path', {'class': 'line', d: data.map(function (d, i) { return (i ? 'L' : 'M') + x(i) + ',' + y(d.avg); }).join('')}, svg);
+    var xh = mk('line', {'class': 'xh', y1: T, y2: H - B}, svg);
+    data.forEach(function (d, i) { mk('circle', {'class': 'pt', cx: x(i), cy: y(d.avg), r: 4}, svg); });
+    var hit = mk('rect', {x: L, y: 0, width: W - L - R, height: H, fill: 'transparent'}, svg);
+    function show(evt) {
+      var rect = svg.getBoundingClientRect(), px = (evt.clientX - rect.left) * W / rect.width;
+      var i = Math.round((px - L) / ((W - L - R) / Math.max(1, data.length - 1)));
+      i = Math.max(0, Math.min(data.length - 1, i));
+      var d = data[i];
+      xh.setAttribute('x1', x(i)); xh.setAttribute('x2', x(i)); xh.style.opacity = 1;
+      tip.textContent = '';
+      var b = document.createElement('b'); b.textContent = d.avg.toFixed(2); tip.appendChild(b);
+      tip.appendChild(document.createTextNode(' · неделя с ' + fmt(d.week) + ' · оценок: ' + d.n));
+      tip.style.left = (x(i) * rect.width / W) + 'px'; tip.style.top = (y(d.avg) * rect.height / H) + 'px'; tip.style.display = 'block';
+    }
+    hit.addEventListener('pointermove', show);
+    hit.addEventListener('pointerleave', function () { tip.style.display = 'none'; xh.style.opacity = 0; });
+  }
+  draw();
+  var to; window.addEventListener('resize', function () { clearTimeout(to); to = setTimeout(draw, 150); });
+})();
+</script>
+{% endif %}
+{% endblock %}

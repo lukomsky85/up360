@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}{{ group.name }} — аналитика{% endblock %}
+{% block extra_css %}{% include 'analytics/_style.html' %}{% endblock %}
+{% block content %}
+{% set s = data.summary %}
+<nav class="small mb-2 no-print"><a href="{{ url_for('analytics.index', period=period) }}" class="text-decoration-none">← Все {{ term.groups|lower }}</a></nav>
+<div class="d-flex align-items-end justify-content-between flex-wrap gap-3 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ term.group }} {{ group.name }}</h1>
+    <p class="text-muted small mb-0">{{ period_label }}{% if group.specialty %} · {{ group.specialty }}{% endif %}{% if partial %} · только ваши дисциплины{% endif %}</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap no-print">
+    {% include 'analytics/_periods.html' %}
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('analytics.group', group_id=group.id, period=period, risk=1 if only_risk else none, format='xlsx') }}"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+    <button class="btn btn-sm btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer me-1"></i>Печать</button>
+  </div>
+</div>
+
+<div class="row g-2 mb-3">
+  <div class="col-6 col-lg"><div class="an-card an-tile"><div class="v">{{ '%.2f'|format(s.avg) if s.avg is not none else '—' }}</div><div class="l">средний балл</div></div></div>
+  <div class="col-6 col-lg"><div class="an-card an-tile"><div class="v">{{ (s.progress_pct ~ '%') if s.progress_pct is not none else '—' }}</div><div class="l">успеваемость</div></div></div>
+  <div class="col-6 col-lg"><div class="an-card an-tile"><div class="v">{{ (s.quality_pct ~ '%') if s.quality_pct is not none else '—' }}</div><div class="l">качество знаний</div></div></div>
+  <div class="col-6 col-lg"><div class="an-card an-tile"><div class="v">{{ s.absent_hours_per_student if s.absent_hours_per_student is not none else '—' }}</div><div class="l">ч пропусков без причины на {{ term.student|lower }}а</div></div></div>
+  <div class="col-12 col-lg"><div class="an-card an-tile"><div class="v {{ 'text-danger' if s.risk_count }}">{{ s.risk_count }}</div><div class="l">в группе риска</div></div></div>
+</div>
+
+{% if data.subject_rows %}
+<h2 class="h5 fw-bold mb-2">По дисциплинам</h2>
+<div class="an-card mb-4">
+  <div class="table-responsive">
+    <table class="table an-table align-middle">
+      <thead><tr><th>Дисциплина</th><th class="an-num">Средний</th><th class="an-num">Успеваемость</th><th class="an-num">Качество</th>
+        <th class="an-num">«2» итог</th><th class="an-num an-hide-sm">Пропуски, ч</th><th class="no-print"></th></tr></thead>
+      <tbody>
+        {% for r in data.subject_rows %}
+        <tr>
+          <td>{{ r.name }}{% if not r.with_marks %} <span class="small an-muted">· оценок нет</span>{% endif %}</td>
+          <td class="an-num">{{ '%.2f'|format(r.avg) if r.avg is not none else '—' }}</td>
+          <td class="an-num">{{ (r.progress_pct ~ '%') if r.progress_pct is not none else '—' }}</td>
+          <td class="an-num">{{ (r.quality_pct ~ '%') if r.quality_pct is not none else '—' }}</td>
+          <td class="an-num">{% if r.failing %}<span class="an-risk">{{ r.failing }}</span>{% else %}<span class="an-muted">0</span>{% endif %}</td>
+          <td class="an-num an-hide-sm">{{ r.absent_hours }}</td>
+          <td class="text-end no-print"><a class="small" href="{{ url_for('journal.grid', group_id=group.id, subject_id=r.id, period=period) }}">журнал →</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+  <h2 class="h5 fw-bold mb-0">Сводная ведомость</h2>
+  <div class="btn-group btn-group-sm no-print">
+    <a class="btn {{ 'btn-outline-secondary' if only_risk else 'btn-secondary' }}" href="{{ url_for('analytics.group', group_id=group.id, period=period) }}">Все {{ term.students_of }}</a>
+    <a class="btn {{ 'btn-danger' if only_risk else 'btn-outline-danger' }}" href="{{ url_for('analytics.group', group_id=group.id, period=period, risk=1) }}">Группа риска · {{ s.risk_count }}</a>
+  </div>
+</div>
+{% if students %}
+<div class="an-card">
+  <div class="an-scroll">
+    <table class="table an-table an-matrix align-middle" aria-label="Средний балл {{ term.students_of }} по дисциплинам">
+      <thead><tr>
+        <th class="sticky">{{ term.student }}</th>
+        {% for sj in data.subjects %}<th class="subj" title="{{ sj.name }}">{{ sj.name|truncate(34, True, '…') }}</th>{% endfor %}
+        <th class="an-num">Средний</th><th class="an-num" title="Пропуски без уважительной причины / по уважительной, ч">Пропуски, ч</th><th>Внимание</th>
+      </tr></thead>
+      <tbody>
+        {% for r in students %}
+        <tr>
+          <td class="sticky"><a class="text-decoration-none" href="{{ url_for('analytics.student', student_id=r.id, period=period) }}">{{ r.name }}</a></td>
+          {% for sj in data.subjects %}{% set c = r.per_subject.get(sj.id) %}
+          <td class="cellv {{ 'an-fail' if c and c.final == '2' }}" {% if c %}title="{{ sj.name }}: средний {{ '%.2f'|format(c.avg) }}, оценок {{ c.count }}, рекомендуемая {{ c.final }}"{% endif %}>{{ '%.1f'|format(c.avg) if c else '' }}</td>
+          {% endfor %}
+          <td class="an-num fw-semibold">{{ '%.2f'|format(r.avg) if r.avg is not none else '—' }}</td>
+          <td class="an-num">{{ r.absent_hours }}{% if r.excused_hours %} <span class="an-muted">/ {{ r.excused_hours }}</span>{% endif %}</td>
+          <td>{% for reason in r.risk %}<div class="an-reason"><i class="bi bi-exclamation-triangle me-1"></i>{{ reason }}</div>{% endfor %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="small text-muted mt-2"><span class="an-fail px-1">2.4</span> — средний ниже 2,5, рекомендуемая итоговая «2». Пустая клетка — оценок по дисциплине нет.
+  Пропуски: без уважительной причины / по уважительной.</p>
+{% else %}
+<div class="an-card p-4 text-center text-muted">{% if only_risk %}В группе риска никого нет.{% else %}В группе нет активных {{ term.students_of }}.{% endif %}</div>
+{% endif %}
+{% endblock %}

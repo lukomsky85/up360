@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% block title %}КТП{% endblock %}
+{% block extra_css %}
+<style>
+.k-wrap{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.k-table{margin:0}
+.k-table th{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-muted);font-weight:600;background:#f8fafc;white-space:nowrap}
+.k-table td{vertical-align:middle}
+.k-group{font-weight:700;color:var(--accent);white-space:nowrap}
+.k-prog{height:6px;border-radius:3px;background:var(--line-soft, #eef1f5);overflow:hidden;min-width:90px}
+.k-prog > span{display:block;height:100%;background:var(--accent)}
+.k-prog.lag > span{background:#d97706}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.8rem;text-decoration:none;color:var(--ink);background:#fff}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip b{font-variant-numeric:tabular-nums}
+.k-empty{background:#fff;border:1px dashed var(--line);border-radius:14px;padding:40px 20px;text-align:center;color:var(--ink-muted)}
+@media (max-width: 767px){ .k-hide-sm{display:none} }
+</style>
+{% endblock %}
+{% block content %}
+<div class="d-flex align-items-end justify-content-between flex-wrap gap-3 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Календарно-тематические планы</h1>
+    <p class="text-muted small mb-0">{{ semesters[semester] }} {{ year }}</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap align-items-center">
+    <form method="get" class="d-flex gap-2">
+      <input type="hidden" name="status" value="{{ status_filter }}">
+      {% if group_filter %}<input type="hidden" name="group_id" value="{{ group_filter }}">{% endif %}
+      <select name="semester" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Семестр">
+        {% for code, label in semesters.items() %}<option value="{{ code }}" {{ 'selected' if code == semester }}>{{ label }}</option>{% endfor %}
+      </select>
+      <select name="year" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Учебный год">
+        {% for y in years %}<option value="{{ y }}" {{ 'selected' if y == year }}>{{ y }}</option>{% endfor %}
+      </select>
+    </form>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('ktp.template') }}"><i class="bi bi-file-earmark-excel me-1"></i>Шаблон Excel</a>
+  </div>
+</div>
+
+<div class="d-flex justify-content-between flex-wrap gap-2 mb-3">
+  <div class="chips">
+    {% set base_args = {'semester': semester, 'year': year, 'group_id': group_filter} %}
+    <a class="chip {{ 'on' if not status_filter }}" href="{{ url_for('ktp.index', **base_args) }}">Все</a>
+    {% for code, label in [('review','На проверке'),('returned','На доработке'),('draft','Черновики'),('approved','Утверждены'),('none','Не созданы')] %}
+    <a class="chip {{ 'on' if status_filter == code }}" href="{{ url_for('ktp.index', status=code, **base_args) }}">{{ label }} <b>{{ counts.get(code, 0) }}</b></a>
+    {% endfor %}
+  </div>
+  {% if groups %}
+  <form method="get" style="min-width:220px">
+    <input type="hidden" name="semester" value="{{ semester }}"><input type="hidden" name="year" value="{{ year }}">
+    <input type="hidden" name="status" value="{{ status_filter }}">
+    <select name="group_id" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Группа">
+      <option value="">Все группы</option>
+      {% for g in groups %}<option value="{{ g.id }}" {{ 'selected' if group_filter == g.id }}>{{ g.name }}</option>{% endfor %}
+    </select>
+  </form>
+  {% endif %}
+</div>
+
+{% if rows %}
+<div class="k-wrap">
+  <div class="table-responsive">
+    <table class="table k-table align-middle">
+      <thead><tr><th>Группа</th><th>Дисциплина</th><th class="k-hide-sm">Преподаватель</th><th>Статус</th><th class="k-hide-sm" style="width:200px">Выполнение</th><th></th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+        {% set p = r.plan %}
+        <tr>
+          <td class="k-group">{{ r.group.name }}</td>
+          <td>{{ r.subject.title }}</td>
+          <td class="k-hide-sm small text-muted">{{ p.teacher.name if p and p.teacher else '—' }}</td>
+          <td>
+            {% if p %}{% set st = statuses[p.status] %}<span class="badge text-bg-{{ st[1] }}">{{ st[0] }}</span>
+            {% else %}<span class="text-muted small">не создан</span>{% endif %}
+          </td>
+          <td class="k-hide-sm">
+            {% if p and r.progress.auditory_hours %}
+            {% set pr = r.progress %}
+            <div class="d-flex align-items-center gap-2">
+              <div class="k-prog flex-grow-1 {{ 'lag' if pr.lag_hours }}"><span style="width:{{ pr.percent }}%"></span></div>
+              <span class="small text-muted text-nowrap">{{ pr.done_hours }}/{{ pr.auditory_hours }} ч</span>
+            </div>
+            {% if pr.lag_hours %}<div class="small" style="color:#b45309">отставание {{ pr.lag_hours }} ч</div>{% endif %}
+            {% endif %}
+          </td>
+          <td class="text-end text-nowrap">
+            {% if p %}
+            <a class="btn btn-sm {{ 'btn-warning' if is_reviewer and p.status == 'review' else 'btn-outline-primary' }}" href="{{ url_for('ktp.edit', plan_id=p.id) }}">{{ 'Проверить' if is_reviewer and p.status == 'review' else 'Открыть' }}</a>
+            {% elif r.can_create %}
+            <form method="post" action="{{ url_for('ktp.create') }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="group_id" value="{{ r.group.id }}"><input type="hidden" name="subject_id" value="{{ r.subject.id }}">
+              <input type="hidden" name="semester" value="{{ semester }}"><input type="hidden" name="year" value="{{ year }}">
+              <button class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Создать</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="k-empty"><i class="bi bi-calendar2-week fs-2 d-block mb-2"></i>
+  {% if status_filter %}Нет КТП с таким статусом.{% else %}Дисциплин для КТП пока нет. Они появляются из нагрузки и расписания.{% endif %}
+</div>
+{% endif %}
+{% endblock %}

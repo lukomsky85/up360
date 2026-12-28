@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Назначить заведующего • Методист{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+<div class="col-lg-5">
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <a href="{{ url_for('admin.departments') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+    <div>
+      <h1 class="h4 fw-bold mb-0">Назначить заведующего</h1>
+      <p class="text-muted small mb-0">{{ department.name }}</p>
+    </div>
+  </div>
+
+  {% if department.head %}
+  <div class="alert alert-success d-flex align-items-center gap-2 mb-4" style="border-radius:12px">
+    <i class="bi bi-person-check-fill"></i>
+    <div>
+      <div class="fw-semibold">Текущий заведующий: {{ department.head.name }}</div>
+      <div class="small">Будет заменён после сохранения</div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="card border-0 shadow-sm" style="border-radius:16px">
+    <div class="card-body p-4">
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-4">
+          <label class="form-label fw-semibold small">Выберите преподавателя <span class="text-danger">*</span></label>
+          <select name="teacher_id" class="form-select" required style="border-radius:10px">
+            <option value="">— выберите —</option>
+            {% for t in teachers %}
+            <option value="{{ t.id }}" {{ 'selected' if department.head_id == t.id }}>
+              {{ t.name }}{% if t.department %} · {{ t.department.name }}{% endif %}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-success px-4"><i class="bi bi-person-check me-1"></i>Назначить</button>
+          {% if department.head %}
+          <a href="{{ url_for('methodist.remove_department_head', id=department.id) }}" class="btn btn-outline-danger px-3"
+             onclick="return confirm('Снять заведующего с кафедры?')">Снять</a>
+          {% endif %}
+          <a href="{{ url_for('admin.departments') }}" class="btn btn-light px-4">Отмена</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+</div>
+{% endblock %}

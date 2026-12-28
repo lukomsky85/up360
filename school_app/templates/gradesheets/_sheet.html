@@ -1,0 +1,132 @@
+{# Ведомость как в ММИС (3.4.3). Ожидает v = utils.sheet_view.build(sheet) #}
+{% set gs = v.sheet %}
+<style>
+.mv{--line:#d6dde8;--ink:#1e293b;--muted:#64748b;--head:#f1f5f9;color:var(--ink)}
+.mv-doc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px 24px}
+.mv-title{font-size:1.05rem;font-weight:700;letter-spacing:.01em;margin:0}
+.mv-org{text-align:center;font-size:.84rem;line-height:1.35;margin:0 0 12px;color:#334155}
+.mv-org b{display:block;font-weight:600}
+.mv-state{font-size:.78rem;padding:3px 10px;border-radius:999px;background:#ecfdf5;color:#047857;white-space:nowrap}
+.mv-state.open{background:#fff7ed;color:#c2410c}
+.mv-req{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 32px;margin:14px 0 18px;font-size:.86rem}
+.mv-req div{display:flex;gap:8px;border-bottom:1px dotted var(--line);padding:3px 0}
+.mv-req dt{color:var(--muted);font-weight:400;min-width:118px;flex:none}
+.mv-req dd{margin:0;font-weight:600}
+.mv-wrap{overflow-x:auto}
+.mv-t{width:100%;border-collapse:collapse;font-size:.86rem}
+.mv-t th,.mv-t td{border:1px solid var(--line);padding:6px 9px;vertical-align:middle}
+.mv-t thead th{background:var(--head);font-weight:600;font-size:.78rem;color:#334155;text-align:center;line-height:1.2}
+.mv-t td.n{color:var(--muted);text-align:right;width:36px}
+.mv-t td.c{text-align:center;white-space:nowrap}
+.mv-t td.d{text-align:center;color:var(--muted);white-space:nowrap;font-size:.8rem}
+.mv-t td.fio{min-width:220px}
+.mv-t tr.gone td.fio{color:var(--muted)}
+.mv-note{font-size:.72rem;color:#b45309;margin-left:6px}
+.mv-g{display:inline-block;min-width:40px;padding:1px 6px;border-radius:6px;font-weight:700;font-size:.8rem}
+.mv-g.g5{background:#dcfce7;color:#166534}.mv-g.g4{background:#dbeafe;color:#1e40af}
+.mv-g.g3{background:#fef3c7;color:#92400e}.mv-g.g2{background:#fee2e2;color:#991b1b}.mv-g.g0{background:#f1f5f9;color:#475569}
+.mv-t td.fin{background:#fafbfd}
+.mv-t td.topic{min-width:220px;font-size:.82rem;line-height:1.3}
+.mv-sum{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px;font-size:.86rem;align-items:baseline}
+.mv-sum b{font-variant-numeric:tabular-nums}
+.mv-sign{display:none}
+@media print{
+  body{background:#fff!important}
+  nav,.navbar,.sidebar,aside,header,footer,.no-print,.toast-container,#sidebar,main [role=note]{display:none!important}
+  main,.container,.container-fluid,.content,.main-content{margin:0!important;padding:0!important;max-width:none!important;width:auto!important}
+  .mv-doc{border:0;padding:0}
+  .mv-g{background:none!important;color:#000!important;padding:0;font-weight:600}
+  .mv-t th,.mv-t td{border-color:#000}
+  .mv-sign{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:34px;font-size:.9rem}
+  .mv-sign div{border-top:1px solid #000;padding-top:4px}
+  @page{size:A4;margin:14mm}
+}
+</style>
+<div class="mv">
+<div class="mv-doc">
+  {% set D = doc_org(gs.group) if doc_org is defined else none %}
+  {% if D and (D.org or D.branch) %}<div class="mv-org">{% if D.org %}<b>{{ D.org }}</b>{% endif %}{% if D.branch %}{{ D.branch }}{% endif %}</div>{% endif %}
+  <div class="d-flex align-items-start gap-3 flex-wrap">
+    <h2 class="mv-title flex-grow-1">{{ v.title }} № {{ gs.id }}</h2>
+    {% if gs.status == 'signed' %}
+    <span class="mv-state">Закрыта{% if gs.closed_at %} {{ gs.closed_at.strftime('%d.%m.%Y') }}{% endif %}</span>
+    {% else %}
+    <span class="mv-state open">{{ 'На проверке' if gs.status == 'pending' else ('В архиве' if gs.status == 'archived' else 'Открыта') }}</span>
+    {% endif %}
+    <div class="btn-group no-print" role="group" aria-label="Печать ведомости">
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('sheet_print.print_sheet', id=gs.id) }}" target="_blank" rel="noopener"><i class="bi bi-printer me-1"></i>Печатная форма</a>
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('sheet_print.print_sheet', id=gs.id, blank=1) }}" target="_blank" rel="noopener" title="Состав группы без оценок — заполнить от руки">Пустой бланк</a>
+    </div>
+  </div>
+  <dl class="mv-req">
+    {% if v.faculty %}<div><dt>Факультет</dt><dd>{{ v.faculty }}</dd></div>{% endif %}
+    <div><dt>Группа</dt><dd>{{ v.group }}</dd></div>
+    {% if v.course %}<div><dt>Курс</dt><dd>{{ v.course }}</dd></div>{% endif %}
+    <div><dt>Семестр</dt><dd>{{ gs.semester }}</dd></div>
+    <div><dt>Учебный год</dt><dd>{{ gs.academic_year }}</dd></div>
+    <div><dt>Дисциплина</dt><dd>{{ gs.subject.title if gs.subject else '—' }}</dd></div>
+    {% if v.department %}<div><dt>Кафедра</dt><dd>{{ v.department }}</dd></div>{% endif %}
+    <div><dt>Вид контроля</dt><dd>{{ gs.exam_type }}</dd></div>
+    {% if gs.hours or gs.zet %}<div><dt>Часов{% if gs.zet %} / ЗЕТ{% endif %}</dt><dd>{{ '%g'|format(gs.hours) if gs.hours else '—' }}{% if gs.zet %} / {{ '%g'|format(gs.zet) }}{% endif %}</dd></div>{% endif %}
+    <div><dt>Преподаватель</dt><dd>{{ gs.teacher.name if gs.teacher else '—' }}</dd></div>
+    {% if gs.exam_date %}<div><dt>Дата контроля</dt><dd>{{ gs.exam_date.strftime('%d.%m.%Y') }}</dd></div>{% endif %}
+    {% if gs.session %}<div><dt>Сессия</dt><dd>{{ gs.session }}</dd></div>{% endif %}
+  </dl>
+
+  <div class="mv-wrap">
+  <table class="mv-t">
+    <thead>
+      <tr>
+        <th rowspan="2">№</th>
+        <th rowspan="2" style="text-align:left">ФИО студента</th>
+        <th rowspan="2">№ зачётной<br>книжки</th>
+        {% if v.has_topic %}<th rowspan="2" style="text-align:left">Тема курсовой</th>{% endif %}
+        <th colspan="2">Сдача</th>
+        {% for i in range(v.n_retakes) %}<th colspan="2">Пересдача {{ i + 1 }}</th>{% endfor %}
+        <th rowspan="2">Итоговая<br>оценка</th>
+        {% if v.has_examiner %}<th rowspan="2">Принял</th>{% endif %}
+      </tr>
+      <tr>
+        <th>Оценка</th><th>Дата</th>
+        {% for i in range(v.n_retakes) %}<th>Оценка</th><th>Дата</th>{% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in v.rows %}
+      <tr class="{{ 'gone' if r.note }}">
+        <td class="n">{{ loop.index }}</td>
+        <td class="fio">{{ r.student.full_name }}{% if r.note %}<span class="mv-note">{{ r.note }}</span>{% endif %}</td>
+        <td class="c">{{ r.record_book }}</td>
+        {% if v.has_topic %}<td class="topic">{{ r.topic }}</td>{% endif %}
+        <td class="c">{% if r.exam %}<span class="mv-g {{ sv.tone(r.exam) }}">{{ sv.short(r.exam) }}</span>{% endif %}</td>
+        <td class="d">{{ r.exam_date.strftime('%d.%m.%Y') if r.exam and r.exam_date else '' }}</td>
+        {% for i in range(v.n_retakes) %}
+        {% set a = r.retakes[i] if i < r.retakes|length else none %}
+        <td class="c">{% if a and a.value %}<span class="mv-g {{ sv.tone(a.value) }}">{{ sv.short(a.value) }}</span>{% endif %}</td>
+        <td class="d">{{ a.date.strftime('%d.%m.%Y') if a and a.date else '' }}</td>
+        {% endfor %}
+        <td class="c fin">{% if r.final %}<span class="mv-g {{ sv.tone(r.final) }}">{{ sv.short(r.final) }}</span>{% endif %}</td>
+        {% if v.has_examiner %}<td class="d">{{ r.examiner }}</td>{% endif %}
+      </tr>
+      {% else %}
+      <tr><td colspan="{{ 6 + 2 * v.n_retakes + (1 if v.has_topic else 0) + (1 if v.has_examiner else 0) }}" class="text-center text-muted py-4">В ведомости нет студентов</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+
+  <div class="mv-sum">
+    <span>Студентов: <b>{{ v.total }}</b></span>
+    {% for t in v.totals %}<span>{{ t.label }}: <b>{{ t.count }}</b></span>{% endfor %}
+    {% if v.no_grade %}<span>без оценки: <b>{{ v.no_grade }}</b></span>{% endif %}
+    {% if v.avg is not none %}<span>Средний балл: <b>{{ '%.2f'|format(v.avg) }}</b></span>{% endif %}
+    {% if v.success is not none %}<span>Успеваемость: <b>{{ v.success }}%</b></span>{% endif %}
+    {% if v.quality is not none %}<span>Качество: <b>{{ v.quality }}%</b></span>{% endif %}
+  </div>
+  <div class="mv-sign">
+    <div>Преподаватель {{ gs.teacher.name if gs.teacher else '' }}</div>
+    <div>{{ term.dean_role if term is defined and term.dean_role else 'Декан' }}</div>
+    {% if D and D.head %}<div>{{ D.head_position }} {{ D.head }}</div>{% endif %}
+  </div>
+</div>
+</div>

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ваш лицензионный ключ — Учебный План 360°</title>
+{% if logo_url %}
+<link rel="icon" type="image/png" href="{{ logo_url }}">
+{% else %}
+<link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+{% endif %}
+<link href="/static/vendor/bootstrap-icons.min.css" rel="stylesheet">
+<link href="/static/fonts/golos/golos.css?v=1" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Golos Text',sans-serif;background:#f7f9fb;min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;padding:40px 20px 80px}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(100,116,139,.04) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(100,116,139,.04) 1px,transparent 1px);
+  background-size:48px 48px}
+.brand{display:flex;align-items:center;gap:8px;margin-bottom:40px;text-decoration:none;color:#0d1117}
+.brand-icon{width:36px;height:36px;border-radius:10px;background:#1a56db;color:#fff;
+  display:flex;align-items:center;justify-content:center}
+.brand-name{font-weight:800;font-size:.95rem}
+.hero-icon{width:80px;height:80px;border-radius:22px;background:#fdf4ff;
+  display:flex;align-items:center;justify-content:center;margin:0 auto 20px}
+h1{font-size:1.6rem;font-weight:800;text-align:center;margin-bottom:10px;color:#0d1117}
+.sub{font-size:.925rem;color:#64748b;text-align:center;margin-bottom:36px;line-height:1.6}
+.card{background:#fff;border-radius:16px;border:1px solid #e8ecf0;
+  box-shadow:0 1px 4px rgba(0,0,0,.06);max-width:640px;width:100%;overflow:hidden}
+.key-block{padding:24px 22px;background:linear-gradient(135deg,#fdf4ff,#f5f3ff);
+  border-bottom:1px solid #e9d5ff;text-align:center}
+.key-label{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.6px;
+  color:#9333ea;margin-bottom:10px}
+.key-value{font-family:monospace;font-size:1.1rem;font-weight:700;color:#1e1b4b;
+  background:#fff;border:2px solid #9333ea;border-radius:10px;padding:12px 18px;
+  display:inline-block;letter-spacing:.5px;word-break:break-all;margin-bottom:12px}
+.copy-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;
+  background:#9333ea;color:#fff;border:none;border-radius:9px;font-size:.845rem;
+  font-weight:700;cursor:pointer;font-family:inherit;transition:background .15s}
+.copy-btn:hover{background:#7e22ce}
+.warn{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;
+  padding:14px 18px;margin:20px 22px;display:flex;gap:10px;align-items:flex-start;
+  font-size:.845rem;color:#7c2d12}
+.card-hd{padding:14px 22px;border-bottom:1px solid #f1f5f9;font-weight:700;font-size:.875rem;
+  display:flex;align-items:center;gap:8px}
+.steps{padding:16px 22px}
+.step{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid #f7f9fb}
+.step:last-child{border-bottom:none}
+.step-num{width:24px;height:24px;border-radius:50%;background:#fdf4ff;color:#9333ea;
+  display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:800;flex-shrink:0}
+.step-title{font-weight:700;font-size:.845rem;margin-bottom:2px}
+.step-desc{font-size:.78rem;color:#64748b;line-height:1.5}
+code{background:#f1f5f9;border-radius:5px;padding:1px 6px;font-size:.78rem;color:#374151}
+.dl-row{padding:16px 22px;display:flex;align-items:center;gap:14px;border-bottom:1px solid #f1f5f9}
+.dl-btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;
+  background:#1a56db;color:#fff;border-radius:9px;font-weight:700;font-size:.845rem;
+  text-decoration:none;flex-shrink:0;transition:background .15s}
+.dl-btn:hover{background:#1340b0}
+</style>
+{% include '_metrika.html' %}
+{% include '_newyear_head.html' %}
+</head>
+<body>
+
+<a href="/" class="brand">
+  {% if logo_url %}
+  <div class="brand-icon" style="background:transparent;padding:0">
+    <img src="{{ logo_url }}" alt="Учебный План 360°" style="width:36px;height:36px;border-radius:10px;object-fit:contain">
+  </div>
+  {% else %}
+  <div class="brand-icon">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+      <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+      <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+    </svg>
+  </div>
+  {% endif %}
+  <div class="brand-name">Учебный План 360°</div>
+</a>
+
+<div class="hero-icon">
+  <i class="bi bi-key-fill" style="font-size:2rem;color:#9333ea"></i>
+</div>
+<h1>Ваш лицензионный ключ готов!</h1>
+<div class="sub">
+  Здравствуйте, <strong>{{ reg.admin_name }}</strong>!<br>
+  Сохраните ключ — он понадобится при установке приложения
+</div>
+
+<div class="card">
+
+  <!-- Ключ -->
+  <div class="key-block">
+    <div class="key-label"><i class="bi bi-key me-1"></i>Лицензионный ключ</div>
+    <div class="key-value" id="licKey">{{ lic_key }}</div><br>
+    <button class="copy-btn" onclick="copyKey()">
+      <i class="bi bi-clipboard" id="copyIcon"></i>
+      <span id="copyText">Скопировать ключ</span>
+    </button>
+  </div>
+
+  <div class="warn">
+    <i class="bi bi-exclamation-triangle-fill" style="flex-shrink:0;margin-top:1px;color:#ea580c"></i>
+    <div>
+      <strong>Сохраните ключ в надёжном месте.</strong>
+      Он не будет повторно отправлен. Если потеряете — обратитесь в поддержку через личный кабинет.
+    </div>
+  </div>
+
+  <!-- Скачать архив -->
+  <div class="dl-row">
+    <div style="flex:1">
+      <div style="font-weight:700;font-size:.875rem">Установочный архив</div>
+      <div style="font-size:.75rem;color:#64748b">Скачайте приложение для установки на свой сервер</div>
+    </div>
+    <a href="/releases/school_app_latest.tar.gz" class="dl-btn">
+      <i class="bi bi-download"></i>Скачать
+    </a>
+  </div>
+
+  <!-- Инструкция активации -->
+  <div class="card-hd" style="border-top:1px solid #f1f5f9">
+    <i class="bi bi-list-check" style="color:#9333ea"></i>Активация лицензии
+  </div>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div>
+        <div class="step-title">Установите приложение</div>
+        <div class="step-desc">
+          Распакуйте архив и запустите:<br>
+          <code>sudo bash install.sh</code>
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div>
+        <div class="step-title">Откройте настройки</div>
+        <div class="step-desc">
+          Войдите как admin → <strong>Система → Настройки → Сервер обращений</strong>
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div>
+        <div class="step-title">Введите данные License Server</div>
+        <div class="step-desc">
+          URL сервера: <code>http://{{ base_domain }}</code><br>
+          Ключ: скопируйте из блока выше
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div>
+        <div class="step-title">Нажмите «Активировать»</div>
+        <div class="step-desc">
+          Лицензия привяжется к вашей установке.
+          Теперь доступны обновления и техподдержка.
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Личный кабинет -->
+<div style="background:#eff6ff;border-radius:12px;padding:16px 20px;
+            margin-top:20px;max-width:640px;width:100%;display:flex;gap:12px">
+  <i class="bi bi-person-circle" style="color:#1a56db;font-size:1.1rem;margin-top:2px;flex-shrink:0"></i>
+  <div style="font-size:.8rem;color:#374151;line-height:1.6">
+    Войдите в <a href="/login" style="color:#1a56db;font-weight:600">личный кабинет</a>
+    по email <strong>{{ reg.admin_email }}</strong> для управления лицензией и обращений в поддержку.
+  </div>
+</div>
+
+<script>
+function copyKey() {
+  navigator.clipboard.writeText('{{ lic_key }}').then(function() {
+    document.getElementById('copyIcon').className = 'bi bi-check-lg';
+    document.getElementById('copyText').textContent = 'Скопировано!';
+    setTimeout(function() {
+      document.getElementById('copyIcon').className = 'bi bi-clipboard';
+      document.getElementById('copyText').textContent = 'Скопировать ключ';
+    }, 2500);
+  });
+}
+</script>
+{% include '_newyear.html' %}
+</body>
+</html>

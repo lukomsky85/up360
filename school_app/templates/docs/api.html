@@ -1,0 +1,72 @@
+{% extends 'docs/base_docs.html' %}
+{% block title %}API Документация{% endblock %}
+
+{% block sidebar %}
+<div class="docs-nav-section mb-4">
+    <small class="text-muted text-uppercase fw-bold px-3">Адреса серверов</small>
+    {% for endpoint in endpoints %}
+    <a href="#{{ endpoint.method|lower }}-{{ endpoint.path|replace('/', '-') }}" class="docs-nav-link">
+        <span class="method-badge method-{{ endpoint.method|lower }}">{{ endpoint.method }}</span>
+        {{ endpoint.path }}
+    </a>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block content %}
+<h1><i class="fas fa-code me-2 text-primary"></i>API Документация</h1>
+<p class="lead text-muted">REST API для интеграции с внешними системами</p>
+
+<div class="alert alert-info">
+    <i class="fas fa-info-circle me-2"></i>
+    <strong>Базовый URL:</strong> <code>https://your-domain.com/api</code>
+</div>
+
+<div class="alert alert-warning">
+    <i class="fas fa-key me-2"></i>
+    <strong>Аутентификация:</strong> Все запросы (кроме /auth/login) требуют заголовок 
+    <code>Authorization: Bearer ВАШ_ТОКЕН</code>
+</div>
+
+{% for endpoint in endpoints %}
+<section id="{{ endpoint.method|lower }}-{{ endpoint.path|replace('/', '-') }}" class="api-endpoint">
+    <div class="d-flex align-items-center mb-3">
+        <span class="method-badge method-{{ endpoint.method|lower }}">{{ endpoint.method }}</span>
+        <code class="fs-5">{{ endpoint.path }}</code>
+    </div>
+    <p>{{ endpoint.description }}</p>
+    
+    {% if endpoint.params %}
+    <h5>Параметры:</h5>
+    <table>
+        <thead>
+            <tr>
+                <th>Имя</th>
+                <th>Тип</th>
+                <th>Обязательно</th>
+                <th>По умолчанию</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for param in endpoint.params %}
+            <tr>
+                <td><code>{{ param.name }}</code></td>
+                <td>{{ param.type }}</td>
+                <td>{{ 'Да' if param.required else 'Нет' }}</td>
+                <td><code>{{ param.default|default('—') }}</code></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+    
+    <h5>Пример ответа:</h5>
+    <pre><code>{{ endpoint.response }}</code></pre>
+</section>
+{% endfor %}
+
+<div class="mt-5 p-4 bg-primary bg-opacity-10 rounded-3">
+    <h4><i class="fas fa-book me-2"></i>Полная документация</h4>
+    <p class="mb-0">Исходный код API доступен в репозитории: <a href="#">github.com/your-org/school-app/api</a></p>
+</div>
+{% endblock %}

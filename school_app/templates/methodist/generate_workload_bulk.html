@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+{% block title %}Генерация нагрузки • Методист{% endblock %}
+
+{% block extra_css %}
+<style>
+.m-card{background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.07),0 4px 16px rgba(0,0,0,.05);border:1px solid #f1f5f9;}
+.plan-row{display:grid;grid-template-columns:44px 1fr 180px 120px 90px 110px;align-items:center;gap:0;border-bottom:1px solid #f1f5f9;transition:background .15s;cursor:pointer;}
+.plan-row:last-child{border-bottom:none;}
+.plan-row:hover{background:#f8fafc;}
+.plan-row.selected{background:#eff6ff;}
+.plan-row.selected:hover{background:#dbeafe;}
+.plan-cell{padding:13px 14px;font-size:.875rem;}
+.plan-head{display:grid;grid-template-columns:44px 1fr 180px 120px 90px 110px;gap:0;background:#f8fafc;border-bottom:1px solid #e2e8f0;border-radius:0;}
+.plan-head-cell{padding:9px 14px;font-size:.7rem;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.4px;}
+.plan-checkbox{width:16px;height:16px;cursor:pointer;accent-color:#2563eb;}
+.year-badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:.72rem;font-weight:600;background:#e0f7fa;color:#0277bd;}
+.count-badge{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:22px;border-radius:6px;font-size:.75rem;font-weight:700;padding:0 6px;}
+.count-badge.subjects{background:#e2e8f0;color:#475569;}
+.count-badge.with-teacher{background:#d1fae5;color:#065f46;}
+.count-badge.no-teacher{background:#fef3c7;color:#92400e;}
+.info-block{background:linear-gradient(135deg,#eff6ff,#f0fdf4);border-radius:14px;border:1px solid #bfdbfe;padding:20px 24px;margin-top:20px;}
+.info-block ul{margin:8px 0 0;padding-left:20px;}
+.info-block li{font-size:.87rem;color:#374151;margin-bottom:4px;}
+.select-all-bar{padding:12px 16px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;gap:10px;}
+.select-all-bar label{font-size:.87rem;font-weight:600;color:#374151;cursor:pointer;user-select:none;}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Шапка -->
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Генерация нагрузки</h1>
+    <p class="text-muted small mb-0">Выберите учебные планы для автоматического формирования нагрузки</p>
+  </div>
+  <a href="{{ url_for('methodist.academic_plans') }}" class="btn btn-outline-secondary btn-sm px-3">
+    <i class="bi bi-arrow-left me-1"></i>Назад
+  </a>
+</div>
+
+<!-- Основная форма -->
+<div class="m-card overflow-hidden">
+  <form method="POST" action="{{ url_for('methodist.generate_workload_bulk') }}" id="genForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <!-- Выбрать все -->
+    <div class="select-all-bar">
+      <input type="checkbox" class="plan-checkbox" id="selectAll">
+      <label for="selectAll">Выбрать все планы</label>
+      <span class="ms-auto text-muted small" id="selectedCount">0 выбрано</span>
+    </div>
+
+    <!-- Заголовок таблицы -->
+    <div class="plan-head">
+      <div class="plan-head-cell">
+        <input type="checkbox" class="plan-checkbox" id="selectAllHeader">
+      </div>
+      <div class="plan-head-cell">Название плана</div>
+      <div class="plan-head-cell">Специальность</div>
+      <div class="plan-head-cell">Учебный год</div>
+      <div class="plan-head-cell text-center">Предметов</div>
+      <div class="plan-head-cell text-center">С препод.</div>
+    </div>
+
+    <!-- Строки планов -->
+    {% for plan in plans %}
+    {% set plan_subjects = plan.subjects|selectattr('teacher')|list %}
+    <div class="plan-row" id="row_{{ plan.id }}" onclick="toggleRow({{ plan.id }})">
+      <div class="plan-cell" onclick="event.stopPropagation()">
+        <input type="checkbox"
+               name="plan_ids"
+               value="{{ plan.id }}"
+               class="plan-checkbox plan-cb"
+               id="plan_{{ plan.id }}"
+               onchange="onRowCheck(this)">
+      </div>
+      <div class="plan-cell">
+        <label for="plan_{{ plan.id }}" class="fw-semibold mb-0" style="cursor:pointer">{{ plan.name }}</label>
+      </div>
+      <div class="plan-cell text-muted small">{{ plan.specialty or '—' }}</div>
+      <div class="plan-cell">
+        <span class="year-badge">{{ plan.year }}</span>
+      </div>
+      <div class="plan-cell text-center">
+        <span class="count-badge subjects">{{ plan.subjects|length }}</span>
+      </div>
+      <div class="plan-cell text-center">
+        {% if plan_subjects %}
+        <span class="count-badge with-teacher">{{ plan_subjects|length }}</span>
+        {% else %}
+        <span class="count-badge no-teacher">0</span>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-calendar-x fs-1 d-block mb-2 opacity-25"></i>
+      <p class="mb-3">Учебные планы не найдены</p>
+      <a href="{{ url_for('methodist.academic_plans') }}" class="btn btn-outline-primary btn-sm">
+        Создать учебный план
+      </a>
+    </div>
+    {% endfor %}
+
+    <!-- Кнопки -->
+    {% if plans %}
+    <div class="d-flex gap-2 p-4 border-top">
+      <button type="submit" class="btn btn-primary px-4">
+        <i class="bi bi-magic me-2"></i>Сгенерировать нагрузку
+      </button>
+      <a href="{{ url_for('methodist.academic_plans') }}" class="btn btn-outline-secondary px-4">
+        <i class="bi bi-x-lg me-1"></i>Отмена
+      </a>
+    </div>
+    {% endif %}
+
+  </form>
+</div>
+
+<!-- Подсказка -->
+<div class="info-block">
+  <div class="fw-bold small"><i class="bi bi-info-circle me-2 text-primary"></i>Как это работает:</div>
+  <ul>
+    <li>Выберите один или несколько учебных планов</li>
+    <li>Нажмите «Сгенерировать нагрузку»</li>
+    <li>Для каждого предмета с назначенным преподавателем будет создана запись нагрузки</li>
+    <li>Если запись уже существует — она будет пропущена</li>
+  </ul>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const cbs = () => document.querySelectorAll('.plan-cb');
+  const selectAll    = document.getElementById('selectAll');
+  const selectAllHdr = document.getElementById('selectAllHeader');
+
+  function updateCounters() {
+    const total   = cbs().length;
+    const checked = Array.from(cbs()).filter(c => c.checked).length;
+    const all     = total > 0 && checked === total;
+    [selectAll, selectAllHdr].forEach(el => {
+      el.checked       = all;
+      el.indeterminate = checked > 0 && !all;
+    });
+    document.getElementById('selectedCount').textContent = checked
+      ? checked + ' выбрано'
+      : '0 выбрано';
+  }
+
+  function applySelectAll(checked) {
+    cbs().forEach(cb => {
+      cb.checked = checked;
+      document.getElementById('row_' + cb.value)
+        ?.classList.toggle('selected', checked);
+    });
+    [selectAll, selectAllHdr].forEach(el => {
+      el.checked = checked;
+      el.indeterminate = false;
+    });
+    document.getElementById('selectedCount').textContent =
+      checked ? cbs().length + ' выбрано' : '0 выбрано';
+  }
+
+  selectAll.addEventListener('change',    e => applySelectAll(e.target.checked));
+  selectAllHdr.addEventListener('change', e => applySelectAll(e.target.checked));
+
+  // expose for inline handlers
+  window.onRowCheck = function(cb) {
+    document.getElementById('row_' + cb.value)
+      ?.classList.toggle('selected', cb.checked);
+    updateCounters();
+  };
+
+  window.toggleRow = function(planId) {
+    const cb = document.getElementById('plan_' + planId);
+    cb.checked = !cb.checked;
+    window.onRowCheck(cb);
+  };
+});
+</script>
+{% endblock %}

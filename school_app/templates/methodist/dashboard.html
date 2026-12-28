@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% block title %}Панель методиста • Учебный План{% endblock %}
+{% block extra_css %}
+<style>
+.mh{--ink:#0f172a;--mut:#64748b;--line:#e8edf3;--soft:#f6f8fb;--acc:#2563eb;--ok:#15803d;--warn:#b45309;--bad:#b91c1c}
+.mh-card{background:#fff;border:1px solid var(--line);border-radius:14px}
+.mh-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.mh-head h1{font-size:1.55rem;font-weight:800;margin:0 0 4px;color:var(--ink)}
+.mh-sub{color:var(--mut);font-size:.88rem}
+.mh-sec{display:flex;justify-content:space-between;align-items:baseline;padding:16px 20px 10px}
+.mh-sec h2{font-size:1rem;font-weight:700;margin:0;color:var(--ink)}
+.mh-sec a,.mh-sec span{font-size:.82rem;text-decoration:none}
+.mh-sec span{color:var(--mut)}
+.kpi{padding:16px 20px;height:100%;display:block;text-decoration:none;color:var(--ink)}
+.kpi:hover{border-color:#bfd3f8;color:var(--ink)}
+.kpi-l{font-size:.8rem;color:var(--mut)}
+.kpi-v{font-size:1.7rem;font-weight:800;line-height:1.1;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.kpi-v small{font-size:.9rem;font-weight:600;color:var(--mut)}
+.bar{position:relative;height:6px;border-radius:3px;background:#eef1f5;margin-top:8px}
+.bar>span{display:block;height:100%;border-radius:3px;background:var(--acc)}
+.bar>i{position:absolute;top:-3px;width:2px;height:12px;background:var(--ink);opacity:.45}
+.todo{display:flex;gap:12px;align-items:flex-start;padding:12px 20px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.todo:hover{background:var(--soft);color:var(--ink)}
+.todo-c{min-width:38px;height:34px;padding:0 6px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:.95rem;font-variant-numeric:tabular-nums}
+.todo.warn .todo-c{background:#fef3c7;color:var(--warn)}.todo.bad .todo-c{background:#fee2e2;color:var(--bad)}.todo.info .todo-c{background:#eff6ff;color:var(--acc)}
+.todo-t{font-size:.88rem;line-height:1.35}
+.todo-s{font-size:.77rem;color:var(--mut);margin-top:3px}
+.allok{display:flex;gap:10px;align-items:center;padding:16px 20px 20px;border-top:1px solid var(--line);color:var(--ok);font-size:.88rem}
+.ld{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 128px;gap:14px;align-items:center;padding:10px 20px;border-top:1px solid var(--line);font-size:.86rem}
+.ld-n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ld-v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mut)}.ld-v b{color:var(--ink)}
+.ld .bar{margin-top:0}
+.ld.behind .bar>span{background:#d97706}
+.ktp{display:flex;height:10px;border-radius:5px;overflow:hidden;background:#eef1f5;margin:6px 20px 12px}
+.ktp span{display:block;height:100%}
+.ktp-l{display:flex;flex-wrap:wrap;gap:6px 16px;padding:0 20px 18px;font-size:.82rem}
+.ktp-l a{text-decoration:none;color:var(--ink)}.ktp-l a:hover{color:var(--acc)}
+.ktp-l i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:0}
+.ev{display:flex;gap:12px;align-items:center;padding:10px 20px;border-top:1px solid var(--line)}
+.ev-i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:.8rem;flex-shrink:0}
+.ev-t{font-weight:600;font-size:.86rem}.ev-d{font-size:.76rem;color:var(--mut)}
+.ev-n{margin-left:auto;font-size:.76rem;color:var(--mut);white-space:nowrap}.ev-n.soon{color:var(--warn);font-weight:700}
+.mh-empty{padding:16px 20px 20px;border-top:1px solid var(--line);color:var(--mut);font-size:.88rem}
+.mh a:focus-visible{outline:3px solid rgba(37,99,235,.35);outline-offset:2px}
+@media(max-width:600px){.mh-sec,.todo,.ld,.ev,.mh-empty,.allok{padding-left:16px;padding-right:16px}.ld{grid-template-columns:1fr 120px}.ld .bar{grid-column:1/-1;grid-row:2}}
+</style>
+{% endblock %}
+
+{% block content %}
+{% set h = home or {} %}{% set ld = h.load %}{% set kt = h.ktp %}{% set sem = h.semester %}
+<div class="mh">
+  <div class="mh-head">
+    <div>
+      <h1>Панель методиста</h1>
+      <div class="mh-sub">{{ day[0]|upper }}{{ day[1:] }}{% if sem %} · {{ sem.label|lower }}, прошло {{ sem.elapsed }}%{% endif %}</div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{{ url_for('methodist.workload_create') }}" class="btn btn-outline-secondary btn-sm px-3"><i class="bi bi-plus-lg me-1"></i>Добавить нагрузку</a>
+      <a href="{{ url_for('ktp.index', status='review') }}" class="btn btn-primary btn-sm px-3"><i class="bi bi-calendar2-check me-1"></i>Проверить КТП</a>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3">
+      <a class="mh-card kpi" href="{{ url_for('methodist.teachers') }}">
+        <div class="kpi-l">{{ term.teachers }}</div>
+        <div class="kpi-v">{{ t_count }}</div>
+        <div class="kpi-l">{{ s_count }} дисциплин в справочнике</div>
+      </a>
+    </div>
+    <div class="col-6 col-lg-3">
+      <a class="mh-card kpi" href="{{ url_for('hours.load') }}">
+        <div class="kpi-l">Нагрузка семестра вычитана</div>
+        {% if ld and ld.plan %}
+        <div class="kpi-v">{{ ld.percent }}% <small>{{ ld.fact }} из {{ ld.plan }} ч</small></div>
+        <div class="bar" aria-hidden="true"><span style="width:{{ [ld.percent, 100]|min }}%"></span><i style="left:{{ ld.elapsed }}%" title="по графику {{ ld.elapsed }}%"></i></div>
+        {% else %}
+        <div class="kpi-v">—</div><div class="kpi-l">нагрузка на семестр не распределена</div>
+        {% endif %}
+      </a>
+    </div>
+    <div class="col-6 col-lg-3">
+      <a class="mh-card kpi" href="{{ url_for('ktp.index') }}">
+        <div class="kpi-l">КТП утверждено</div>
+        {% if kt and kt.total %}
+        <div class="kpi-v">{{ kt.approved }} <small>из {{ kt.total }}</small></div>
+        <div class="kpi-l">{% if kt.review %}на проверке {{ kt.review }}{% else %}на проверке нет{% endif %}</div>
+        {% else %}<div class="kpi-v">—</div><div class="kpi-l">дисциплин на семестр нет</div>{% endif %}
+      </a>
+    </div>
+    <div class="col-6 col-lg-3">
+      <a class="mh-card kpi" href="{{ url_for('methodist.academic_plans') }}">
+        <div class="kpi-l">Учебные планы</div>
+        <div class="kpi-v">{{ plans_count }}</div>
+        <div class="kpi-l">всего часов в нагрузке: {{ h_total }}</div>
+      </a>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-lg-5">
+      <div class="mh-card h-100">
+        <div class="mh-sec"><h2>Требует внимания</h2></div>
+        {% if h.todo %}
+          {% for t in h.todo %}
+          <a class="todo {{ t.tone }}" href="{{ t.href }}">
+            <span class="todo-c">{{ t.count }}</span>
+            <span style="min-width:0"><span class="todo-t d-block">{{ t.text }}</span>{% if t.sub %}<span class="todo-s d-block">{{ t.sub }}</span>{% endif %}</span>
+          </a>
+          {% endfor %}
+        {% elif h.todo is not none %}
+          <div class="allok"><i class="bi bi-check2-circle fs-5"></i>КТП проверены, журналы заполнены, нагрузка идёт по графику.</div>
+        {% else %}
+          <div class="mh-empty">Не удалось собрать список — откройте разделы из меню.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="mh-card h-100">
+        <div class="mh-sec"><h2>Выполнение нагрузки</h2><a href="{{ url_for('hours.load') }}">Подробно и в Excel</a></div>
+        {% if ld and ld.rows %}
+          {% for t in ld.rows[:8] %}
+          <div class="ld {{ 'behind' if t.behind >= 15 }}">
+            <span class="ld-n" title="{{ t.name }}">{{ t.name }}</span>
+            <span class="bar" aria-hidden="true"><span style="width:{{ [t.percent or 0, 100]|min }}%"></span><i style="left:{{ ld.elapsed }}%"></i></span>
+            <span class="ld-v"><b>{{ t.percent or 0 }}%</b> · {{ t.fact }}/{{ t.plan }}</span>
+          </div>
+          {% endfor %}
+          <div class="mh-empty" style="font-size:.78rem">Сначала те, кто сильнее отстаёт. Риска на полосе — сколько семестра прошло ({{ ld.elapsed }}%).{% if ld.rows|length > 8 %} Ещё {{ ld.rows|length - 8 }} — в отчёте.{% endif %}</div>
+        {% else %}
+          <div class="mh-empty">Нагрузка на {{ sem.label|lower if sem else 'семестр' }} не распределена. <a href="{{ url_for('methodist.generate_workload_bulk') }}">Сгенерировать из учебных планов</a></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <div class="mh-card h-100">
+        <div class="mh-sec"><h2>КТП на семестр</h2><a href="{{ url_for('ktp.index') }}">Все КТП</a></div>
+        {% if kt and kt.total %}
+        {% set parts = [('approved', 'утверждено', '#16a34a'), ('review', 'на проверке', '#d97706'), ('returned', 'на доработке', '#dc2626'), ('draft', 'черновик', '#94a3b8'), ('none', 'не создано', '#e2e8f0')] %}
+        <div class="ktp" role="img" aria-label="Статусы КТП">{% for k, l, c in parts if kt[k] %}<span style="width:{{ kt[k] * 100 / kt.total }}%;background:{{ c }}"></span>{% endfor %}</div>
+        <div class="ktp-l">{% for k, l, c in parts %}<a href="{{ url_for('ktp.index', status=k) }}"><i style="background:{{ c }}"></i>{{ l }}: <b>{{ kt[k] }}</b></a>{% endfor %}</div>
+        {% else %}
+        <div class="mh-empty">Дисциплин на семестр пока нет: появятся после распределения нагрузки или расписания.</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="mh-card h-100">
+        <div class="mh-sec"><h2>Ближайшие события</h2><a href="/holidays/">Календарь</a></div>
+        {% for ev in upcoming_holidays %}
+        {% set left = (ev.date_start - today).days %}
+        <div class="ev">
+          <span class="ev-i" style="background:{{ ev.color }}" aria-hidden="true">{{ ev.icon | safe }}</span>
+          <div style="min-width:0"><div class="ev-t">{{ ev.title }}</div>
+            <div class="ev-d">{{ ev.date_start.strftime('%d.%m.%Y') }}{% if ev.date_end %} – {{ ev.date_end.strftime('%d.%m.%Y') }}{% endif %}{% if ev.is_day_off %} · выходной{% endif %}</div></div>
+          <span class="ev-n {{ 'soon' if left <= 7 }}">{{ 'сегодня' if left == 0 else ('завтра' if left == 1 else 'через ' ~ left ~ ' дн.') }}</span>
+        </div>
+        {% else %}
+        <div class="mh-empty">Ближайших событий нет. <a href="/holidays/">Добавить в календарь</a></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

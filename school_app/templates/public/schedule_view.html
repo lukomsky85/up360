@@ -1,0 +1,198 @@
+{% extends 'public/_pub.html' %}
+{% block title %}{{ title }} — расписание{% endblock %}
+{% block css %}
+.back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--muted);font-size:.88rem;margin-bottom:10px}
+.back:hover{color:var(--river)}
+.head{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px}
+.head .what{font-size:.8rem;color:var(--muted);font-weight:600}
+.head h1{font-size:2.3rem;line-height:1.1;margin:2px 0 4px;letter-spacing:-.015em}
+.head .sub{color:var(--ink-2);font-size:.92rem}
+.star{margin-left:auto;font:inherit;font-size:.88rem;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;cursor:pointer;color:var(--ink);display:inline-flex;gap:6px;align-items:center}
+.star.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.star.on .st::before{content:"★"}.star.on .st{font-size:0}.star.on .st::before{font-size:.95rem}
+/* сейчас и далее */
+.beacon{display:grid;grid-template-columns:1fr 1fr;gap:0;background:var(--ink);color:#fff;border-radius:var(--r);overflow:hidden;margin-bottom:16px}
+.beacon>div{padding:12px 16px;min-width:0}
+.beacon>div+div{border-left:1px solid rgba(255,255,255,.12)}
+.beacon .lbl{font-size:.75rem;font-weight:700;letter-spacing:.02em;display:flex;align-items:center;gap:7px;color:#9fb3c8}
+.beacon .now .lbl{color:var(--beacon)}
+.beacon .now .lbl::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--beacon);box-shadow:0 0 0 0 rgba(242,165,22,.7);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(242,165,22,0)}100%{box-shadow:0 0 0 0 rgba(242,165,22,0)}}
+.beacon .t{font-weight:700;font-size:1.02rem;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.beacon .m{color:#c7d3e0;font-size:.85rem}
+.beacon .free{color:#c7d3e0;font-size:.95rem;margin-top:2px}
+/* неделя */
+.week{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.week .nav{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.week .nav a{padding:2px 14px 5px;text-decoration:none;color:var(--ink);display:flex;align-items:center;font-size:1.4rem;line-height:1.2}
+.week .nav a+a{border-left:1px solid var(--line)}
+.week .nav a:hover{background:var(--soft)}
+.week .lbl{font-weight:700;font-size:1.02rem}
+.week .lbl small{font-weight:500;color:var(--muted);margin-left:6px}
+.week .today-link{margin-left:auto;font-size:.88rem;text-decoration:none;font-weight:600}
+.week .count{color:var(--muted);font-size:.85rem}
+.pills{display:none;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
+.pills button{font:inherit;flex:1 0 54px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:6px 4px;cursor:pointer;color:var(--ink);
+  display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.pills button b{font-size:1.05rem}
+.pills button small{font-size:.72rem;color:var(--muted)}
+.pills button .n{font-size:.68rem;color:var(--river);font-weight:700;min-height:1em}
+.pills button.is-today{border-color:var(--river)}
+.pills button[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pills button[aria-selected=true] small,.pills button[aria-selected=true] .n{color:#c7d3e0}
+.days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;align-self:start}
+.day>h2{margin:0;padding:10px 14px;font-size:.95rem;display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--soft)}
+.day>h2 small{color:var(--muted);font-weight:500;font-size:.8rem}
+.day.is-today{border-color:var(--river);box-shadow:0 0 0 1px var(--river)}
+.day.is-today>h2{background:var(--river);color:#fff}
+.day.is-today>h2 small{color:#d4eef1}
+.lesson{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;padding:10px 14px;border-bottom:1px solid var(--soft)}
+.lesson:last-child{border-bottom:0}
+.lesson .tm{text-align:right;line-height:1.2}
+.lesson .tm b{display:block;font-size:.98rem}
+.lesson .tm small{color:var(--muted);font-size:.76rem}
+.lesson .tm .p{display:block;color:var(--muted);font-size:.7rem;margin-top:3px}
+.lesson .c{border-left:3px solid #c3cdd9;padding-left:10px;min-width:0}
+.lesson .k{font-size:.72rem;font-weight:700;letter-spacing:.01em}
+.lesson .ti{font-weight:650;font-size:.95rem;line-height:1.3;overflow-wrap:break-word;hyphens:auto}
+.lesson .me{color:var(--ink-2);font-size:.84rem;display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:2px}
+.lesson .me a{color:inherit;text-decoration:none;border-bottom:1px dotted #9aa8b8}
+.lesson .me a:hover{color:var(--river);border-color:var(--river)}
+.lesson .me i{color:var(--muted)}
+.k-Лек .c{border-color:var(--lek)}.k-Лек .k{color:var(--lek)}
+.k-Пр .c{border-color:var(--pr)}.k-Пр .k{color:var(--pr)}
+.k-Лаб .c{border-color:var(--lab)}.k-Лаб .k{color:var(--lab)}
+.k-Сем .c{border-color:var(--sem)}.k-Сем .k{color:var(--sem)}
+.lesson.is-now{background:var(--beacon-2)}
+.lesson.is-now .tm b{color:#9a6400}
+.tag{display:inline-block;font-size:.7rem;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+.tag.rep{background:var(--beacon-2);color:#8a5a00;border:1px solid #f3d38a}
+.tag.can{background:#fde8e8;color:var(--cancel)}
+.lesson.cancel .ti{text-decoration:line-through;color:var(--muted)}
+.lesson .was{color:var(--muted);font-size:.78rem}
+.none{padding:16px 14px;color:var(--muted);font-size:.9rem}
+.legend{display:flex;flex-wrap:wrap;gap:14px;color:var(--muted);font-size:.8rem;margin-top:14px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.tools{display:flex;gap:8px;margin-top:10px}
+.tools button{font:inherit;font-size:.85rem;border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 12px;cursor:pointer;color:var(--ink-2)}
+@media (min-width:1100px){.days{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+  .lesson{grid-template-columns:1fr;gap:4px;padding:9px 11px}.lesson .tm{text-align:left;display:flex;gap:6px;align-items:baseline}
+  .lesson .tm b{display:inline;font-size:.9rem}.lesson .tm .p{display:inline;margin:0 0 0 auto}
+  .day>h2{flex-direction:column;align-items:flex-start;gap:0}}
+@media (max-width:760px){
+  .head h1{font-size:1.85rem}.star{margin-left:0}
+  .beacon{grid-template-columns:1fr}.beacon>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.12)}
+  .pills{display:flex}.days{grid-template-columns:1fr}
+  .day:not(.sel){display:none}.day>h2{display:none}.day{border-radius:var(--r)}
+  .week .today-link{margin-left:0}}
+@media print{.top,.back,.star,.beacon,.week .nav,.today-link,.pills,.tools,footer{display:none!important}
+  body{background:#fff}.days{grid-template-columns:repeat(3,1fr)}.day{display:block!important;break-inside:avoid}
+  .day.is-today{box-shadow:none;border-color:var(--line)}.day.is-today>h2{background:none;color:var(--ink)}}
+{% endblock %}
+{% macro lesson(it) %}
+{% set is_now = cur is not none and it is sameas cur %}
+<div class="lesson k-{{ it.kind }}{{ ' cancel' if it.sub == 'cancel' }}{{ ' is-now' if is_now }}">
+  <div class="tm"><b>{{ it.start or (it.pair ~ ' пара') }}</b>{% if it.end %}<small>{{ it.end }}</small>{% endif %}<span class="p">{{ it.pair }} пара</span></div>
+  <div class="c">
+    {% if it.kind %}<span class="k">{{ S.KIND_TITLE.get(it.kind, it.kind) }}</span>{% endif %}
+    {% if it.sub == 'replace' %}<span class="tag rep">замена</span>{% elif it.sub == 'cancel' %}<span class="tag can">отменена</span>{% endif %}
+    {% if is_now %}<span class="tag rep">идёт сейчас</span>{% endif %}
+    <div class="ti">{{ it.title }}</div>
+    <div class="me">
+      {% if kind != 'group' and it.group %}<span><a href="{{ url_for('public.by_group', group_id=it.group_id, d=monday) }}">{{ it.group }}</a></span>{% endif %}
+      {% if kind != 'teacher' and it.teacher %}<span>{% if it.teacher_id %}<a href="{{ url_for('public.by_teacher', teacher_id=it.teacher_id, d=monday) }}">{{ it.teacher }}</a>{% else %}{{ it.teacher }}{% endif %}</span>{% endif %}
+      {% if kind != 'room' and it.room %}<span>{% if it.room_id %}<a href="{{ url_for('public.by_room', room_id=it.room_id, d=monday) }}">ауд. {{ it.room }}</a>{% else %}ауд. {{ it.room }}{% endif %}</span>{% endif %}
+    </div>
+    {% if it.was %}<div class="was">{{ it.was }}</div>{% endif %}
+  </div>
+</div>
+{% endmacro %}
+{% block content %}
+<a class="back" href="{{ url_for('public.index') }}"><span aria-hidden="true">←</span> Все группы и преподаватели</a>
+<div class="head">
+  <div>
+    <div class="what">{{ {'group': 'Группа', 'teacher': 'Преподаватель', 'room': 'Аудитория'}[kind] }}</div>
+    <h1>{{ title if kind != 'room' else obj.number }}</h1>
+    {% if subtitle %}<div class="sub">{{ subtitle }}</div>{% endif %}
+  </div>
+  <button type="button" class="star" id="star" aria-pressed="false"><span class="st" aria-hidden="true">☆</span><span>{{ 'Это моя группа' if kind == 'group' else 'Запомнить' }}</span></button>
+</div>
+
+{% if show_beacon %}
+<section class="beacon" aria-label="Сейчас и далее">
+  <div class="now"><div class="lbl">Сейчас</div>
+    {% if cur %}<div class="t">{{ cur.title }}</div><div class="m">{{ cur.pair }} пара до {{ cur.end }}{% if cur.room and kind != 'room' %} · ауд. {{ cur.room }}{% endif %}{% if kind == 'group' and cur.teacher %} · {{ cur.teacher }}{% elif kind != 'group' and cur.group %} · {{ cur.group }}{% endif %}</div>
+    {% else %}<div class="free">Сейчас занятий нет</div>{% endif %}</div>
+  <div class="next"><div class="lbl">Далее{% if nxt and mins is not none %} · через {% if mins >= 60 %}{{ mins // 60 }} ч {% endif %}{{ mins % 60 }} мин{% endif %}</div>
+    {% if nxt %}<div class="t">{{ nxt.title }}</div><div class="m">{{ nxt.pair }} пара в {{ nxt.start }}{% if nxt.room and kind != 'room' %} · ауд. {{ nxt.room }}{% endif %}{% if kind != 'group' and nxt.group %} · {{ nxt.group }}{% endif %}</div>
+    {% else %}<div class="free">Сегодня больше занятий нет</div>{% endif %}</div>
+</section>
+{% endif %}
+
+<div class="week">
+  <nav class="nav" aria-label="Неделя">
+    <a href="{{ url_for(endpoint, d=monday - timedelta(days=7), **{key: obj.id}) }}" aria-label="Предыдущая неделя"><span aria-hidden="true">‹</span></a>
+    <a href="{{ url_for(endpoint, d=monday + timedelta(days=7), **{key: obj.id}) }}" aria-label="Следующая неделя"><span aria-hidden="true">›</span></a>
+  </nav>
+  <span class="lbl">{{ monday.day }}{% if monday.month != (monday + timedelta(days=5)).month %} {{ S.MONTHS_GEN[monday.month - 1] }}{% endif %} – {{ S.human_date(monday + timedelta(days=5)) }}<small>{{ 'числитель' if odd else 'знаменатель' }}</small></span>
+  <span class="count">{{ total }} {{ 'занятие' if total % 10 == 1 and total % 100 != 11 else ('занятия' if total % 10 in (2, 3, 4) and total % 100 not in (12, 13, 14) else 'занятий') }}</span>
+  {% if not (monday <= today <= monday + timedelta(days=6)) %}<a class="today-link" href="{{ url_for(endpoint, **{key: obj.id}) }}">К текущей неделе</a>{% endif %}
+</div>
+
+<div class="pills" role="tablist" aria-label="День недели">
+  {% for d in days %}
+  <button role="tab" data-day="{{ d.dow }}" aria-selected="{{ 'true' if d.dow == sel else 'false' }}" class="{{ 'is-today' if d.date == today }}">
+    <small>{{ S.DAYS_SHORT[d.dow] }}</small><b>{{ d.date.day }}</b><span class="n">{{ d['items']|length or '' }}</span></button>
+  {% endfor %}
+</div>
+
+<div class="days">
+  {% for d in days %}
+  <section class="day{{ ' is-today' if d.date == today }}{{ ' sel' if d.dow == sel }}" data-day="{{ d.dow }}" aria-label="{{ S.DAYS[d.dow] }}, {{ S.human_date(d.date) }}">
+    <h2>{{ S.DAYS[d.dow] }}<small>{{ S.human_date(d.date) }}{% if d.date == today %} · сегодня{% endif %}</small></h2>
+    {% for it in d['items'] %}{{ lesson(it) }}{% else %}<div class="none">Занятий нет</div>{% endfor %}
+  </section>
+  {% endfor %}
+</div>
+
+<div class="legend">
+  <span><i style="background:var(--lek)"></i>лекция</span><span><i style="background:var(--pr)"></i>практика</span>
+  <span><i style="background:var(--lab)"></i>лабораторная</span><span><i style="background:var(--sem)"></i>семинар</span>
+</div>
+<div class="tools"><button type="button" onclick="window.print()">Распечатать неделю</button>
+  <button type="button" id="share"><span>Скопировать ссылку</span></button></div>
+{% endblock %}
+{% block js %}
+<script>
+(function () {
+  var pills = document.querySelectorAll('.pills button'), days = document.querySelectorAll('.day');
+  pills.forEach(function (b) { b.addEventListener('click', function () {
+    pills.forEach(function (x) { x.setAttribute('aria-selected', x === b); });
+    days.forEach(function (d) { d.classList.toggle('sel', d.dataset.day === b.dataset.day); });
+  }); });
+  var me = {n: {{ (title if kind != 'room' else 'ауд. ' ~ obj.number)|tojson }}, u: {{ url_for(endpoint, **{key: obj.id})|tojson }}};
+  var star = document.getElementById('star');
+  function sync() {
+    var mine = null; try { mine = JSON.parse(localStorage.getItem('pubMine') || 'null'); } catch (e) {}
+    var on = !!(mine && mine.u === me.u); star.classList.toggle('on', on); star.setAttribute('aria-pressed', on);
+  }
+  try {
+    var rec = JSON.parse(localStorage.getItem('pubRecent') || '[]').filter(function (r) { return r.u !== me.u; });
+    rec.unshift(me); localStorage.setItem('pubRecent', JSON.stringify(rec.slice(0, 6)));
+  } catch (e) {}
+  star.addEventListener('click', function () {
+    try { var on = star.classList.contains('on'); localStorage.setItem('pubMine', on ? 'null' : JSON.stringify(me)); } catch (e) {}
+    sync();
+  });
+  sync();
+  var sh = document.getElementById('share');
+  sh.addEventListener('click', function () {
+    var u = location.origin + me.u;
+    if (navigator.share) { navigator.share({title: document.title, url: u}).catch(function () {}); return; }
+    (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { sh.firstChild.textContent = 'Ссылка скопирована'; })
+      .catch(function () { prompt('Ссылка на расписание:', u); });
+  });
+})();
+</script>
+{% endblock %}

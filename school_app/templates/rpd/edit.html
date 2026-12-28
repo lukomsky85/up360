@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+{% block title %}Редактирование • {{ r.title }}{% endblock %}
+{% block content %}
+<style>
+.re{--line:#e2e8f0;--soft:#f1f5f9;--muted:#64748b;color:#1e293b;max-width:1180px}
+.re-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:10px 0 14px;flex-wrap:wrap}
+.re-tabs a{padding:8px 14px;text-decoration:none;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:500}
+.re-tabs a.on{color:#0f172a;border-color:#0f172a}
+.re-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.re-card h2{font-size:1rem;font-weight:700;margin:0 0 10px}
+.re-card label{font-weight:600;font-size:.86rem;margin-bottom:3px}
+.re-hint{font-size:.8rem;color:var(--muted);margin-top:3px}
+.re-save{position:sticky;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid var(--line);padding:10px 0;display:flex;gap:8px;z-index:5}
+.re-part{border:1px solid var(--line);border-radius:10px;margin-bottom:12px;overflow:hidden}
+.re-part-h{display:flex;gap:8px;align-items:center;background:#f6f8fb;padding:8px 10px}
+.re-part-h .no{font-weight:700;color:#475569;min-width:22px}
+.re-tt{width:100%;border-collapse:collapse;font-size:.82rem}
+.re-tt th{font-size:.72rem;color:#475569;font-weight:600;padding:4px;text-align:center;background:#fbfcfe}
+.re-tt td{padding:3px 4px;border-top:1px solid var(--soft);vertical-align:top}
+.re-tt input,.re-tt textarea{font-size:.82rem;padding:3px 6px}
+.re-tt input.h{width:56px;text-align:right;font-variant-numeric:tabular-nums}
+.re-tt input.sm{width:52px;text-align:center}
+.re-tt textarea{min-height:34px;resize:vertical}
+.re-x{border:0;background:none;color:#94a3b8;padding:2px 6px}
+.re-x:hover{color:#e11d48}
+.re-sum{width:auto;border-collapse:collapse;font-size:.82rem;margin-top:6px}
+.re-sum th,.re-sum td{padding:3px 8px;border-bottom:1px solid var(--soft);text-align:right;font-variant-numeric:tabular-nums}
+.re-sum th:first-child,.re-sum td:first-child{text-align:left}
+.re-sum .bad{background:#fff7ed;color:#c2410c;font-weight:600}
+textarea.mono{font-size:.86rem}
+</style>
+<div class="re">
+  <div class="d-flex gap-3 align-items-start flex-wrap">
+    <a href="{{ url_for('rpd.view', rid=r.id) }}" class="btn btn-sm btn-outline-secondary" aria-label="К РПД"><i class="bi bi-arrow-left"></i></a>
+    <div class="flex-grow-1"><h1 class="h4 fw-bold mb-0">{% if r.code %}<span class="text-secondary fw-medium me-1">{{ r.code }}</span>{% endif %}{{ r.title }}</h1>
+      <div class="text-muted small">{{ R.label(r.status)[0] }}{% if r.plan %} · {{ r.plan.title or r.plan.name }}{% endif %}</div></div>
+  </div>
+  {% if r.status == 'returned' and r.review_comment %}<div class="alert alert-danger mt-2 mb-0"><b>На доработку:</b> <span style="white-space:pre-line">{{ r.review_comment }}</span></div>{% endif %}
+
+  <nav class="re-tabs" aria-label="Части РПД">
+    {% for k, t in (('texts', 'Титул и тексты'), ('structure', 'Содержание и часы'), ('comps', 'Компетенции'), ('lists', 'Литература и ресурсы')) %}
+    <a href="{{ url_for('rpd.edit', rid=r.id, tab=k) }}" class="{{ 'on' if tab == k }}">{{ t }}</a>{% endfor %}
+  </nav>
+
+  <form method="post" id="f">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="tab" value="{{ tab }}">
+
+    {% if tab == 'texts' %}
+    <div class="re-card">
+      <h2>Титул</h2>
+      <div class="mb-2"><label for="title">Название</label><input id="title" name="title" class="form-control" value="{{ r.title }}" maxlength="300" required></div>
+      <div class="mb-2"><label for="authors">Составители</label><textarea id="authors" name="authors" class="form-control" rows="2">{{ r.authors or '' }}</textarea>
+        <div class="re-hint">ФИО, должность, степень; несколько составителей — через точку с запятой.</div></div>
+      <div class="row g-2">
+        <div class="col-md-6"><label for="head_of_dep">Заведующий кафедрой</label><input id="head_of_dep" name="head_of_dep" class="form-control" value="{{ r.head_of_dep or '' }}" maxlength="200"></div>
+        <div class="col-md-2"><label for="year_title">Год на титуле</label><input id="year_title" name="year_title" type="number" min="1990" max="2100" class="form-control" value="{{ r.year_title or '' }}"></div>
+        <div class="col-md-4"><label for="t_protocol">{{ R.TEXT_LABEL['protocol'] }}</label><input id="t_protocol" name="t_protocol" class="form-control" value="{{ texts.get('protocol', '') }}" placeholder="протокол № 1 от 30.08.2026"></div>
+        <div class="col-md-4"><label for="t_m_protocol">{{ R.TEXT_LABEL['m_protocol'] }}</label><input id="t_m_protocol" name="t_m_protocol" class="form-control" value="{{ texts.get('m_protocol', '') }}"></div>
+        <div class="col-md-8"><label for="gos_name">Стандарт</label><input id="gos_name" name="gos_name" class="form-control" value="{{ r.gos_name or '' }}"></div>
+      </div>
+      {% if r.kind == 'practice' %}
+      <div class="row g-2 mt-1">
+        <div class="col-md-4"><label for="p_type">Тип практики</label><input id="p_type" name="p_type" class="form-control" value="{{ practice.get('type', '') }}"></div>
+        <div class="col-md-4"><label for="p_method">Способ проведения</label><input id="p_method" name="p_method" class="form-control" value="{{ practice.get('method', '') }}"></div>
+        <div class="col-md-4"><label for="p_report">Формы отчётности</label><input id="p_report" name="p_report" class="form-control" value="{{ practice.get('report', '') }}"></div>
+      </div>{% endif %}
+    </div>
+    {% for ch, chtitle in R.CHAPTERS.items() %}
+      {% set items = [] %}{% for k, t, col, c in R.TEXTS if c == ch %}{% set _ = items.append((k, t)) %}{% endfor %}
+      {% if items and (ch != 10 or r.kind == 'gia' or items|selectattr(0, 'in', texts)|list) %}
+      <div class="re-card">
+        <h2>{{ chtitle }}</h2>
+        {% for k, t in items %}
+        <div class="mb-3"><label for="t_{{ k }}">{{ t }}</label>
+          <textarea id="t_{{ k }}" name="t_{{ k }}" class="form-control" rows="{{ 8 if (texts.get(k) or '')|length > 600 else 4 }}">{{ texts.get(k, '') }}</textarea></div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    {% endfor %}
+    {% set extra = [] %}{% for k in texts if k.startswith('mmis_') %}{% set _ = extra.append(k) %}{% endfor %}
+    {% if extra %}<div class="re-card"><h2>Прочие поля из ММИС</h2>
+      {% for k in extra %}<div class="mb-3"><label for="t_{{ k }}">{{ k[5:] }}</label><textarea id="t_{{ k }}" name="t_{{ k }}" class="form-control" rows="4">{{ texts[k] }}</textarea></div>{% endfor %}
+      <div class="re-hint">Очистите поле, чтобы удалить его.</div></div>{% endif %}
+
+    {% elif tab == 'structure' %}
+    <input type="hidden" name="structure" id="structure">
+    <div class="re-card">
+      <h2>Разделы и темы</h2>
+      <p class="re-hint mb-2">Часы указываются по видам работ для каждой темы. Внизу — сверка с учебным планом по семестрам, она обновляется при вводе.</p>
+      <div id="parts"></div>
+      <button type="button" class="btn btn-sm btn-outline-primary" id="addPart"><i class="bi bi-plus-lg me-1"></i>Раздел</button>
+    </div>
+    <div class="re-card">
+      <h2>Сверка с учебным планом</h2>
+      <div id="sum" style="overflow:auto"></div>
+    </div>
+
+    {% elif tab == 'comps' %}
+    <div class="re-card">
+      <h2>Компетенции и индикаторы</h2>
+      <textarea name="comps" class="form-control mono" rows="16" aria-label="Компетенции">{{ comps_text }}</textarea>
+      <div class="re-hint">Каждая компетенция с новой строки: код и формулировка, например «ПК-1 Способен…». Индикаторы — строкой ниже с кодом через точку: «ПК-1.1 Знает…».</div>
+    </div>
+    <div class="re-card">
+      <h2>Связи с другими дисциплинами</h2>
+      <div class="row g-3">
+        <div class="col-md-6"><label for="prev">Предшествующие</label><textarea id="prev" name="prev" class="form-control" rows="6">{{ prev }}</textarea></div>
+        <div class="col-md-6"><label for="next">Последующие</label><textarea id="next" name="next" class="form-control" rows="6">{{ next_ }}</textarea></div>
+      </div>
+      <div class="re-hint">По одной дисциплине в строке. Результаты обучения «знать, уметь, владеть» — на вкладке «Титул и тексты».</div>
+    </div>
+
+    {% elif tab == 'lists' %}
+    <div class="re-card">
+      <h2>Литература</h2>
+      {% for k, t in R.LIT %}
+      <div class="mb-3"><label for="lit_{{ k }}">{{ t }}</label><button type="button" class="btn btn-sm btn-outline-primary lb-pick" data-lb-pick="{{ k }}"><i class="bi bi-book me-1"></i>Подобрать из библиотеки</button><textarea id="lit_{{ k }}" name="lit_{{ k }}" class="form-control mono" rows="6">{{ lit[k] }}</textarea></div>
+      {% endfor %}
+      <div class="re-hint">Одно издание в строке. Ссылку на ЭБС можно добавить через « | » в конце строки.</div>
+      {% include 'library/_rpd_panel.html' ignore missing %}
+    </div>
+    <div class="re-card">
+      <h2>Ресурсы и программное обеспечение</h2>
+      {% for k, t in R.RES %}
+      <div class="mb-3"><label for="res_{{ k }}">{{ t }}</label><textarea id="res_{{ k }}" name="res_{{ k }}" class="form-control mono" rows="4">{{ res[k] }}</textarea></div>
+      {% endfor %}
+      <div class="mb-1"><label for="rooms">Аудитории и оснащение</label><textarea id="rooms" name="rooms" class="form-control mono" rows="6">{{ rooms }}</textarea></div>
+      <div class="re-hint">Одна позиция в строке; ссылка или оснащение — через « | »: «502 | Доска учебная, проектор».</div>
+    </div>
+    {% endif %}
+
+    <div class="re-save">
+      <button class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Сохранить</button>
+      <button class="btn btn-outline-primary" name="next" value="view">Сохранить и закрыть</button>
+      <a href="{{ url_for('rpd.view', rid=r.id) }}" class="btn btn-link">Отмена</a>
+    </div>
+  </form>
+</div>
+
+{% if tab == 'structure' %}
+<script>
+(function () {
+  var KINDS = {{ R.KINDS|tojson }}, TITLE = {{ R.KIND_TITLE|tojson }};
+  var data = {{ st|tojson }}, plan = {{ plan|tojson }};
+  var box = document.getElementById('parts'), sum = document.getElementById('sum');
+  var used = {};
+  KINDS.forEach(function (k) { used[k] = false; });
+  data.forEach(function (p) { (p.topics || []).forEach(function (t) { Object.keys(t.h || {}).forEach(function (k) { used[k] = true; }); }); });
+  Object.keys(plan).forEach(function (s) { Object.keys(plan[s]).forEach(function (k) { used[k] = true; }); });
+  ['Лек', 'Пр', 'СР'].forEach(function (k) { used[k] = true; });
+  var shown = KINDS.filter(function (k) { return used[k]; });
+
+  function el(tag, attrs, html) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (a) { e.setAttribute(a, attrs[a]); });
+    if (html !== undefined) e.innerHTML = html;
+    return e;
+  }
+  function num(v) { v = parseFloat(String(v || '').replace(',', '.')); return isFinite(v) && v > 0 ? v : 0; }
+  function fmt(v) { return v ? (Math.round(v * 10) / 10).toString().replace('.', ',') : '0'; }
+
+  function topicRow(t) {
+    var tr = el('tr');
+    var td = el('td'); var nm = el('textarea', {'class': 'form-control', rows: 1, 'aria-label': 'Тема'}); nm.value = t.name || ''; nm.dataset.f = 'name'; td.appendChild(nm);
+    var nt = el('input', {'class': 'form-control mt-1', placeholder: 'примечание', 'aria-label': 'Примечание'}); nt.value = t.note || ''; nt.dataset.f = 'note'; td.appendChild(nt);
+    tr.appendChild(td);
+    td = el('td'); var sm = el('input', {'class': 'form-control sm', type: 'number', min: 1, max: 20, 'aria-label': 'Семестр'}); sm.value = t.sem || ''; sm.dataset.f = 'sem'; td.appendChild(sm); tr.appendChild(td);
+    shown.forEach(function (k) {
+      var c = el('td'); var i = el('input', {'class': 'form-control h', inputmode: 'decimal', 'aria-label': TITLE[k]});
+      i.value = (t.h && t.h[k]) ? String(t.h[k]).replace('.', ',') : ''; i.dataset.k = k; c.appendChild(i); tr.appendChild(c);
+    });
+    td = el('td'); var x = el('button', {type: 'button', 'class': 're-x', title: 'Удалить тему', 'aria-label': 'Удалить тему'}, '<i class="bi bi-x-lg"></i>');
+    x.onclick = function () { tr.remove(); renum(); recalc(); }; td.appendChild(x); tr.appendChild(td);
+    return tr;
+  }
+  function partBox(p) {
+    var d = el('div', {'class': 're-part'});
+    var h = el('div', {'class': 're-part-h'});
+    h.appendChild(el('span', {'class': 'no'}));
+    var nm = el('input', {'class': 'form-control form-control-sm fw-semibold', 'aria-label': 'Раздел'}); nm.value = p.name || ''; nm.dataset.f = 'pname'; h.appendChild(nm);
+    var up = el('button', {type: 'button', 'class': 're-x', title: 'Выше', 'aria-label': 'Переместить выше'}, '<i class="bi bi-arrow-up"></i>');
+    up.onclick = function () { if (d.previousElementSibling) { box.insertBefore(d, d.previousElementSibling); renum(); } };
+    h.appendChild(up);
+    var x = el('button', {type: 'button', 'class': 're-x', title: 'Удалить раздел', 'aria-label': 'Удалить раздел'}, '<i class="bi bi-trash"></i>');
+    x.onclick = function () { if (confirm('Удалить раздел со всеми темами?')) { d.remove(); renum(); recalc(); } };
+    h.appendChild(x);
+    d.appendChild(h);
+    var wrap = el('div', {style: 'overflow:auto'});
+    var tb = el('table', {'class': 're-tt'});
+    var head = '<thead><tr><th style="text-align:left">Тема</th><th>Сем.</th>' + shown.map(function (k) { return '<th title="' + TITLE[k] + '">' + k + '</th>'; }).join('') + '<th></th></tr></thead>';
+    tb.innerHTML = head;
+    var body = el('tbody'); (p.topics || []).forEach(function (t) { body.appendChild(topicRow(t)); });
+    tb.appendChild(body); wrap.appendChild(tb); d.appendChild(wrap);
+    var add = el('button', {type: 'button', 'class': 'btn btn-link btn-sm'}, '<i class="bi bi-plus"></i> Тема');
+    add.onclick = function () {
+      var last = body.lastElementChild, sem = last ? last.querySelector('[data-f=sem]').value : '';
+      body.appendChild(topicRow({name: '', sem: sem, h: {}})); body.lastElementChild.querySelector('textarea').focus();
+    };
+    d.appendChild(add);
+    return d;
+  }
+  function renum() { Array.prototype.forEach.call(box.children, function (d, i) { d.querySelector('.no').textContent = i + 1; }); }
+  function collect() {
+    return Array.prototype.map.call(box.children, function (d) {
+      return {name: d.querySelector('[data-f=pname]').value, topics: Array.prototype.map.call(d.querySelectorAll('tbody tr'), function (tr) {
+        var h = {}; tr.querySelectorAll('[data-k]').forEach(function (i) { var v = num(i.value); if (v) h[i.dataset.k] = v; });
+        return {name: tr.querySelector('[data-f=name]').value, note: tr.querySelector('[data-f=note]').value, sem: parseInt(tr.querySelector('[data-f=sem]').value, 10) || null, h: h};
+      })};
+    });
+  }
+  function recalc() {
+    var by = {}, st = collect();
+    st.forEach(function (p) { p.topics.forEach(function (t) { var s = t.sem || 0; by[s] = by[s] || {}; Object.keys(t.h).forEach(function (k) { by[s][k] = (by[s][k] || 0) + t.h[k]; }); }); });
+    var sems = {}; Object.keys(plan).concat(Object.keys(by)).forEach(function (s) { if (+s) sems[s] = 1; });
+    sems = Object.keys(sems).map(Number).sort(function (a, b) { return a - b; });
+    if (!sems.length) { sum.innerHTML = '<div class="re-hint">В учебном плане нет часов для сверки.</div>'; return; }
+    var html = '<table class="re-sum"><thead><tr><th>Семестр</th>' + shown.map(function (k) { return '<th title="' + TITLE[k] + '">' + k + '</th>'; }).join('') + '</tr></thead><tbody>';
+    sems.forEach(function (s) {
+      html += '<tr><td>' + s + '</td>' + shown.map(function (k) {
+        var p = (plan[s] || {})[k] || 0, r = (by[s] || {})[k] || 0;
+        if (!p && !r) return '<td></td>';
+        var bad = Math.abs(p - r) >= 0.5;
+        return '<td class="' + (bad ? 'bad' : '') + '" title="план ' + fmt(p) + ', РПД ' + fmt(r) + '">' + fmt(r) + (bad ? ' / ' + fmt(p) : '') + '</td>';
+      }).join('') + '</tr>';
+    });
+    html += '</tbody></table><div class="re-hint">Число — часы в РПД; если не совпадает с планом, через «/» показан план.' + (by[0] ? ' У части тем не указан семестр.' : '') + '</div>';
+    sum.innerHTML = html;
+  }
+  data.forEach(function (p) { box.appendChild(partBox(p)); });
+  if (!data.length) box.appendChild(partBox({name: 'Раздел 1', topics: [{name: '', sem: '', h: {}}]}));
+  renum(); recalc();
+  box.addEventListener('input', recalc);
+  document.getElementById('addPart').onclick = function () { box.appendChild(partBox({name: 'Раздел ' + (box.children.length + 1), topics: [{name: '', sem: '', h: {}}]})); renum(); };
+  document.getElementById('f').addEventListener('submit', function () { document.getElementById('structure').value = JSON.stringify(collect()); });
+})();
+</script>
+{% endif %}
+{% endblock %}

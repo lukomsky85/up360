@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Редактировать ' ~ term.faculty|lower if faculty else 'Создать ' ~ term.faculty|lower }} • Администратор{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+<div class="col-lg-6">
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <a href="{{ url_for_structure('faculties') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+    <h1 class="h4 fw-bold mb-0">{{ 'Редактировать ' ~ term.faculty|lower if faculty else 'Новый ' ~ term.faculty|lower }}</h1>
+  </div>
+  <div class="card border-0 shadow-sm" style="border-radius:16px">
+    <div class="card-body p-4">
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Название <span class="text-danger">*</span></label>
+          <input type="text" name="name" class="form-control" value="{{ faculty.name if faculty else '' }}" required style="border-radius:10px" placeholder="{{ term.faculty }}">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Краткое название</label>
+          <input type="text" name="short_name" class="form-control" value="{{ faculty.short_name if faculty else '' }}" style="border-radius:10px" placeholder="ИТФ">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Описание</label>
+          <textarea name="description" class="form-control" rows="3" style="border-radius:10px">{{ faculty.description if faculty else '' }}</textarea>
+        </div>
+        {% if branch_ctx and branch_ctx.on and not branch_ctx.locked %}
+        <div class="mb-3">
+          <label class="form-label fw-semibold small" for="facBranch">Филиал</label>
+          {% set cur_b = faculty.branch_id if faculty else (branch_ctx.scope if branch_ctx.scope is number and branch_ctx.scope > 0 else none) %}
+          <select name="branch_id" id="facBranch" class="form-select" style="border-radius:10px">
+            <option value="">Головная организация</option>
+            {% for b in branch_ctx.list %}<option value="{{ b.id }}" {{ 'selected' if cur_b == b.id }}>{{ b.name }}</option>{% endfor %}
+          </select>
+          <div class="form-text">Группы отделения переходят в филиал вместе с ним.</div>
+        </div>
+        {% endif %}
+        <div class="mb-4">
+          <label class="form-label fw-semibold small">{{ term.dean_role }}</label>
+          <select name="dean_id" class="form-select" style="border-radius:10px">
+            <option value="">— не назначен —</option>
+            {% for t in deans %}
+            <option value="{{ t.id }}" {{ 'selected' if faculty and faculty.dean_id == t.id }}>{{ t.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Сохранить</button>
+          <a href="{{ url_for_structure('faculties') }}" class="btn btn-light px-4">Отмена</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+</div>
+{% endblock %}

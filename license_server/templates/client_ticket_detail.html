@@ -1,0 +1,138 @@
+{% extends 'client_base.html' %}
+{% block title %}Обращение #{{ ticket.id }}{% endblock %}
+
+{% block content %}
+{% set type_info = {'bug': ('bi-bug', 'Ошибка'), 'feature': ('bi-lightbulb', 'Предложение'),
+                    'question': ('bi-question-circle', 'Вопрос'), 'other': ('bi-chat-left-text', 'Обращение')} %}
+{% set ti = type_info.get(ticket.type, type_info['other']) %}
+{% set st_map = {'new': ('new', 'Новое'), 'in_progress': ('work', 'В работе'),
+                 'resolved': ('done', 'Решено'), 'rejected': ('closed', 'Отклонено')} %}
+{% set st = st_map.get(ticket.status, ('closed', ticket.status)) %}
+<style>
+.tk{max-width:760px}
+.tk-back{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;font-size:.845rem;margin-bottom:18px}
+.tk-back:hover{color:var(--accent)}
+.tk-head{display:flex;gap:14px;align-items:flex-start;padding:20px 22px;margin-bottom:16px}
+.tk-ico{width:40px;height:40px;border-radius:11px;background:#eff6ff;color:var(--accent);display:grid;place-items:center;font-size:1.15rem;flex-shrink:0}
+.tk-title{font-size:1.12rem;font-weight:800;line-height:1.35;margin-bottom:8px;overflow-wrap:anywhere}
+.tk-meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:.8rem}
+.tk-st{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:20px;font-size:.74rem;font-weight:700}
+.tk-st::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.tk-st.new{background:#eff6ff;color:#1a56db}.tk-st.work{background:#fffbeb;color:#92400e}
+.tk-st.done{background:#f0fdf4;color:#15803d}.tk-st.closed{background:#f1f5f9;color:#475569}
+
+.tk-chat{padding:6px 22px 4px}
+.tk-sec{display:flex;align-items:center;gap:8px;padding:14px 22px;border-bottom:1px solid var(--line);font-weight:700;font-size:.9rem}
+.tk-sec i{color:var(--accent);font-size:1rem}
+.msg{display:flex;flex-direction:column;margin:18px 0;max-width:80%}
+.msg.me{margin-left:auto;align-items:flex-end}
+.msg-who{display:flex;align-items:center;gap:8px;font-size:.76rem;color:var(--muted);margin-bottom:6px}
+.msg-who b{color:var(--ink);font-weight:700}
+.msg.sup .msg-who b{color:#15803d}
+.msg-av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.75rem;font-weight:700;flex-shrink:0}
+.msg.me .msg-av{background:#eff6ff;color:var(--accent)}
+.msg.sup .msg-av{background:#15803d;color:#fff}
+.msg-body{padding:11px 14px;border-radius:14px;font-size:.89rem;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid}
+.msg.me .msg-body{background:#eff6ff;border-color:#dbe6fd;color:var(--ink);border-top-right-radius:4px}
+.msg.sup .msg-body{background:var(--white);border-color:var(--line);color:var(--ink);border-top-left-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.msg-files{display:flex;flex-direction:column;gap:6px;margin-top:8px;width:100%}
+.msg.me .msg-files{align-items:flex-end}
+.file{display:inline-flex;align-items:center;gap:9px;max-width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--white);text-decoration:none;color:var(--ink);font-size:.84rem}
+.file:hover{border-color:var(--accent)}
+.file i{color:var(--accent);font-size:1rem;flex-shrink:0}
+.file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file small{color:var(--muted);flex-shrink:0}
+.msg-read{font-size:.72rem;color:var(--muted);margin-top:4px}
+.tk-wait{display:flex;align-items:center;gap:10px;margin:6px 0 18px;padding:12px 14px;border-radius:12px;background:var(--surface);color:var(--muted);font-size:.84rem}
+
+.tk-reply{padding:18px 22px 20px;border-top:1px solid var(--line)}
+.tk-reply textarea{width:100%;min-height:96px;resize:vertical;padding:11px 13px;border:1.5px solid var(--line);border-radius:11px;font:inherit;font-size:.89rem;line-height:1.55;color:var(--ink);background:var(--white)}
+.tk-reply textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(26,86,219,.1)}
+.tk-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.pick{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border:1.5px dashed var(--line);border-radius:9px;font-size:.82rem;color:var(--muted);cursor:pointer;max-width:100%}
+.pick:hover,.pick:focus-within{border-color:var(--accent);color:var(--accent)}
+.pick input{position:absolute;width:1px;height:1px;opacity:0}
+.pick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+.tk-hint{font-size:.74rem;color:var(--muted);margin-top:8px}
+.tk-row .btn-primary-sm{margin-left:auto}
+.tk-reply .btn-primary-sm:focus-visible,.tk-back:focus-visible,.file:focus-visible{outline:3px solid rgba(26,86,219,.35);outline-offset:2px}
+@media(max-width:600px){.msg{max-width:92%}.tk-head,.tk-chat,.tk-reply{padding-left:16px;padding-right:16px}.tk-row .btn-primary-sm{margin-left:0;width:100%;justify-content:center}}
+</style>
+
+<div class="tk">
+  <a href="/dashboard/tickets" class="tk-back"><i class="bi bi-arrow-left"></i>Мои обращения</a>
+
+  <div class="card tk-head">
+    <div class="tk-ico" title="{{ ti[1] }}"><i class="bi {{ ti[0] }}"></i></div>
+    <div style="min-width:0">
+      <h1 class="tk-title">{{ ticket.title }}</h1>
+      <div class="tk-meta">
+        <span class="tk-st {{ st[0] }}">{{ st[1] }}</span>
+        <span>{{ ti[1] }} № {{ ticket.id }}</span>
+        <span>создано <time data-ts="{{ created_iso }}">{{ created_text }}</time></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="overflow:hidden;margin-bottom:16px">
+    <div class="tk-sec"><i class="bi bi-chat-left-dots"></i>Переписка</div>
+    <div class="tk-chat" aria-live="polite">
+      {% for m in timeline %}
+      <div class="msg {{ 'sup' if m.support else 'me' }}">
+        <div class="msg-who">
+          {% if m.support %}<span class="msg-av" aria-hidden="true"><i class="bi bi-headset"></i></span>{% endif %}
+          <b>{{ m.who }}</b><time data-ts="{{ m.iso }}">{{ m.text }}</time>
+          {% if not m.support %}<span class="msg-av" aria-hidden="true">{{ m.initial }}</span>{% endif %}
+        </div>
+        {% if m.body %}<div class="msg-body">{{ m.body }}</div>{% endif %}
+        {% if m.files %}
+        <div class="msg-files">
+          {% for f in m.files %}
+          <a class="file" href="/dashboard/attachments/{{ f.id }}"><i class="bi bi-file-earmark-arrow-down"></i><span>{{ f.filename }}</span><small>{{ f.size_human }}</small></a>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+      {% if not has_support %}
+      <div class="tk-wait"><i class="bi bi-hourglass-split"></i>Обращение получено. Специалист ответит здесь, а мы пришлём письмо на вашу почту.</div>
+      {% endif %}
+    </div>
+
+    <form class="tk-reply" method="POST" action="/dashboard/tickets/{{ ticket.id }}/reply" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <label for="tkReply" class="tk-sec" style="padding:0 0 10px;border:none">Ответить</label>
+      <textarea id="tkReply" name="body" maxlength="5000" placeholder="Напишите сообщение для поддержки"></textarea>
+      <div class="tk-row">
+        <label class="pick"><i class="bi bi-paperclip"></i><span id="tkFile">Прикрепить файл</span>
+          <input type="file" name="attachment" id="tkAttachInput" multiple accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.txt,.log,.zip">
+        </label>
+        <button type="submit" class="btn-primary-sm"><i class="bi bi-send"></i>Отправить</button>
+      </div>
+      <div id="tkAttachList"></div>
+      <script src="{{ url_for('static', filename='js/feedback_attach.js') }}"></script>
+      <script>
+        (function () {
+          var inp = document.getElementById('tkAttachInput');
+          FeedbackAttach.init({input: inp, list: document.getElementById('tkAttachList'),
+                               targets: [document.getElementById('tkReply')], dropZone: inp.form});
+        })();
+      </script>
+      <div class="tk-hint">Изображения, PDF, документы и архивы до 10 МБ, до 5 файлов; скриншот можно вставить через Ctrl+V.{% if ticket.status in ('resolved', 'rejected') %} Новое сообщение вернёт обращение в работу.{% endif %}</div>
+    </form>
+  </div>
+
+  <a href="/dashboard/support" class="btn-outline-sm"><i class="bi bi-plus-lg"></i>Новое обращение</a>
+</div>
+
+<script>
+/* Время — в часовом поясе того, кто смотрит */
+(function () {
+  var f = new Intl.DateTimeFormat('ru-RU', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'});
+  document.querySelectorAll('time[data-ts]').forEach(function (t) {
+    var d = new Date(t.getAttribute('data-ts'));
+    if (!isNaN(d)) { t.textContent = f.format(d); t.setAttribute('datetime', d.toISOString()); }
+  });
+})();
+</script>
+{% endblock %}

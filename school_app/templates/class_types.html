@@ -1,0 +1,440 @@
+{% extends 'base.html' %}
+
+{% block title %}Виды занятий • Учебный План{% endblock %}
+
+{% block content %}
+<!-- Заголовок страницы -->
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">
+            <i class="fas fa-list-alt me-2 text-primary"></i>Виды занятий
+        </h1>
+        <p class="text-muted mb-0 small">Управление типами учебных занятий для расписания</p>
+    </div>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addClassTypeModal">
+        <i class="fas fa-plus me-1"></i>Добавить вид
+    </button>
+</div>
+
+<!-- Сообщения об ошибках/успехе -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<!-- Статистика -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body text-center py-3">
+                <div class="display-6 text-primary mb-1">
+                    <i class="fas fa-list-alt"></i>
+                </div>
+                <h3 class="mb-0 fw-bold">{{ class_types|length }}</h3>
+                <small class="text-muted">Видов занятий</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body text-center py-3">
+                <div class="display-6 text-success mb-1">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <h3 class="mb-0 fw-bold">{{ class_types|map(attribute='workloads')|map('length')|sum }}</h3>
+                <small class="text-muted">Записей нагрузки</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body text-center py-3">
+                <div class="display-6 text-info mb-1">
+                    <i class="fas fa-calendar-check"></i>
+                </div>
+                <h3 class="mb-0 fw-bold">{{ class_types|map(attribute='timetable_entries')|map('length')|sum }}</h3>
+                <small class="text-muted">Записей в расписании</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body text-center py-3">
+                <div class="display-6 text-warning mb-1">
+                    <i class="fas fa-book"></i>
+                </div>
+                <h3 class="mb-0 fw-bold">{{ class_types|map(attribute='plan_subjects')|map('length')|sum }}</h3>
+                <small class="text-muted">В учебных планах</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Список видов занятий -->
+{% if class_types %}
+<div class="row g-4">
+    {% for ct in class_types %}
+    <div class="col-sm-6 col-lg-4 col-xl-3">
+        <div class="card border-0 shadow-sm h-100 hover-shadow">
+            <!-- Иконка и название -->
+            <div class="card-body text-center py-4">
+                <div class="display-3 mb-3" style="font-size: 3rem;">{{ ct.icon or '📋' }}</div>
+                <h5 class="card-title fw-bold mb-2">{{ ct.name }}</h5>
+                {% if ct.code %}
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                    {{ ct.code }}
+                </span>
+                {% endif %}
+            </div>
+            
+            <!-- Статистика -->
+            <div class="card-footer bg-white border-0 py-3">
+                <div class="row text-center small text-muted g-2">
+                    <div class="col-4">
+                        <div class="fw-bold text-primary">{{ ct.workloads|length }}</div>
+                        <div>Нагрузка</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="fw-bold text-info">{{ ct.timetable_entries|length }}</div>
+                        <div>Расписание</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="fw-bold text-success">{{ ct.plan_subjects|length }}</div>
+                        <div>Планы</div>
+                    </div>
+                </div>
+                
+                <!-- Кнопки действий -->
+                <div class="d-flex justify-content-center gap-2 mt-3">
+                    <!-- ✅ Кнопка редактирования - ИСПРАВЛЕНО: только один data-bs-toggle -->
+                    <button class="btn btn-sm btn-outline-primary" 
+                            data-bs-toggle="modal" 
+                            data-bs-target="#editModal{{ ct.id }}"
+                            title="Редактировать">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    
+                    <!-- Кнопка удаления -->
+                    <a href="{{ url_for('methodist.delete_class_type', id=ct.id) }}" 
+                       class="btn btn-sm btn-outline-danger"
+                       onclick="return confirm('Удалить вид занятий «{{ ct.name }}»?\n\nЭто действие нельзя отменить!')"
+                       title="Удалить">
+                        <i class="fas fa-trash"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🔧 Модальное окно редактирования (внутри цикла) -->
+    <div class="modal fade" id="editModal{{ ct.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form method="POST" action="{{ url_for('methodist.edit_class_type', id=ct.id) }}">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="fas fa-edit me-2"></i>Редактировать вид занятий
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                    </div>
+                    <div class="modal-body">
+                        <!-- Название -->
+                        <div class="mb-3">
+                            <label for="edit_name_{{ ct.id }}" class="form-label">
+                                Название <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" 
+                                   id="edit_name_{{ ct.id }}"
+                                   name="name" 
+                                   class="form-control" 
+                                   value="{{ ct.name }}" 
+                                   required
+                                   placeholder="Например: Лекция"
+                                   maxlength="50">
+                            <div class="form-text">Полное название вида занятия</div>
+                        </div>
+                        
+                        <!-- Код -->
+                        <div class="mb-3">
+                            <label for="edit_code_{{ ct.id }}" class="form-label">Код (сокращение)</label>
+                            <input type="text" 
+                                   id="edit_code_{{ ct.id }}"
+                                   name="code" 
+                                   class="form-control" 
+                                   value="{{ ct.code or '' }}" 
+                                   placeholder="Например: Л"
+                                   maxlength="10"
+                                   pattern="[A-ZА-ЯЁ0-9]{1,10}">
+                            <div class="form-text">Краткое обозначение для отчётов</div>
+                        </div>
+                        
+                        <!-- Иконка -->
+                        <div class="mb-3">
+                            <label for="edit_icon_{{ ct.id }}" class="form-label">Иконка</label>
+                            <div class="input-group">
+                                <span class="input-group-text" id="iconPreview_{{ ct.id }}">{{ ct.icon or '📋' }}</span>
+                                <select id="edit_icon_{{ ct.id }}" 
+                                        name="icon" 
+                                        class="form-select"
+                                        onchange="document.getElementById('iconPreview_{{ ct.id }}').textContent = this.value">
+                                    <option value="📖" {% if ct.icon == '📖' %}selected{% endif %}>📖 Книга</option>
+                                    <option value="✏️" {% if ct.icon == '✏️' %}selected{% endif %}>✏️ Карандаш</option>
+                                    <option value="🔬" {% if ct.icon == '🔬' %}selected{% endif %}>🔬 Микроскоп</option>
+                                    <option value="💬" {% if ct.icon == '💬' %}selected{% endif %}>💬 Диалог</option>
+                                    <option value="❓" {% if ct.icon == '❓' %}selected{% endif %}>❓ Вопрос</option>
+                                    <option value="📝" {% if ct.icon == '📝' %}selected{% endif %}>📝 Документ</option>
+                                    <option value="✅" {% if ct.icon == '✅' %}selected{% endif %}>✅ Галочка</option>
+                                    <option value="📄" {% if ct.icon == '📄' %}selected{% endif %}>📄 Страница</option>
+                                    <option value="📚" {% if ct.icon == '📚' %}selected{% endif %}>📚 Учебник</option>
+                                    <option value="🎓" {% if ct.icon == '🎓' %}selected{% endif %}>🎓 Выпуск</option>
+                                    <option value="🧪" {% if ct.icon == '🧪' %}selected{% endif %}>🧪 Эксперимент</option>
+                                    <option value="💻" {% if ct.icon == '💻' %}selected{% endif %}>💻 Компьютер</option>
+                                </select>
+                            </div>
+                            <div class="form-text">Визуальный индикатор для расписания</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fas fa-times me-1"></i>Отмена
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-1"></i>Сохранить изменения
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<!-- Пустое состояние -->
+<div class="card border-0 shadow-sm">
+    <div class="card-body text-center py-5">
+        <div class="display-1 text-muted mb-3">
+            <i class="fas fa-list-alt"></i>
+        </div>
+        <h5 class="mb-2">Виды занятий не добавлены</h5>
+        <p class="text-muted mb-4">Добавьте первый вид занятия для начала работы с расписанием</p>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addClassTypeModal">
+            <i class="fas fa-plus me-1"></i>Добавить вид занятий
+        </button>
+    </div>
+</div>
+{% endif %}
+
+<!-- 🔧 Модальное окно добавления (ОДИН раз, вне цикла!) -->
+<div class="modal fade" id="addClassTypeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('methodist.class_types') }}">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-plus me-2"></i>Новый вид занятий
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Название -->
+                    <div class="mb-3">
+                        <label for="add_name" class="form-label">
+                            Название <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" 
+                               id="add_name"
+                               name="name" 
+                               class="form-control" 
+                               required
+                               placeholder="Например: Лекция"
+                               maxlength="50"
+                               pattern="[\w\s\.\-\(\)]{2,50}">
+                        <div class="invalid-feedback">Укажите название (2-50 символов)</div>
+                        <div class="form-text">Полное название вида занятия</div>
+                    </div>
+                    
+                    <!-- Код -->
+                    <div class="mb-3">
+                        <label for="add_code" class="form-label">Код (сокращение)</label>
+                        <input type="text" 
+                               id="add_code"
+                               name="code" 
+                               class="form-control" 
+                               placeholder="Например: Л"
+                               maxlength="10"
+                               pattern="[A-ZА-ЯЁ0-9]{1,10}">
+                        <div class="form-text">Краткое обозначение для отчётов</div>
+                    </div>
+                    
+                    <!-- Иконка -->
+                    <div class="mb-3">
+                        <label for="add_icon" class="form-label">Иконка</label>
+                        <div class="input-group">
+                            <span class="input-group-text" id="addIconPreview">📖</span>
+                            <select id="add_icon" 
+                                    name="icon" 
+                                    class="form-select"
+                                    onchange="document.getElementById('addIconPreview').textContent = this.value">
+                                <option value="📖">📖 Книга</option>
+                                <option value="✏️">✏️ Карандаш</option>
+                                <option value="🔬">🔬 Микроскоп</option>
+                                <option value="💬">💬 Диалог</option>
+                                <option value="❓">❓ Вопрос</option>
+                                <option value="📝">📝 Документ</option>
+                                <option value="✅">✅ Галочка</option>
+                                <option value="📄">📄 Страница</option>
+                                <option value="📚">📚 Учебник</option>
+                                <option value="🎓">🎓 Выпуск</option>
+                                <option value="🧪">🧪 Эксперимент</option>
+                                <option value="💻">💻 Компьютер</option>
+                            </select>
+                        </div>
+                        <div class="form-text">Визуальный индикатор для расписания</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>Отмена
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-plus me-1"></i>Добавить вид занятий
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Справка по видам занятий -->
+<div class="card border-0 shadow-sm mt-4">
+    <div class="card-header bg-white py-3">
+        <h6 class="mb-0">
+            <i class="fas fa-lightbulb me-2 text-warning"></i>Справочник видов занятий
+        </h6>
+    </div>
+    <div class="card-body py-3">
+        <div class="row g-3 text-center">
+            <div class="col-6 col-md-3">
+                <div class="p-2">
+                    <div class="h4 mb-1">📖</div>
+                    <small class="d-block fw-medium">Лекция</small>
+                    <small class="text-muted" style="font-size: 0.75rem;">Теоретический материал</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="p-2">
+                    <div class="h4 mb-1">✏️</div>
+                    <small class="d-block fw-medium">Практика</small>
+                    <small class="text-muted" style="font-size: 0.75rem;">Решение задач</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="p-2">
+                    <div class="h4 mb-1">🔬</div>
+                    <small class="d-block fw-medium">Лабораторная</small>
+                    <small class="text-muted" style="font-size: 0.75rem;">Эксперименты</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="p-2">
+                    <div class="h4 mb-1">📝</div>
+                    <small class="d-block fw-medium">Экзамен</small>
+                    <small class="text-muted" style="font-size: 0.75rem;">Итоговая проверка</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // ✅ Инициализация tooltip через JS (не через data-bs-toggle)
+    // Пропускаем элементы с data-bs-toggle="modal" чтобы не было конфликтов
+    document.querySelectorAll('[title]').forEach(el => {
+        if (!el.hasAttribute('data-bs-toggle') || el.getAttribute('data-bs-toggle') !== 'modal') {
+            new bootstrap.Tooltip(el, {
+                trigger: 'hover',
+                placement: 'top'
+            });
+        }
+    });
+    
+    // Валидация форм Bootstrap 5
+    const forms = document.querySelectorAll('form');
+    forms.forEach(form => {
+        form.addEventListener('submit', function(event) {
+            if (!form.checkValidity()) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            form.classList.add('was-validated');
+        }, false);
+    });
+    
+    // Предпросмотр иконки при добавлении
+    const addIconSelect = document.getElementById('add_icon');
+    const addIconPreview = document.getElementById('addIconPreview');
+    if (addIconSelect && addIconPreview) {
+        addIconSelect.addEventListener('change', function() {
+            addIconPreview.textContent = this.value;
+        });
+    }
+    
+    // Предпросмотр иконки при редактировании (для каждого модального окна)
+    document.querySelectorAll('[id^="edit_icon_"]').forEach(select => {
+        const previewId = 'iconPreview_' + select.id.replace('edit_icon_', '');
+        const preview = document.getElementById(previewId);
+        if (preview) {
+            select.addEventListener('change', function() {
+                preview.textContent = this.value;
+            });
+        }
+    });
+});
+</script>
+
+<!-- Дополнительные стили -->
+<style>
+/* Эффект при наведении на карточку */
+.hover-shadow {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.hover-shadow:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 0.5rem 1.5rem rgba(0,0,0,0.15) !important;
+}
+
+/* Иконка в input-group */
+.input-group-text {
+    min-width: 50px;
+    font-size: 1.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Плавное открытие модальных окон */
+.modal.fade .modal-dialog {
+    transition: transform 0.2s ease-out;
+}
+
+/* Адаптивность для маленьких экранов */
+@media (max-width: 576px) {
+    .display-3 {
+        font-size: 2.5rem !important;
+    }
+    .card-body.py-4 {
+        padding: 2rem 1rem !important;
+    }
+}
+</style>
+{% endblock %}

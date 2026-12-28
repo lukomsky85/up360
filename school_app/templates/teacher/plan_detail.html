@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}{{ plan.name }} • {{ teacher.name }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-4">
+  <a href="{{ url_for('teacher.plans') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+  <div>
+    <h1 class="h4 fw-bold mb-0">{{ plan.name }}</h1>
+    <p class="text-muted small mb-0">{{ plan.specialty or '—' }} · <span class="badge bg-info text-white">{{ plan.year }}</span></p>
+  </div>
+</div>
+<div class="card border-0 shadow-sm" style="border-radius:16px;overflow:hidden">
+  <div class="card-header bg-white border-0 px-4 pt-4 pb-2">
+    <h6 class="fw-bold mb-0">Мои дисциплины в плане</h6>
+  </div>
+  <table class="table table-hover mb-0">
+    <thead style="background:#f8fafc">
+      <tr>
+        <th class="ps-4 py-2 small text-muted fw-semibold">Предмет</th>
+        <th class="py-2 small text-muted fw-semibold">{{ term.semester }}</th>
+        <th class="py-2 small text-muted fw-semibold">Вид занятия</th>
+        <th class="py-2 small text-muted fw-semibold">Часов</th>
+        <th class="pe-4 py-2 small text-muted fw-semibold">Контроль</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ps in plan_subjects %}
+      <tr>
+        <td class="ps-4 py-2 fw-semibold small">{{ ps.subject.title if ps.subject else '—' }}</td>
+        <td class="py-2 small text-muted">{{ ps.semester }} сем.</td>
+        <td class="py-2 small text-muted">{{ ps.class_type.name if ps.class_type else '—' }}</td>
+        <td class="py-2"><span class="badge bg-primary bg-opacity-10 text-primary">{{ ps.hours }}</span></td>
+        <td class="pe-4 py-2 small text-muted">{{ ps.exam_type or '—' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="text-center py-4 text-muted small">Дисциплин не назначено</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% block title %}Заполнить ведомость • {{ grade_sheet.name }}{% endblock %}
+{% block extra_css %}
+<style>
+.fs{--line:#e2e8f0;--muted:#64748b;max-width:980px;margin:0 auto}
+.fs-head{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+.fs-head h1{font-size:1.3rem;font-weight:700;margin:0}
+.fs-sub{color:var(--muted);font-size:.88rem}
+.fs-bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;background:#fff;border:1px solid var(--line);
+  border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:.88rem}
+.fs-bar .cnt b{font-variant-numeric:tabular-nums}
+.fs-prog{flex:1;min-width:120px;height:6px;border-radius:3px;background:#eef2f7;overflow:hidden}
+.fs-prog span{display:block;height:100%;background:#16a34a;transition:width .2s}
+.fs-card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.fs-t{width:100%;border-collapse:collapse;font-size:.9rem}
+.fs-t th{font-size:.76rem;font-weight:600;color:var(--muted);text-align:left;padding:10px 12px;background:#f8fafc;border-bottom:1px solid var(--line)}
+.fs-t td{padding:8px 12px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+.fs-t tr:last-child td{border-bottom:0}
+.fs-t tr.empty td:first-child{box-shadow:inset 3px 0 0 #f59e0b}
+.fs-t .n{width:36px;color:var(--muted);font-variant-numeric:tabular-nums}
+.fs-t .note{display:block;font-size:.74rem;color:var(--muted)}
+.gb{display:flex;flex-wrap:wrap;gap:4px}
+.gb label{margin:0}
+.gb input{position:absolute;opacity:0;pointer-events:none}
+.gb span{display:inline-block;min-width:38px;text-align:center;padding:4px 9px;border-radius:7px;border:1.5px solid #e2e8f0;background:#f8fafc;
+  font-size:.8rem;font-weight:700;cursor:pointer;color:#334155;user-select:none}
+.gb span:hover{border-color:#94a3b8}
+.gb input:focus-visible+span{outline:2px solid #3b82f6;outline-offset:1px}
+.gb input:checked+span.g5{background:#f0fdf4;border-color:#16a34a;color:#15803d}
+.gb input:checked+span.g4{background:#eff6ff;border-color:#2563eb;color:#1d4ed8}
+.gb input:checked+span.g3{background:#fffbeb;border-color:#d97706;color:#b45309}
+.gb input:checked+span.g2{background:#fff1f2;border-color:#e11d48;color:#be123c}
+.gb input:checked+span.g0{background:#f1f5f9;border-color:#64748b;color:#334155}
+.gb .clr span{min-width:0;border-color:transparent;background:none;color:#94a3b8;font-weight:500}
+.hint{font-size:.8rem;color:var(--muted);white-space:nowrap}
+.hint b{color:#0f172a}
+.fs-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 16px;border-top:1px solid var(--line);background:#fcfdfe}
+.fs-foot .sp{flex:1}
+.fs-ret{background:#fff7ed;border:1px solid #fdba74;color:#7c2d12;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:.9rem}
+@media(max-width:640px){.fs-t .hcol{display:none}.fs-t td,.fs-t th{padding:8px}}
+</style>
+{% endblock %}
+{% block content %}
+{% set vals = choices|map(attribute=0)|list %}
+<div class="fs">
+  <div class="fs-head">
+    <a href="{{ url_for('teacher.gradesheet_detail', id=grade_sheet.id) }}" class="btn btn-sm btn-outline-secondary mt-1" aria-label="К ведомости"><i class="bi bi-arrow-left"></i></a>
+    <div>
+      <h1>{{ grade_sheet.name }}</h1>
+      <div class="fs-sub">{{ grade_sheet.group.name if grade_sheet.group else '—' }} · {{ grade_sheet.exam_type }} · {{ grade_sheet.semester }} семестр · {{ grade_sheet.academic_year }}</div>
+    </div>
+  </div>
+
+  {% if returned %}
+  <div class="fs-ret" role="alert"><b>Деканат вернул ведомость на доработку</b>{% if returned.reason %}: {{ returned.reason }}{% endif %}.
+    Исправьте оценки и отправьте снова.</div>
+  {% endif %}
+
+  <form method="POST" action="{{ url_for('teacher.fill_gradesheet', id=grade_sheet.id) }}" id="fs">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="fs-bar" aria-live="polite">
+      <span class="cnt">Оценки: <b id="c-done">0</b> из <b id="c-all">0</b></span>
+      <span class="fs-prog" aria-hidden="true"><span id="c-bar" style="width:0"></span></span>
+      {% if journal_hints %}<button type="button" class="btn btn-sm btn-outline-primary" id="from-j">Подставить из журнала в пустые</button>{% endif %}
+    </div>
+    <div class="fs-card">
+      <table class="fs-t">
+        <thead><tr><th class="n">№</th><th>{{ term.student }}</th>{% if journal_hints %}<th class="hcol">По журналу</th>{% endif %}<th>Оценка</th></tr></thead>
+        <tbody>
+        {% for student in students %}
+        {% set ex = existing_grades.get(student.id) %}
+        {% set cur = canon(ex.grade) if ex and ex.grade else '' %}
+        {% set h = journal_hints.get(student.id) if journal_hints else none %}
+        <tr data-row{% if notes.get(student.id) %} data-skip{% endif %}>
+          <td class="n">{{ loop.index }}</td>
+          <td><b>{{ student.full_name }}</b>{% if notes.get(student.id) %}<span class="note">{{ notes[student.id] }}</span>{% endif %}</td>
+          {% if journal_hints %}<td class="hcol">{% if h %}<span class="hint" data-hint="{{ h.final }}">{{ '%.2f'|format(h.avg) }} → <b>{{ h.final }}</b></span>{% else %}<span class="hint">—</span>{% endif %}</td>{% endif %}
+          <td>
+            <div class="gb" role="radiogroup" aria-label="Оценка: {{ student.full_name }}">
+              {% for val, lbl, cls in choices %}
+              <label><input type="radio" name="grade_{{ student.id }}" value="{{ val }}" {{ 'checked' if cur == val }}><span class="{{ cls }}">{{ lbl }}</span></label>
+              {% endfor %}
+              {% if cur and cur not in vals %}
+              <label><input type="radio" name="grade_{{ student.id }}" value="{{ cur }}" checked><span class="g0" title="Оценка из ММИС">{{ cur }}</span></label>
+              {% endif %}
+              <label class="clr"><input type="radio" name="grade_{{ student.id }}" value="" {{ 'checked' if not cur }}><span title="Без оценки">—</span></label>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center text-muted py-5">В ведомости нет студентов. Проверьте группу у деканата.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <div class="fs-foot">
+        <button type="submit" name="action" value="save" class="btn btn-outline-primary px-4"><i class="bi bi-floppy me-1"></i>Сохранить</button>
+        <button type="submit" name="action" value="submit" class="btn btn-primary px-4" id="b-send"
+                onclick="return confirm('Отправить ведомость в деканат на подпись? Пока она там, менять оценки нельзя — её можно будет отозвать.')">
+          <i class="bi bi-send me-1"></i>Сохранить и отправить на подпись</button>
+        <span class="sp"></span>
+        <span class="small text-muted">«Сохранить» — ведомость остаётся у вас, можно вернуться позже</span>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+  var form = document.getElementById('fs');
+  var rows = form.querySelectorAll('tr[data-row]');
+  function count() {
+    var all = 0, done = 0;
+    rows.forEach(function (tr) {
+      if (tr.hasAttribute('data-skip')) return;
+      all++;
+      var c = tr.querySelector('input[type=radio]:checked');
+      var has = c && c.value; if (has) done++;
+      tr.classList.toggle('empty', !has);
+    });
+    document.getElementById('c-done').textContent = done; document.getElementById('c-all').textContent = all;
+    document.getElementById('c-bar').style.width = (all ? Math.round(100 * done / all) : 0) + '%';
+  }
+  form.addEventListener('change', count); count();
+  var fj = document.getElementById('from-j');
+  if (fj) fj.addEventListener('click', function () {
+    var n = 0;
+    rows.forEach(function (tr) {
+      var h = tr.querySelector('[data-hint]'), c = tr.querySelector('input[type=radio]:checked');
+      if (!h || (c && c.value)) return;
+      var r = tr.querySelector('input[type=radio][value="' + h.dataset.hint + '"]');
+      if (r) { r.checked = true; n++; }
+    });
+    count();
+    fj.textContent = n ? 'Подставлено: ' + n + ' — проверьте и сохраните' : 'Пустых с подсказкой нет';
+  });
+  var dirty = false;
+  form.addEventListener('change', function () { dirty = true; });
+  form.addEventListener('submit', function () { dirty = false; });
+  window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+})();
+</script>
+{% endblock %}

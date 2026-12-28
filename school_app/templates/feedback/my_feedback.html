@@ -1,0 +1,357 @@
+{% extends 'base.html' %}
+{% block title %}Мои обращения{% endblock %}
+
+{% block extra_css %}
+<style>
+.fb-stat{border-radius:14px;padding:20px 24px;text-align:center;border:none;transition:transform .15s,box-shadow .15s;cursor:default;}
+.fb-stat:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.1);}
+.fb-stat .val{font-size:2.4rem;font-weight:800;line-height:1;margin-bottom:4px;}
+.fb-stat .lbl{font-size:.78rem;font-weight:500;opacity:.85;}
+
+.fb-card{background:#fff;border-radius:14px;border:1px solid #e8ecf0;box-shadow:0 1px 3px rgba(0,0,0,.05);margin-bottom:10px;text-decoration:none;display:flex;align-items:center;gap:16px;padding:16px 20px;transition:all .15s;color:inherit;}
+.fb-card:hover{border-color:#bfdbfe;background:#f8faff;box-shadow:0 4px 12px rgba(37,99,235,.08);transform:translateX(2px);color:inherit;}
+.fb-card.has-response{border-left:3px solid #16a34a;}
+
+.fb-type-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;}
+.fb-type-icon.bug{background:#fef2f2;color:#dc2626;}
+.fb-type-icon.feature{background:#f0fdf4;color:#16a34a;}
+.fb-type-icon.question{background:#eff6ff;color:#2563eb;}
+.fb-type-icon.other{background:#f5f3ff;color:#7c3aed;}
+
+.fb-title{font-weight:700;font-size:.92rem;color:#0d1117;margin-bottom:3px;line-height:1.3;}
+.fb-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.76rem;color:#64748b;}
+
+.status-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:20px;font-size:.7rem;font-weight:700;}
+.status-pill.new{background:#eff6ff;color:#1a56db;}
+.status-pill.in_progress{background:#fffbeb;color:#92400e;}
+.status-pill.resolved{background:#f0fdf4;color:#16a34a;}
+.status-pill.rejected{background:#f1f5f9;color:#64748b;}
+
+.prio-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.prio-dot.critical{background:#dc2626;}
+.prio-dot.high{background:#d97706;}
+.prio-dot.medium{background:#2563eb;}
+.prio-dot.low{background:#94a3b8;}
+
+.response-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:20px;font-size:.7rem;font-weight:700;background:#f0fdf4;color:#16a34a;}
+
+.new-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:10px;background:#1a56db;color:#fff;font-weight:600;font-size:.875rem;text-decoration:none;border:none;cursor:pointer;transition:background .15s,transform .1s;}
+.new-btn:hover{background:#1340b0;color:#fff;transform:translateY(-1px);}
+
+.empty-state{text-align:center;padding:60px 24px;color:#94a3b8;}
+.empty-state i{font-size:3.5rem;display:block;margin-bottom:16px;opacity:.3;}
+
+/* Модальное окно */
+.fb-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:none;align-items:center;justify-content:center;backdrop-filter:blur(2px);}
+.fb-modal-overlay.active{display:flex;}
+.fb-modal{background:#fff;border-radius:18px;padding:32px;width:100%;max-width:560px;box-shadow:0 20px 60px rgba(0,0,0,.2);position:relative;max-height:90vh;overflow-y:auto;}
+.fb-modal-close{position:absolute;top:16px;right:18px;background:none;border:none;font-size:1.2rem;color:#94a3b8;cursor:pointer;padding:4px;}
+.fb-modal-close:hover{color:#0d1117;}
+
+.type-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;}
+.type-btn{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:10px;border:1.5px solid #e8ecf0;background:#f8fafc;cursor:pointer;transition:all .15s;text-align:left;}
+.type-btn:hover{border-color:#bfdbfe;background:#eff6ff;}
+.type-btn.selected{border-color:#1a56db;background:#eff6ff;}
+.type-btn input{display:none;}
+.type-btn .type-lbl{font-weight:600;font-size:.84rem;color:#0d1117;}
+.type-btn .type-desc{font-size:.73rem;color:#64748b;margin-top:1px;}
+
+.prio-grid{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;}
+.prio-btn{flex:1;min-width:80px;padding:8px 10px;border-radius:8px;border:1.5px solid #e8ecf0;background:#f8fafc;cursor:pointer;text-align:center;font-size:.78rem;font-weight:700;transition:all .15s;}
+.prio-btn.selected.low{border-color:#94a3b8;background:#f1f5f9;color:#475569;}
+.prio-btn.selected.medium{border-color:#2563eb;background:#eff6ff;color:#1a56db;}
+.prio-btn.selected.high{border-color:#d97706;background:#fffbeb;color:#92400e;}
+.prio-btn.selected.critical{border-color:#dc2626;background:#fef2f2;color:#991b1b;}
+.prio-btn:hover{border-color:#1a56db;}
+.prio-btn input{display:none;}
+
+.fb-field label{font-size:.78rem;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px;display:block;}
+.fb-field input,.fb-field textarea,.fb-field select{width:100%;border:1.5px solid #e8ecf0;border-radius:10px;padding:10px 14px;font-size:.875rem;font-family:inherit;transition:border-color .15s;background:#fff;}
+.fb-field input:focus,.fb-field textarea:focus{outline:none;border-color:#1a56db;box-shadow:0 0 0 3px rgba(26,86,219,.08);}
+.char-counter{font-size:.72rem;color:#94a3b8;text-align:right;margin-top:3px;}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Шапка -->
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Мои обращения</h1>
+    <p class="text-muted small mb-0">История обращений в поддержку</p>
+  </div>
+  <button class="new-btn" onclick="openFeedbackModal()">
+    <i class="bi bi-plus-lg"></i>Новое обращение
+  </button>
+</div>
+
+<!-- Статистика -->
+<div class="row g-3 mb-4">
+  {% for lbl, val, bg, clr in [
+    ('Новые',       stats.new,           '#fffbeb','#92400e'),
+    ('В работе',    stats.in_progress,   '#ecfeff','#0e7490'),
+    ('Решено',      stats.resolved,      '#f0fdf4','#166534'),
+    ('С ответом',   stats.with_response, '#eff6ff','#1e40af'),
+  ] %}
+  <div class="col-6 col-md-3">
+    <div class="fb-stat" style="background:{{ bg }};color:{{ clr }}">
+      <div class="val">{{ val }}</div>
+      <div class="lbl">{{ lbl }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Список обращений -->
+{% if feedbacks.items %}
+
+  <!-- Фильтры -->
+  <div class="d-flex gap-2 mb-3 flex-wrap align-items-center">
+    <form method="GET" class="d-flex gap-2 flex-wrap">
+      <select name="status" class="form-select form-select-sm" style="max-width:140px;border-radius:8px" onchange="this.form.submit()">
+        <option value="">Все статусы</option>
+        {% for s,l in [('new','Новые'),('in_progress','В работе'),('resolved','Решено'),('rejected','Отклонено')] %}
+        <option value="{{ s }}" {{ 'selected' if request.args.get('status')==s }}>{{ l }}</option>
+        {% endfor %}
+      </select>
+      <select name="type" class="form-select form-select-sm" style="max-width:140px;border-radius:8px" onchange="this.form.submit()">
+        <option value="">Все типы</option>
+        {% for t,l in [('bug','Ошибка'),('feature','Предложение'),('question','Вопрос'),('other','Другое')] %}
+        <option value="{{ t }}" {{ 'selected' if request.args.get('type')==t }}>{{ l }}</option>
+        {% endfor %}
+      </select>
+      {% if request.args.get('status') or request.args.get('type') %}
+      <a href="{{ url_for('feedback.my_feedback') }}" class="btn btn-sm btn-outline-secondary" style="border-radius:8px">Сброс</a>
+      {% endif %}
+    </form>
+    <span class="ms-auto text-muted small">{{ feedbacks.total }} обращений</span>
+  </div>
+
+  {% for fb in feedbacks.items %}
+  {% set type_icons = {'bug':'bi-bug','feature':'bi-lightbulb','question':'bi-question-circle','other':'bi-chat-dots'} %}
+  {% set type_labels = {'bug':'Ошибка','feature':'Предложение','question':'Вопрос','other':'Другое'} %}
+  {% set status_labels = {'new':'Новое','viewed':'Просмотрено','in_progress':'В работе','resolved':'Решено','rejected':'Отклонено'} %}
+
+  <a href="{{ url_for('feedback.feedback_detail', id=fb.id) }}"
+     class="fb-card {{ 'has-response' if fb.developer_response }}">
+
+    <!-- Иконка типа -->
+    <div class="fb-type-icon {{ fb.type }}">
+      <i class="bi {{ type_icons.get(fb.type, 'bi-chat-dots') }}"></i>
+    </div>
+
+    <!-- Содержание -->
+    <div class="flex-grow-1 min-width-0">
+      <div class="fb-title">{{ fb.title }}</div>
+      <div class="fb-meta">
+        <span class="prio-dot {{ fb.priority }}"></span>
+        <span>{{ type_labels.get(fb.type, fb.type) }}</span>
+        <span style="opacity:.4">·</span>
+        <span>{{ fb.created_at.strftime('%d.%m.%Y %H:%M') if fb.created_at else '—' }}</span>
+        {% if fb.developer_response %}
+        <span class="response-badge"><i class="bi bi-chat-left-text"></i>Есть ответ</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Статус -->
+    <div class="d-flex align-items-center gap-3 flex-shrink-0">
+      <span class="status-pill {{ fb.status }}">
+        {{ status_labels.get(fb.status, fb.status) }}
+      </span>
+      <i class="bi bi-chevron-right text-muted" style="font-size:.85rem"></i>
+    </div>
+  </a>
+  {% endfor %}
+
+  <!-- Пагинация -->
+  {% if feedbacks.pages > 1 %}
+  <nav class="d-flex justify-content-center gap-1 mt-4">
+    {% if feedbacks.has_prev %}
+    <a href="{{ url_for('feedback.my_feedback', page=feedbacks.prev_num) }}"
+       class="btn btn-sm btn-outline-secondary" style="border-radius:8px"><i class="bi bi-chevron-left"></i></a>
+    {% endif %}
+    {% for p in feedbacks.iter_pages(left_edge=1,right_edge=1,left_current=2,right_current=2) %}
+      {% if p %}
+      <a href="{{ url_for('feedback.my_feedback', page=p) }}"
+         class="btn btn-sm {{ 'btn-primary' if p==feedbacks.page else 'btn-outline-secondary' }}"
+         style="border-radius:8px;min-width:36px">{{ p }}</a>
+      {% else %}
+      <span class="btn btn-sm btn-outline-secondary disabled" style="border-radius:8px">…</span>
+      {% endif %}
+    {% endfor %}
+    {% if feedbacks.has_next %}
+    <a href="{{ url_for('feedback.my_feedback', page=feedbacks.next_num) }}"
+       class="btn btn-sm btn-outline-secondary" style="border-radius:8px"><i class="bi bi-chevron-right"></i></a>
+    {% endif %}
+  </nav>
+  {% endif %}
+
+{% else %}
+<div class="empty-state">
+  <i class="bi bi-chat-square-dots"></i>
+  <h5 class="fw-bold mb-2" style="color:#374151">Обращений пока нет</h5>
+  <p class="small mb-4">Если у вас есть вопрос, нашли ошибку или хотите предложить улучшение — создайте обращение</p>
+  <button class="new-btn" onclick="openFeedbackModal()">
+    <i class="bi bi-plus-lg me-2"></i>Создать первое обращение
+  </button>
+</div>
+{% endif %}
+
+<!-- ══ Модальное окно создания обращения ══ -->
+<div class="fb-modal-overlay" id="fbModalOverlay" onclick="if(event.target===this)closeFeedbackModal()">
+  <div class="fb-modal">
+    <button class="fb-modal-close" onclick="closeFeedbackModal()"><i class="bi bi-x-lg"></i></button>
+    <h4 class="fw-bold mb-1">Новое обращение</h4>
+    <p class="text-muted small mb-4">Опишите проблему или предложение как можно подробнее</p>
+
+    <!-- Тип -->
+    <div class="fb-field mb-3">
+      <label>Тип обращения</label>
+      <div class="type-grid">
+        {% for t, icon, lbl, desc in [
+          ('bug',     'bi-bug',           'Ошибка',       'Что-то работает неправильно'),
+          ('feature', 'bi-lightbulb',     'Предложение',  'Идея по улучшению'),
+          ('question','bi-question-circle','Вопрос',       'Нужна помощь или консультация'),
+          ('other',   'bi-chat-dots',     'Другое',       'Всё остальное'),
+        ] %}
+        <label class="type-btn {{ 'selected' if loop.first }}" onclick="selectType(this,'{{ t }}')">
+          <input type="radio" name="fb_type" value="{{ t }}" {{ 'checked' if loop.first }}>
+          <div style="width:36px;height:36px;border-radius:9px;background:var(--bs-light);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0">
+            <i class="bi {{ icon }}"></i>
+          </div>
+          <div>
+            <div class="type-lbl">{{ lbl }}</div>
+            <div class="type-desc">{{ desc }}</div>
+          </div>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Приоритет -->
+    <div class="fb-field mb-3">
+      <label>Приоритет</label>
+      <div class="prio-grid">
+        {% for p, lbl in [('low','Низкий'),('medium','Средний'),('high','Высокий'),('critical','Критический')] %}
+        <label class="prio-btn {{ p }} {{ 'selected' if p=='medium' }}" onclick="selectPrio(this,'{{ p }}')">
+          <input type="radio" name="fb_priority" value="{{ p }}" {{ 'checked' if p=='medium' }}>
+          {{ lbl }}
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Заголовок -->
+    <div class="fb-field mb-3">
+      <label>Заголовок <span class="text-danger">*</span></label>
+      <input type="text" id="fbTitle" maxlength="200" placeholder="Коротко опишите суть"
+             oninput="document.getElementById('fbTitleCount').textContent=this.value.length">
+      <div class="char-counter"><span id="fbTitleCount">0</span>/200</div>
+    </div>
+
+    <!-- Описание -->
+    <div class="fb-field mb-4">
+      <label>Описание <span class="text-danger">*</span></label>
+      <textarea id="fbDesc" rows="5" maxlength="5000"
+                placeholder="Подробно опишите ситуацию. Для ошибок: что делали, что ожидали, что произошло."
+                oninput="document.getElementById('fbDescCount').textContent=this.value.length"
+                style="resize:vertical"></textarea>
+      <div class="char-counter"><span id="fbDescCount">0</span>/5000</div>
+    </div>
+
+    <!-- Кнопки -->
+    <div class="d-flex gap-2">
+      <button type="button" id="fbSubmitBtn" class="new-btn flex-grow-1" onclick="submitFeedback()">
+        <i class="bi bi-send me-1"></i>Отправить
+      </button>
+      <button type="button" class="btn btn-light px-4" style="border-radius:10px" onclick="closeFeedbackModal()">
+        Отмена
+      </button>
+    </div>
+    <div id="fbОшибка" class="text-danger small mt-2 d-none"></div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var _selectedType = 'bug';
+var _selectedPrio = 'medium';
+
+function openFeedbackModal() {
+  document.getElementById('fbModalOverlay').classList.add('active');
+  document.getElementById('fbTitle').focus();
+}
+function closeFeedbackModal() {
+  document.getElementById('fbModalOverlay').classList.remove('active');
+}
+function selectType(el, val) {
+  _selectedType = val;
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function selectPrio(el, val) {
+  _selectedPrio = val;
+  document.querySelectorAll('.prio-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function submitFeedback() {
+  var title = document.getElementById('fbTitle').value.trim();
+  var desc  = document.getElementById('fbDesc').value.trim();
+  var errEl = document.getElementById('fbОшибка');
+  var btn   = document.getElementById('fbSubmitBtn');
+
+  errEl.classList.add('d-none');
+
+  if (title.length < 5)  { errEl.textContent = 'Заголовок слишком короткий (минимум 5 символов)'; errEl.classList.remove('d-none'); return; }
+  if (desc.length  < 20) { errEl.textContent = 'Описание слишком короткое (минимум 20 символов)';  errEl.classList.remove('d-none'); return; }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Отправляем…';
+
+  fetch('/feedback/submit-api', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || ''
+    },
+    body: JSON.stringify({
+      type:        _selectedType,
+      priority:    _selectedPrio,
+      title:       title,
+      description: desc,
+      page_url:    window.location.pathname,
+      user_role:   document.querySelector('meta[name="user-role"]')?.content || '',
+      user_display:document.querySelector('meta[name="user-display"]')?.content || '',
+    })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.status === 'ok') {
+      closeFeedbackModal();
+      // Обновляем страницу чтобы показать новое обращение
+      window.location.reload();
+    } else {
+      errEl.textContent = data.message || 'Ошибка при отправке';
+      errEl.classList.remove('d-none');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-send me-1"></i>Отправить';
+    }
+  })
+  .catch(e => {
+    errEl.textContent = 'Ошибка сети: ' + e.message;
+    errEl.classList.remove('d-none');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-send me-1"></i>Отправить';
+  });
+}
+
+// ESC закрывает модалку
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeFeedbackModal();
+});
+</script>
+{% endblock %}

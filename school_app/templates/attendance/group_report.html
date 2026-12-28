@@ -1,0 +1,241 @@
+{% extends 'base.html' %}
+{% block title %}Посещаемость: {{ term.group|lower }} {{ group.name }}{% endblock %}
+{% block content %}
+<div class="container-fluid py-4">
+
+  <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Посещаемость · {{ group.name }}</h1>
+      <p class="text-muted small mb-0">{{ group.specialty or '' }}</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('attendance.alerts') }}"
+         class="btn btn-outline-danger btn-sm">
+        <i class="bi bi-exclamation-triangle me-1"></i>Алерты
+      </a>
+      <a href="{{ url_for('attendance.export_csv', group_id=group.id,
+                          **request.args) }}"
+         class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-download me-1"></i>CSV
+      </a>
+    </div>
+  </div>
+
+  <!-- Фильтры -->
+  <div class="card border-0 shadow-sm mb-4" style="border-radius:16px">
+    <div class="card-body p-4">
+      <form method="GET" class="row g-3 align-items-end">
+        <div class="col-md-2">
+          <label class="form-label fw-semibold small">{{ term.group }}</label>
+          <select name="" class="form-select form-select-sm"
+                  onchange="window.location='/attendance/group/'+this.value">
+            {% for g in groups %}
+            <option value="{{ g.id }}"
+                    {{ 'selected' if g.id == group.id }}>{{ g.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold small">Предмет</label>
+          <select name="subject_id" class="form-select form-select-sm">
+            <option value="">Все предметы</option>
+            {% for s in subjects %}
+            <option value="{{ s.id }}"
+                    {{ 'selected' if selected_subject == s.id }}>{{ s.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label fw-semibold small">С</label>
+          <input type="date" name="from" class="form-control form-control-sm"
+                 value="{{ date_from }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label fw-semibold small">По</label>
+          <input type="date" name="to" class="form-control form-control-sm"
+                 value="{{ date_to }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label fw-semibold small">Статус</label>
+          <select name="status_filter" class="form-select form-select-sm">
+            <option value="">Все</option>
+            <option value="absent"  {{ 'selected' if request.args.get('status_filter')=='absent'  }}>Только пропуски</option>
+            <option value="excused" {{ 'selected' if request.args.get('status_filter')=='excused' }}>Уважительные</option>
+            <option value="late"    {{ 'selected' if request.args.get('status_filter')=='late'    }}>Опоздания</option>
+          </select>
+        </div>
+        <div class="col-md-1">
+          <button class="btn btn-primary btn-sm w-100">Применить</button>
+        </div>
+      </form>
+<!-- Быстрые фильтры по периоду -->
+<div class="d-flex gap-2 mt-2 flex-wrap" id="quickFilters">
+  {% set today = today or '' %}
+  <a href="?subject_id={{ request.args.get('subject_id','') }}&from={{ today }}&to={{ today }}"
+     class="btn btn-sm btn-outline-secondary" style="border-radius:8px;font-size:.78rem">
+    Сегодня
+  </a>
+  <button type="button" onclick="setWeek(0)"
+          class="btn btn-sm btn-outline-secondary" style="border-radius:8px;font-size:.78rem">
+    Эта неделя
+  </button>
+  <button type="button" onclick="setWeek(-1)"
+          class="btn btn-sm btn-outline-secondary" style="border-radius:8px;font-size:.78rem">
+    Прошлая неделя
+  </button>
+  <button type="button" onclick="setMonth(0)"
+          class="btn btn-sm btn-outline-secondary" style="border-radius:8px;font-size:.78rem">
+    Этот месяц
+  </button>
+  <a href="?subject_id={{ request.args.get('subject_id','') }}"
+     class="btn btn-sm btn-outline-secondary" style="border-radius:8px;font-size:.78rem">
+    Всё время
+  </a>
+</div>
+<script>
+function setWeek(offset) {
+  var d = new Date();
+  var day = d.getDay() || 7;
+  d.setDate(d.getDate() - day + 1 + offset*7);
+  var from = d.toISOString().slice(0,10);
+  d.setDate(d.getDate() + 6);
+  var to = d.toISOString().slice(0,10);
+  var url = new URL(window.location.href);
+  url.searchParams.set('from', from);
+  url.searchParams.set('to', to);
+  window.location.href = url.toString();
+}
+function setMonth(offset) {
+  var d = new Date();
+  d.setMonth(d.getMonth() + offset, 1);
+  var from = d.toISOString().slice(0,10);
+  d.setMonth(d.getMonth() + 1, 0);
+  var to = d.toISOString().slice(0,10);
+  var url = new URL(window.location.href);
+  url.searchParams.set('from', from);
+  url.searchParams.set('to', to);
+  window.location.href = url.toString();
+}
+</script>
+    </div>
+  </div>
+
+  <!-- Сводная таблица -->
+  <div class="card border-0 shadow-sm mb-4" style="border-radius:16px">
+    <div class="card-header bg-white border-0 px-4 pt-4 pb-2">
+      <h5 class="fw-bold mb-0">Сводная статистика</h5>
+    </div>
+    <div class="card-body px-4 pt-0 pb-3">
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>{{ term.student }}</th>
+              <th class="text-center">Занятий</th>
+              <th class="text-center text-success">Присут.</th>
+              <th class="text-center text-danger">Пропуск</th>
+              <th class="text-center text-info">Уважит.</th>
+              <th class="text-center text-warning">Опоздал</th>
+              <th style="width:160px">% посещ.</th>
+            </tr>
+          </thead>
+          <tbody>
+          {% for st in students %}
+          {% set s = stats[st.id] %}
+          <tr>
+            <td>
+              <a href="{{ url_for('attendance.student_report', student_id=st.id) }}"
+                 class="text-decoration-none fw-semibold">{{ st.full_name }}</a>
+            </td>
+            <td class="text-center">{{ s.total }}</td>
+            <td class="text-center text-success fw-semibold">{{ s.present }}</td>
+            <td class="text-center text-danger">{{ s.absent }}</td>
+            <td class="text-center text-info">{{ s.excused }}</td>
+            <td class="text-center text-warning">{{ s.late }}</td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <div class="progress flex-grow-1" style="height:8px;border-radius:4px">
+                  <div class="progress-bar
+                    {{ 'bg-success' if s.pct >= 75 else ('bg-warning' if s.pct >= 50 else 'bg-danger') }}"
+                    style="width:{{ s.pct }}%"></div>
+                </div>
+                <span class="small fw-bold
+                  {{ 'text-success' if s.pct >= 75 else ('text-warning' if s.pct >= 50 else 'text-danger') }}"
+                  style="min-width:35px">{{ s.pct }}%</span>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="text-center text-muted py-3">Нет данных</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Журнал-матрица -->
+  {% if dates_set %}
+  <div class="card border-0 shadow-sm" style="border-radius:16px">
+    <div class="card-header bg-white border-0 px-4 pt-4 pb-2">
+      <h5 class="fw-bold mb-0">Журнал занятий</h5>
+    </div>
+    <div class="card-body px-4 pt-0 pb-3">
+      <div class="table-responsive">
+        <table class="table table-sm table-bordered align-middle text-center"
+               style="font-size:.8rem">
+          <thead class="table-light">
+            <tr>
+              <th class="text-start" style="min-width:160px">{{ term.student }}</th>
+              {% for d, ln in dates_set %}
+              <th style="min-width:52px;writing-mode:vertical-lr;transform:rotate(180deg);
+                         height:80px;vertical-align:bottom;padding:4px 2px">
+                {{ d.strftime('%d.%m') }}<br>
+                <small class="text-muted">п.{{ ln }}</small>
+              </th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+          {% for st in students %}
+          <tr>
+            <td class="text-start fw-semibold">{{ st.full_name }}</td>
+            {% for key in dates_set %}
+            {% set rec = matrix[st.id].get(key) %}
+            <td class="p-0" title="{{ rec.note if rec else '' }}">
+              {% if rec %}
+                {% set colors = {'present':'#d1fae5','absent':'#fee2e2',
+                                 'late':'#fef3c7','excused':'#dbeafe'} %}
+                {% set icons  = {'present':'✓','absent':'✗','late':'~','excused':'У'} %}
+                <div style="background:{{ colors.get(rec.status,'#f1f5f9') }};
+                            padding:4px;font-weight:700;font-size:.75rem">
+                  {{ icons.get(rec.status,'?') }}
+                </div>
+              {% else %}
+                <div style="color:#cbd5e1;font-size:.75rem">—</div>
+              {% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="d-flex gap-3 mt-2" style="font-size:.75rem">
+        {% for val, label, bg in [
+          ('present','Присутствовал','#d1fae5'),
+          ('absent', 'Отсутствовал', '#fee2e2'),
+          ('late',   'Опоздал',      '#fef3c7'),
+          ('excused','Уважительная', '#dbeafe'),
+        ] %}
+        <span><span style="display:inline-block;width:16px;height:16px;
+              background:{{ bg }};border-radius:3px;vertical-align:middle;
+              margin-right:4px"></span>{{ label }}</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

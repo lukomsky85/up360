@@ -1,0 +1,32 @@
+<style>
+.ld-wrap{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ld-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ldt{border-collapse:separate;border-spacing:0;font-size:.83rem;width:100%}
+.ldt th,.ldt td{border-bottom:1px solid var(--line-soft);padding:6px 9px;vertical-align:top}
+.ldt thead th{background:var(--surface);color:var(--ink-muted);font-weight:600;position:sticky;top:0;z-index:1;white-space:nowrap}
+.ldt .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ldt .c{text-align:center;white-space:nowrap}
+.ldt td.subj{font-weight:600;min-width:220px}
+.ldt tr.cont td.subj{color:transparent}
+.ldt tr.tot td,.ldt tr.tot th{background:#f8fafc;font-weight:700;border-top:1px solid var(--line)}
+.ldt .vac{color:#b45309;font-weight:600}
+.ldt .kind{display:inline-block;min-width:34px;text-align:center;padding:1px 6px;border-radius:6px;background:#eef2f7;font-size:.76rem;font-weight:600}
+.ldt .kind.aud{background:#e0ecff;color:#1d4ed8}
+.ld-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.ld-chips span{font-size:.8rem;padding:4px 10px;border-radius:20px;background:#fff;border:1px solid var(--line)}
+.ld-chips b{font-variant-numeric:tabular-nums}
+.ld-edit{border:none;background:none;color:var(--accent);padding:0 4px;font-size:.8rem}
+.ld-pop{position:absolute;z-index:50;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(15,23,42,.15);padding:10px;width:300px}
+</style>
+<div class="d-flex align-items-end justify-content-between flex-wrap gap-3 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Нагрузка</h1>
+    <p class="text-muted small mb-0">Строка — дисциплина × группа × вид занятий за учебный год. Осень — нечётные семестры, весна — чётные.</p>
+  </div>
+  {% if tab != 'teacher' %}
+  <div class="btn-group btn-group-sm" role="group" aria-label="Вид">
+    <a class="btn {{ 'btn-primary' if tab == 'rows' else 'btn-outline-secondary' }}" href="{{ url_for('load.index', year=f.year, department_id=f.department_id, term=f.term or None) }}">Распределение</a>
+    <a class="btn {{ 'btn-primary' if tab == 'summary' else 'btn-outline-secondary' }}" href="{{ url_for('load.summary', year=f.year, department_id=f.department_id, term=f.term or None) }}">Сводная по преподавателям</a>
+  </div>
+  {% endif %}
+</div>

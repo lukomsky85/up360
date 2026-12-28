@@ -1,0 +1,205 @@
+{% extends 'base.html' %}
+{% block title %}Резервные копии • Администратор{% endblock %}
+{% block extra_css %}
+<style>
+.bk{--ln:var(--line,#e2e8f0);--mut:var(--ink-muted,#64748b);--ink_:var(--ink,#0f172a)}
+.bk-head h1{font-size:1.6rem;font-weight:700;margin:0}
+.bk-head p{color:var(--mut);margin:4px 0 16px;font-size:.9rem;max-width:76ch}
+.bk-card{background:#fff;border:1px solid var(--ln);border-radius:14px;margin-bottom:14px}
+.bk-state{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;padding:20px 22px}
+.bk-badge{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:1.5rem}
+.bk-state.ok .bk-badge{background:#dcfce7;color:#15803d}
+.bk-state.old .bk-badge{background:#fef3c7;color:#b45309}
+.bk-state.bad .bk-badge,.bk-state.none .bk-badge{background:#fee2e2;color:#b91c1c}
+.bk-state h2{font-size:1.25rem;font-weight:700;margin:0;color:var(--ink_)}
+.bk-state p{margin:3px 0 0;color:var(--mut);font-size:.9rem}
+.bk-auto{border-top:1px solid #f1f5f9;padding:12px 22px;display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;font-size:.9rem}
+.bk-auto .on{color:#15803d;font-weight:600}.bk-auto .off{color:#b45309;font-weight:600}
+.bk-auto .mut{color:var(--mut)}
+.bk-auto form{display:none;width:100%;gap:10px 14px;align-items:flex-end;flex-wrap:wrap;padding-top:6px}
+.bk-auto.edit form{display:flex}.bk-auto.edit .bk-auto-txt{display:none}
+.bk-auto label{font-size:.76rem;font-weight:600;color:#334155;display:block;margin-bottom:3px}
+.bk-auto .form-control,.bk-auto .form-select{border-radius:9px}
+.bk-facts{display:flex;gap:6px 22px;flex-wrap:wrap;font-size:.86rem;color:var(--mut);margin:0 2px 14px}
+.bk-facts b{color:var(--ink_);font-variant-numeric:tabular-nums}
+.bk-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--ln)}
+.bk-tools h2{font-size:1rem;font-weight:700;margin:0}
+.bk-filter{display:flex;gap:6px;flex-wrap:wrap}
+.bk-filter button{border:1px solid var(--ln);background:#fff;border-radius:8px;padding:3px 10px;font-size:.8rem;color:#334155}
+.bk-filter button[aria-pressed=true]{background:#0f172a;border-color:#0f172a;color:#fff}
+.bk-t{width:100%;border-collapse:collapse}
+.bk-t th{font-size:.76rem;font-weight:600;color:var(--mut);text-align:left;padding:9px 16px;background:#f8fafc;border-bottom:1px solid var(--ln);white-space:nowrap}
+.bk-t td{padding:11px 16px;border-bottom:1px solid #f1f5f9;vertical-align:middle;font-size:.9rem;font-variant-numeric:tabular-nums}
+.bk-t tr:last-child td{border-bottom:0}
+.bk-t tr.hide{display:none}
+.bk-t .when b{display:block;color:var(--ink_)}
+.bk-t .when small{color:var(--mut)}
+.bk-kind{font-size:.74rem;font-weight:600;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.k-manual{background:#dbeafe;color:#1d4ed8}.k-auto{background:#dcfce7;color:#15803d}.k-emergency{background:#fef3c7;color:#92400e}
+.k-upload{background:#ede9fe;color:#5b21b6}.k-service,.k-other{background:#f1f5f9;color:#475569}
+.bk-act{text-align:right;white-space:nowrap}
+.bk-act .btn{padding:3px 9px}
+.bk-act form{display:inline}
+.bk-del{color:#94a3b8;border:1px solid transparent;background:none}.bk-del:hover,.bk-del:focus-visible{color:#dc2626;border-color:#fecaca;background:#fef2f2}
+.bk-empty{padding:36px 20px;text-align:center;color:var(--mut)}
+.bk-empty b{display:block;color:var(--ink_);margin-bottom:4px}
+.bk-up{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;padding:14px 18px;font-size:.88rem}
+.bk-up .mut{color:var(--mut);flex:1;min-width:220px}
+.bk-up input[type=file]{max-width:280px}
+.bk-dlg{border:0;border-radius:16px;padding:0;max-width:480px;width:calc(100% - 32px);box-shadow:0 20px 60px rgba(15,23,42,.25)}
+.bk-dlg::backdrop{background:rgba(15,23,42,.45)}
+.bk-dlg .in{padding:22px 24px}
+.bk-dlg h3{font-size:1.15rem;font-weight:700;margin:0 0 10px}
+.bk-dlg ul{padding-left:18px;margin:0 0 14px;font-size:.9rem;color:#334155}
+.bk-dlg li{margin-bottom:4px}
+.bk-dlg .foot{display:flex;gap:8px;justify-content:flex-end;padding:14px 24px;border-top:1px solid #f1f5f9}
+@media (max-width:760px){.bk-state{grid-template-columns:auto minmax(0,1fr)}.bk-state>form{grid-column:1/-1}.bk-state>form .btn{width:100%}
+  .bk-t .hide-sm{display:none}.bk-t td,.bk-t th{padding:9px 10px}.bk-wrap{overflow-x:auto}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="bk">
+  <div class="bk-head">
+    <h1>Резервные копии</h1>
+    <p>Копия — это вся база: пользователи, структура, расписание, журнал, ведомости. Из любой копии систему можно вернуть к моменту, когда она сделана.</p>
+  </div>
+
+  {% if demo %}<div class="alert alert-info py-2 small">В демо-версии создавать, восстанавливать и скачивать копии нельзя — данные и так возвращаются к исходным каждый час.</div>{% endif %}
+
+  <div class="bk-card">
+    <div class="bk-state {{ state }}">
+      <div class="bk-badge"><i class="bi {{ 'bi-shield-check' if state == 'ok' else 'bi-shield-exclamation' }}"></i></div>
+      <div>
+        {% if last %}
+        <h2>Последняя копия — {{ last.ago }}</h2>
+        <p>{{ last.when }}, {{ last.label|lower }}, {{ last.hsize }}.{% if state == 'old' %} Сделайте свежую копию перед важными изменениями.{% elif state == 'bad' %} Это давно — сделайте копию сейчас.{% endif %}</p>
+        {% else %}
+        <h2>Копий ещё нет</h2>
+        <p>Если что-то пойдёт не так, вернуть данные будет не из чего. Сделайте первую копию — это несколько секунд.</p>
+        {% endif %}
+      </div>
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-primary px-4" {{ 'disabled' if demo }}><i class="bi bi-database-add me-2"></i>Сделать копию сейчас</button>
+      </form>
+    </div>
+    <div class="bk-auto" id="bkAuto">
+      <span class="bk-auto-txt"><i class="bi bi-clock-history me-1"></i>
+        {% if auto.enabled %}<span class="on">Автокопия: {{ auto.label }}</span>
+          <span class="mut">храним последние {{ auto.keep }}{% if next_auto %}, следующая {{ next_auto.strftime('%d.%m в %H:%M') }}{% endif %}</span>
+        {% else %}<span class="off">Автокопия выключена</span> <span class="mut">— копии появляются, только когда их делают вручную</span>{% endif %}
+      </span>
+      {% if not demo %}<button type="button" class="btn btn-sm btn-light bk-auto-txt" onclick="document.getElementById('bkAuto').classList.add('edit')">Изменить</button>{% endif %}
+      <form method="POST" action="{{ url_for('admin.backup_auto') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" name="enabled" id="bkEn" value="1" {{ 'checked' if auto.enabled }}><label class="form-check-label" for="bkEn" style="font-size:.88rem;font-weight:600">Делать копии автоматически</label></div>
+        <div><label for="bkFreq">Как часто</label><select class="form-select form-select-sm" name="freq" id="bkFreq">
+          {% for v, t in [('daily', 'Каждый день'), ('weekly', 'Раз в неделю (пн)'), ('monthly', 'Раз в месяц (1-го)')] %}<option value="{{ v }}" {{ 'selected' if auto.freq == v }}>{{ t }}</option>{% endfor %}</select></div>
+        <div><label for="bkTime">Время</label><input type="time" class="form-control form-control-sm" name="time" id="bkTime" value="{{ auto.time }}"></div>
+        <div><label for="bkKeep">Хранить копий</label><input type="number" class="form-control form-control-sm" name="keep" id="bkKeep" value="{{ auto.keep }}" min="1" max="365" style="width:90px"></div>
+        <button class="btn btn-sm btn-primary">Сохранить</button>
+        <button type="button" class="btn btn-sm btn-light" onclick="document.getElementById('bkAuto').classList.remove('edit')">Отмена</button>
+        <span class="mut small w-100">Копия делается при первом обращении к системе после назначенного времени. Старые автокопии сверх числа удаляются сами; ручные не удаляются.</span>
+      </form>
+    </div>
+  </div>
+
+  <div class="bk-facts">
+    <span>База сейчас: <b>{{ db_size }}</b></span>
+    <span>Копий: <b>{{ items|length }}</b>, занимают <b>{{ used }}</b></span>
+    <span>Свободно на диске: <b>{{ free }}</b></span>
+  </div>
+
+  <div class="bk-card">
+    <div class="bk-tools">
+      <h2>Копии</h2>
+      {% set kinds = items|map(attribute='kind')|unique|list %}
+      {% if kinds|length > 1 %}
+      <div class="bk-filter" role="group" aria-label="Тип копии">
+        <button type="button" data-f="" aria-pressed="true">Все</button>
+        {% for k, t in [('manual', 'Вручную'), ('auto', 'Автокопии'), ('emergency', 'Перед восстановлением'), ('upload', 'Из файла'), ('service', 'Служебные')] if k in kinds %}<button type="button" data-f="{{ k }}" aria-pressed="false">{{ t }}</button>{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% if items %}
+    <div class="bk-wrap">
+    <table class="bk-t">
+      <thead><tr><th>Когда</th><th>Как сделана</th><th class="hide-sm">Размер</th><th class="bk-act"></th></tr></thead>
+      <tbody>
+      {% for b in items %}
+      <tr data-k="{{ b.kind }}">
+        <td class="when"><b>{{ b.ago|capitalize }}</b><small>{{ b.when }}</small></td>
+        <td><span class="bk-kind k-{{ b.kind }}">{{ b.label }}</span></td>
+        <td class="hide-sm">{{ b.hsize }}</td>
+        <td class="bk-act">
+          {% if not demo %}
+          <a href="{{ url_for('admin.backup_download', filename=b.name) }}" class="btn btn-sm btn-light" title="Скачать файл копии" aria-label="Скачать"><i class="bi bi-download"></i></a>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-restore="{{ b.name }}" data-when="{{ b.when }}" data-label="{{ b.label|lower }}">Восстановить</button>
+          <form method="POST" action="{{ url_for('admin.backup_delete', filename=b.name) }}" onsubmit="return confirm('Удалить копию от {{ b.when }}? Вернуть её будет нельзя.')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm bk-del" title="Удалить копию" aria-label="Удалить копию"><i class="bi bi-trash"></i></button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <div class="bk-empty"><b>Здесь появятся копии</b>Ручные, автоматические и те, что система делает сама перед восстановлением и переносом данных.</div>
+    {% endif %}
+  </div>
+
+  {% if not demo %}
+  <div class="bk-card">
+    <form class="bk-up" method="POST" action="{{ url_for('admin.backup_upload') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <span class="mut"><b class="text-dark">Загрузить копию из файла</b> — например, скачанную раньше или с другого сервера. Файл .db до {{ upload_limit }}; он появится в списке, база не изменится.</span>
+      <input type="file" name="file" accept=".db,.sqlite,.sqlite3" class="form-control form-control-sm" required aria-label="Файл копии">
+      <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-upload me-1"></i>Загрузить</button>
+    </form>
+  </div>
+
+  <dialog class="bk-dlg" id="bkDlg" aria-labelledby="bkDlgT">
+    <form method="POST" id="bkDlgF">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="confirm" value="1">
+      <div class="in">
+        <h3 id="bkDlgT">Вернуть систему к копии от <span id="bkDlgW"></span>?</h3>
+        <ul>
+          <li>Все изменения после этого момента пропадут: оценки, расписание, новые пользователи.</li>
+          <li>Текущая база сначала сохранится — её можно будет вернуть из списка («Перед восстановлением»).</li>
+          <li>Пользователи, которых не было в копии, не смогут войти.</li>
+        </ul>
+        <label class="form-check small"><input type="checkbox" class="form-check-input" id="bkDlgOk"> Понимаю, что изменения после копии пропадут</label>
+      </div>
+      <div class="foot">
+        <button type="button" class="btn btn-light" onclick="document.getElementById('bkDlg').close()">Отмена</button>
+        <button class="btn btn-danger" id="bkDlgGo" disabled>Восстановить</button>
+      </div>
+    </form>
+  </dialog>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function(){
+  document.querySelectorAll('.bk-filter button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.bk-filter button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+    const f = b.dataset.f;
+    document.querySelectorAll('.bk-t tbody tr').forEach(tr => tr.classList.toggle('hide', !!f && tr.dataset.k !== f));
+  }));
+  const dlg = document.getElementById('bkDlg');
+  if (!dlg) return;
+  const ok = document.getElementById('bkDlgOk'), go = document.getElementById('bkDlgGo');
+  ok.addEventListener('change', () => { go.disabled = !ok.checked; });
+  document.querySelectorAll('[data-restore]').forEach(b => b.addEventListener('click', () => {
+    document.getElementById('bkDlgF').action = '{{ url_for("admin.backup_restore", filename="__N__") }}'.replace('__N__', encodeURIComponent(b.dataset.restore));
+    document.getElementById('bkDlgW').textContent = b.dataset.when;
+    ok.checked = false; go.disabled = true;
+    if (dlg.showModal) dlg.showModal(); else if (confirm('Вернуть систему к копии от ' + b.dataset.when + '?')) { ok.checked = true; document.getElementById('bkDlgF').submit(); }
+  }));
+})();
+</script>
+{% endblock %}

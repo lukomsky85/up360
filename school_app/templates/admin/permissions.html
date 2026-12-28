@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% block title %}Права ролей • Администратор{% endblock %}
+{% block extra_css %}
+<style>
+.pm{--ln:var(--line,#e2e8f0);--mut:var(--ink-muted,#64748b);--ink_:var(--ink,#0f172a)}
+.pm-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.pm-head h1{font-size:1.6rem;font-weight:700;margin:0}
+.pm-head p{color:var(--mut);margin:4px 0 0;font-size:.9rem;max-width:74ch}
+.pm-note{display:flex;gap:10px;align-items:flex-start;background:#f8fafc;border:1px solid var(--ln);border-radius:12px;padding:10px 14px;font-size:.86rem;color:#334155;margin-bottom:14px;max-width:100%}
+.pm-note i{color:#2563eb;margin-top:1px}
+.pm-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.pm-bar .form-control{max-width:260px;border-radius:9px}
+.pm-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--mut);align-items:center}
+.pm-legend span{display:inline-flex;align-items:center;gap:6px}
+.pm-wrap{background:#fff;border:1px solid var(--ln);border-radius:14px;overflow:auto;max-height:calc(100vh - 230px)}
+.pm-t{border-collapse:separate;border-spacing:0;width:100%;min-width:760px}
+.pm-t th,.pm-t td{border-bottom:1px solid #f1f5f9;padding:9px 12px;font-size:.88rem;vertical-align:middle}
+.pm-t thead th{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid var(--ln);text-align:center;font-weight:600;vertical-align:bottom}
+.pm-t thead th:first-child,.pm-t tbody th{position:sticky;left:0;z-index:1;background:#fff;text-align:left}
+.pm-t thead th:first-child{z-index:3}
+.pm-t tbody th{font-weight:600;color:var(--ink_);white-space:nowrap;border-right:1px solid #f1f5f9}
+.pm-role a{color:var(--ink_);text-decoration:none;display:block;line-height:1.25}
+.pm-role a:hover{color:#2563eb}
+.pm-role small{display:block;font-weight:400;color:var(--mut);font-size:.74rem;margin-top:2px}
+.pm-grp td{background:#f8fafc!important;font-size:.76rem;font-weight:700;color:var(--mut);padding:6px 12px;position:sticky;left:0}
+.pm-c{text-align:center;white-space:nowrap}
+.pm-v{display:inline-block;border-radius:7px;padding:3px 9px;font-size:.8rem;font-weight:600;line-height:1.3}
+.pm-v.full{background:#2563eb;color:#fff}
+.pm-v.edit{background:#dbeafe;color:#1d4ed8}
+.pm-v.part{background:#eef2ff;color:#3730a3;font-weight:500;white-space:normal;max-width:170px}
+.pm-v.view{background:#f1f5f9;color:#475569}
+.pm-v.none{color:#cbd5e1;font-weight:400}
+.pm-sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+.pm-d{display:none;text-align:left;font-size:.76rem;line-height:1.5}
+.pm-d s{color:#cbd5e1}
+.pm.det .pm-d{display:inline-block}.pm.det .pm-v{display:none}
+.pm-t tr.hide{display:none}
+.pm-oth{margin-top:16px}
+.pm-oth h2{font-size:1rem;font-weight:700;margin:0 0 4px}
+.pm-oth p{font-size:.84rem;color:var(--mut);margin:0 0 8px}
+.pm-oth table{width:100%;background:#fff;border:1px solid var(--ln);border-radius:12px;border-collapse:separate;border-spacing:0;overflow:hidden}
+.pm-oth td{padding:9px 14px;border-bottom:1px solid #f1f5f9;font-size:.88rem}
+.pm-oth tr:last-child td{border-bottom:0}
+.pm-chip{display:inline-block;background:#f1f5f9;color:#334155;border-radius:6px;padding:1px 8px;font-size:.76rem;margin:1px 4px 1px 0}
+@media (max-width:760px){.pm-wrap{max-height:none}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="pm" id="pm">
+  <div class="pm-head">
+    <div>
+      <h1>Права ролей</h1>
+      <p>Что может каждая роль в каждом разделе. Чтобы изменить права роли, нажмите на её название в шапке таблицы.</p>
+    </div>
+    <a href="{{ url_for('admin.admin_roles') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-people me-1"></i>Роли</a>
+  </div>
+
+  <div class="pm-note"><i class="bi bi-info-circle-fill"></i>
+    <span>В какие разделы человек может войти, сейчас определяет его роль: администратор, методист, диспетчер и другие. Эта таблица описывает права ролей и на вход в разделы не влияет.</span></div>
+
+  {% if groups %}
+  <div class="pm-bar">
+    <input type="search" class="form-control form-control-sm" id="pmQ" placeholder="Найти раздел" aria-label="Найти раздел">
+    <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" id="pmDet"><label class="form-check-label small" for="pmDet">Показать каждое действие</label></div>
+    <div class="pm-legend ms-auto">
+      <span><i class="pm-sw" style="background:#2563eb"></i>всё</span>
+      <span><i class="pm-sw" style="background:#dbeafe"></i>смотрит и меняет</span>
+      <span><i class="pm-sw" style="background:#f1f5f9;border:1px solid #e2e8f0"></i>только смотрит</span>
+    </div>
+  </div>
+  <div class="pm-wrap">
+    <table class="pm-t">
+      <thead><tr><th>Раздел</th>
+        {% for r in roles %}<th class="pm-role"><a href="{{ url_for('admin.admin_edit_role', id=r.id) }}" title="Изменить права роли">{{ role_names[r.id] }}<small>{{ users_count.get(r.id, 0) }} чел.</small></a></th>{% endfor %}
+      </tr></thead>
+      <tbody>
+      {% for g in groups %}
+        <tr class="pm-grp" data-grp="{{ loop.index }}"><td colspan="{{ roles|length + 1 }}">{{ g.name }}</td></tr>
+        {% set gi = loop.index %}
+        {% for row in g.rows %}
+        <tr data-g="{{ gi }}" data-q="{{ row.label|lower }}">
+          <th scope="row">{{ row.label }}</th>
+          {% for c in row.cells %}
+          <td class="pm-c" title="{{ role_names[c.rid] }}: {% for v, on in c.detail if on %}{{ v }}{{ ', ' if not loop.last }}{% else %}нет доступа{% endfor %}">
+            <span class="pm-v {{ c.kind }}">{{ c.text }}</span>
+            <span class="pm-d">{% for v, on in c.detail %}{% if on %}{{ v }}{% else %}<s>{{ v }}</s>{% endif %}<br>{% endfor %}</span>
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="pm-note"><i class="bi bi-exclamation-circle"></i><span>Права ролей не заполнены.</span></div>
+  {% endif %}
+
+  <div class="pm-oth">
+    <h2>Дополнительные права</h2>
+    <p>Права, добавленные вручную. Удалить можно только право, которое не выдано ни одной роли.</p>
+    {% if other %}
+    <table>
+      {% for o in other %}
+      <tr>
+        <td class="fw-semibold">{{ o.label }}</td>
+        <td class="text-muted small">{{ o.cat }}</td>
+        <td>{% for r in o.roles %}<span class="pm-chip">{{ role_names[r.id] }}</span>{% else %}<span class="text-muted small">ни у одной роли</span>{% endfor %}</td>
+        <td class="text-end">{% if not o.roles %}
+          <form method="POST" action="{{ url_for('admin.admin_delete_permission', id=o.perm.id) }}" class="d-inline" onsubmit="return confirm('Удалить право «{{ o.label }}»?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-light" aria-label="Удалить право"><i class="bi bi-trash"></i></button></form>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% endif %}
+    <a href="{{ url_for('admin.admin_create_permission') }}" class="btn btn-sm btn-outline-secondary mt-2"><i class="bi bi-plus-lg me-1"></i>Добавить право</a>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function(){
+  const root = document.getElementById('pm'), q = document.getElementById('pmQ'), det = document.getElementById('pmDet');
+  if (!q) return;
+  try { if (localStorage.getItem('pm_det') === '1'){ det.checked = true; root.classList.add('det'); } } catch (e) {}
+  det.addEventListener('change', () => { root.classList.toggle('det', det.checked); try { localStorage.setItem('pm_det', det.checked ? '1' : '0'); } catch (e) {} });
+  q.addEventListener('input', () => {
+    const v = q.value.trim().toLowerCase(), seen = {};
+    document.querySelectorAll('.pm-t tbody tr[data-g]').forEach(tr => {
+      const ok = !v || tr.dataset.q.includes(v); tr.classList.toggle('hide', !ok); if (ok) seen[tr.dataset.g] = 1;
+    });
+    document.querySelectorAll('.pm-t tbody tr[data-grp]').forEach(tr => tr.classList.toggle('hide', !seen[tr.dataset.grp]));
+  });
+})();
+</script>
+{% endblock %}

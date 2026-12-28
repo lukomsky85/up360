@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Сводная нагрузка {{ f.year }}{% endblock %}
+{% block content %}
+{% include 'load/_head.html' %}
+<form method="get" class="d-flex flex-wrap gap-2 align-items-center mb-3">
+  <select name="year" class="form-select form-select-sm" style="max-width:130px" onchange="this.form.submit()" aria-label="Учебный год">
+    {% for y in years %}<option value="{{ y }}" {{ 'selected' if y == f.year }}>{{ y }}</option>{% endfor %}
+  </select>
+  {% if departments|length > 1 %}
+  <select name="department_id" class="form-select form-select-sm" style="max-width:260px" onchange="this.form.submit()" aria-label="{{ term.department }}">
+    <option value="">Все кафедры</option>
+    {% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if f.department_id == d.id }}>{{ d.name }}</option>{% endfor %}
+  </select>
+  {% endif %}
+  <select name="term" class="form-select form-select-sm" style="max-width:130px" onchange="this.form.submit()" aria-label="Семестр">
+    <option value="">Весь год</option><option value="autumn" {{ 'selected' if f.term == 'autumn' }}>Осень</option><option value="spring" {{ 'selected' if f.term == 'spring' }}>Весна</option>
+  </select>
+  <div class="dropdown ms-auto">
+    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-printer me-1"></i>Печать</button>
+    <ul class="dropdown-menu dropdown-menu-end">
+      <li><a class="dropdown-item" target="_blank" rel="noopener" href="{{ url_for('load.print_summary', year=f.year, department_id=f.department_id, term=f.term or None) }}">Сводная нагрузка<small class="d-block text-muted">одна таблица по преподавателям</small></a></li>
+      <li><a class="dropdown-item" target="_blank" rel="noopener" href="{{ url_for('load.print_teachers', year=f.year, department_id=f.department_id) }}">Карточки преподавателей<small class="d-block text-muted">индивидуальная нагрузка, каждая на своём листе</small></a></li>
+    </ul>
+  </div>
+  <a class="btn btn-sm btn-outline-success" href="{{ url_for('load.summary', year=f.year, department_id=f.department_id, term=f.term or None, export='xlsx') }}"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+</form>
+{% if s.rows %}
+<div class="ld-wrap"><div class="ld-scroll">
+<table class="ldt">
+  <thead><tr><th>Преподаватель</th>{% for k in s.kinds %}<th class="n" title="{{ k }}">{{ k }}</th>{% endfor %}<th class="n">Ауд.</th><th class="n">Всего</th></tr></thead>
+  <tbody>
+  {% for r in s.rows %}
+  <tr>
+    <td>{% if r.teacher_id %}<a href="{{ url_for('load.teacher', tid=r.teacher_id, year=f.year) }}">{{ r.name }}</a>{% else %}<a class="vac" href="{{ url_for('load.index', year=f.year, department_id=f.department_id, vacant=1) }}">{{ r.name }}</a>{% endif %}</td>
+    {% for v in r.by_kind %}<td class="n">{{ '%g'|format(v) if v else '' }}</td>{% endfor %}
+    <td class="n">{{ '%g'|format(r.auditory) }}</td><td class="n fw-semibold">{{ '%g'|format(r.total) }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr class="tot"><td>Итого</td>{% for v in s.col_totals %}<td class="n">{{ '%g'|format(v) if v else '' }}</td>{% endfor %}<td class="n">{{ '%g'|format(s.auditory) }}</td><td class="n">{{ '%g'|format(s.total) }}</td></tr></tfoot>
+</table>
+</div></div>
+{% else %}
+<div class="ld-wrap p-4 text-center text-muted">За {{ f.year }} нагрузки нет.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block title %}Ведомости • {{ teacher.name }}{% endblock %}
+{% block extra_css %}
+<style>
+.t-card{background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.07),0 4px 16px rgba(0,0,0,.05);border:1px solid #f1f5f9;}
+.status-pill{display:inline-flex;padding:2px 9px;border-radius:20px;font-size:.68rem;font-weight:600;}
+.status-pill.draft{background:#f1f5f9;color:#64748b;}
+.status-pill.signed{background:#f0fdf4;color:#16a34a;}
+.status-pill.submitted, .status-pill.pending{background:#eff6ff;color:#2563eb;}
+.d-btn{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:.75rem;text-decoration:none;border:1.5px solid transparent;transition:all .15s;}
+.d-btn.view{background:#f0fdf4;border-color:#bbf7d0;color:#16a34a;}.d-btn.view:hover{background:#dcfce7;}
+.d-btn.fill{background:#eff6ff;border-color:#bfdbfe;color:#2563eb;}.d-btn.fill:hover{background:#dbeafe;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Ведомости</h1>
+    <p class="text-muted small mb-0">{{ teacher.name }} · {{ r.total_all }} ведомостей</p>
+  </div>
+</div>
+
+<!-- Статистика -->
+<div class="row g-3 mb-4">
+  {% for label, val, icon, bg, clr in [
+    ('Всего',       stats.total,     'bi-file-earmark-text','#f8fafc','#64748b'),
+    ('Черновиков',  stats.draft,     'bi-pencil',           '#fffbeb','#d97706'),
+    ('На подписи',  stats.pending,   'bi-send',             '#eff6ff','#2563eb'),
+    ('Подписано',   stats.signed,    'bi-check-circle',     '#f0fdf4','#16a34a'),
+  ] %}
+  <div class="col-6 col-md-3">
+    <div class="t-card p-3 text-center">
+      <div class="fw-bold fs-4" style="color:{{ clr }}">{{ val }}</div>
+      <div class="text-muted small">{{ label }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% include 'gradesheets/_search.html' %}
+<div class="t-card overflow-hidden">
+  <table class="table table-hover mb-0">
+    <thead style="background:#f8fafc">
+      <tr>
+        <th class="ps-4 py-3 small text-muted fw-semibold">Ведомость</th>
+        <th class="py-3 small text-muted fw-semibold">{{ term.group }}</th>
+        <th class="py-3 small text-muted fw-semibold">Предмет</th>
+        <th class="py-3 small text-muted fw-semibold">{{ term.semester }}</th>
+        <th class="py-3 small text-muted fw-semibold">{{ term.exam_type_label }}</th>
+        <th class="py-3 small text-muted fw-semibold">Статус</th>
+        <th class="pe-4 py-3 small text-muted fw-semibold">Действия</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for gs in grade_sheets %}
+      <tr>
+        <td class="ps-4 py-3 fw-semibold small"><a href="{{ url_for('teacher.gradesheet_detail', id=gs.id) }}" class="text-reset text-decoration-none">{{ gs.name }}</a>{% if gs.found_student %}<span class="ss-found">студент: {{ gs.found_student }}</span>{% endif %}</td>
+        <td class="py-3 small text-muted">{{ gs.group.name if gs.group else '—' }}</td>
+        <td class="py-3 small text-muted">{{ gs.subject.title if gs.subject else '—' }}</td>
+        <td class="py-3 small text-muted">{{ gs.semester }}</td>
+        <td class="py-3 small text-muted">{{ gs.exam_type }}</td>
+        <td class="py-3">
+          <span class="status-pill {{ gs.status }}">
+            {{ {'draft':'Черновик','submitted':'На подписи','pending':'На подписи','signed':'Подписана','archived':'В архиве'}.get(gs.status, gs.status) }}
+          </span>
+        </td>
+        <td class="pe-4 py-3">
+          <div class="d-flex gap-1">
+            <a href="{{ url_for('teacher.gradesheet_detail', id=gs.id) }}" class="d-btn view" title="Просмотр"><i class="bi bi-eye"></i></a>
+            {% if gs.status == 'draft' %}
+            <a href="{{ url_for('teacher.fill_gradesheet', id=gs.id) }}" class="d-btn fill" title="Заполнить"><i class="bi bi-pencil"></i></a>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="text-center py-5 text-muted">
+        <i class="bi bi-file-earmark-x fs-1 d-block mb-2 opacity-25"></i>Ведомостей нет
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% include 'gradesheets/_pager.html' %}
+</div>
+{% endblock %}

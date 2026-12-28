@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% block title %}РПД{% endblock %}
+{% block content %}
+<style>
+.rp{--line:#e2e8f0;--soft:#f1f5f9;--muted:#64748b;color:#1e293b}
+.rp-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-bottom:14px}
+.rp-head h1{margin:0}
+.rp-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.rp-tabs a{padding:8px 14px;text-decoration:none;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:500}
+.rp-tabs a.on{color:#0f172a;border-color:#0f172a}
+.rp-st{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.rp-st a{display:flex;align-items:baseline;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;
+  text-decoration:none;color:#334155;font-size:.85rem}
+.rp-st a b{font-size:1rem;font-variant-numeric:tabular-nums;color:#0f172a}
+.rp-st a.on{border-color:#0f172a;box-shadow:inset 0 0 0 1px #0f172a}
+.rp-st .dot{width:8px;height:8px;border-radius:50%;display:inline-block;align-self:center}
+.rp-bar{display:flex;flex-wrap:wrap;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+.rp-bar select,.rp-bar input[type=search]{border-radius:8px;width:auto;max-width:100%}
+.rp-bar input[type=search]{flex:1 1 240px}
+.rp-meta{font-size:.84rem;color:var(--muted);margin:0 0 8px 2px}
+.rp-list{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.rp-row{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1.6fr) minmax(0,1fr) 150px;gap:12px;align-items:center;
+  padding:10px 14px;border-bottom:1px solid var(--soft);text-decoration:none;color:inherit}
+.rp-row:last-child{border-bottom:0}
+a.rp-row:hover{background:#f8fafc}
+.rp-row .t{font-weight:600}
+.rp-row .c{color:#475569;font-variant-numeric:tabular-nums;margin-right:6px;font-weight:500}
+.rp-row .s{font-size:.8rem;color:var(--muted)}
+.rp-warn{color:#b45309;font-size:.78rem;white-space:nowrap}
+.rp-empty{padding:28px;text-align:center;color:var(--muted)}
+.rp-pager{display:flex;gap:4px;justify-content:center;margin:14px 0}
+.rp-pager a,.rp-pager span{min-width:34px;padding:5px 9px;border:1px solid var(--line);border-radius:8px;text-align:center;text-decoration:none;color:#334155;background:#fff}
+.rp-pager .on{background:#0f172a;color:#fff;border-color:#0f172a}
+@media (max-width:760px){.rp-row{grid-template-columns:1fr;gap:4px}}
+</style>
+{% set dot = {'warning':'#d97706','secondary':'#94a3b8','danger':'#e11d48','info':'#0891b2','success':'#16a34a','primary':'#2563eb'} %}
+{% macro u(args) %}{{ url_for('rpd.index', **dict({'year': year, 'status': status, 'kind': kind, 'dep': dep, 'q': q, 'arch': ('1' if arch else None), 'tab': tab}, **args)) }}{% endmacro %}
+<div class="rp">
+  <div class="rp-head">
+    <div class="flex-grow-1">
+      <h1 class="h3 fw-bold">Рабочие программы</h1>
+      <div class="text-muted small">{% if acc.method %}РПД дисциплин и практик по строкам учебных планов{% elif acc.head_deps %}РПД ваших кафедр, а также те, где вы составитель или ведёте дисциплину{% else %}РПД, где вы среди составителей, и РПД дисциплин из вашей нагрузки{% endif %}</div>
+    </div>
+    {% set rl = acc.user.role_name if acc.user else '' %}
+    {% if rl in ('admin', 'methodist', 'dean', 'department_head') %}<div class="d-flex gap-2 flex-wrap">
+      <a href="{{ url_for('library.report') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-book me-1"></i>Книгообеспеченность</a>
+      {% if rl in ('admin', 'methodist') %}<a href="{{ url_for('library.settings') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-gear me-1"></i>Библиотека и ИРБИС</a>{% endif %}
+    </div>{% endif %}
+  </div>
+
+  <nav class="rp-tabs" aria-label="Разделы">
+    <a href="{{ u({'tab': 'list', 'page': None}) }}" class="{{ 'on' if tab != 'missing' }}">РПД</a>
+    {% if acc.can_create %}<a href="{{ u({'tab': 'missing', 'status': None, 'kind': None, 'page': None}) }}" class="{{ 'on' if tab == 'missing' }}">Дисциплины без РПД</a>{% endif %}
+  </nav>
+
+  {% if tab != 'missing' %}
+  <div class="rp-st" role="group" aria-label="Состояние">
+    <a href="{{ u({'status': None, 'page': None}) }}" class="{{ 'on' if not status }}"><b>{{ counts.values()|sum }}</b>все</a>
+    {% for k, (t, c) in R.STATUS.items() %}
+    <a href="{{ u({'status': k, 'page': None}) }}" class="{{ 'on' if status == k }}"><span class="dot" style="background:{{ dot[c] }}"></span><b>{{ counts.get(k, 0) }}</b>{{ t|lower }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <form class="rp-bar" method="get" role="search">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+    <input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Дисциплина, индекс{{ ', составитель' if tab != 'missing' }}" aria-label="Поиск">
+    <select name="year" class="form-select form-select-sm" aria-label="Учебный год" onchange="this.form.submit()">
+      <option value="" {{ 'selected' if not year }}>Все годы</option>
+      {% for y in years %}<option value="{{ y }}" {{ 'selected' if y == year }}>{{ y }}</option>{% endfor %}
+    </select>
+    {% if deps|length > 1 %}
+    <select name="dep" class="form-select form-select-sm" aria-label="Кафедра" onchange="this.form.submit()">
+      <option value="">Все кафедры</option>
+      {% for d in deps %}<option value="{{ d.id }}" {{ 'selected' if d.id == dep }}>{{ d.short_name or d.name }}</option>{% endfor %}
+    </select>
+    {% endif %}
+    {% if tab != 'missing' %}
+    <select name="kind" class="form-select form-select-sm" aria-label="Вид" onchange="this.form.submit()">
+      <option value="">Дисциплины, практики, ГИА</option>
+      {% for k, t in R.KIND.items() %}<option value="{{ k }}" {{ 'selected' if k == kind }}>{{ t }}</option>{% endfor %}
+    </select>
+    <label class="d-flex align-items-center gap-1 small text-muted"><input type="checkbox" name="arch" value="1" class="form-check-input mt-0" {{ 'checked' if arch }} onchange="this.form.submit()"> Архив</label>
+    {% endif %}
+    <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-search"></i><span class="visually-hidden">Найти</span></button>
+  </form>
+
+  {% if acc.head and not acc.method and not acc.head_deps %}
+  <div class="alert alert-warning">Вы не указаны заведующим ни одной кафедры. Попросите администратора назначить вас заведующим в разделе «Структура → Кафедры».</div>
+  {% endif %}
+
+  {% if tab == 'missing' %}
+  <p class="rp-meta">Строк учебных планов без действующей РПД: <b>{{ total }}</b>. Новая РПД возьмёт содержание из РПД этой же дисциплины вашей кафедры, если она есть, иначе — часы из плана.</p>
+  <div class="rp-list">
+    {% for row in rows %}
+    <div class="rp-row">
+      <div><span class="c">{{ row.code or '' }}</span><span class="t">{{ row.title }}</span></div>
+      <div class="s">{{ row.plan.title or row.plan.name }}{% if row.plan.study_form %} · {{ row.plan.study_form }}{% endif %}</div>
+      <div class="s">{{ row.department.short_name or row.department.name if row.department else 'кафедра не указана' }} · {{ row.plan.year }}</div>
+      <form method="post" action="{{ url_for('rpd.new') }}" class="text-end">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="plan_row_id" value="{{ row.id }}">
+        <button class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-lg me-1"></i>Создать РПД</button>
+      </form>
+    </div>
+    {% else %}
+    <div class="rp-empty">У всех дисциплин выбранного года есть РПД.</div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="rp-meta">Найдено: <b>{{ total }}</b></p>
+  <div class="rp-list">
+    {% for r in items %}{% set st = R.label(r.status) %}
+    <a class="rp-row" href="{{ url_for('rpd.view', rid=r.id) }}">
+      <div><span class="c">{{ r.code or '' }}</span><span class="t">{{ r.title }}</span>
+        {% if r.kind != 'disc' %}<span class="badge text-bg-light border ms-1">{{ R.KIND[r.kind] }}</span>{% endif %}
+        <div class="s">{{ r.authors|truncate(90) if r.authors else 'составители не указаны' }}</div></div>
+      <div class="s">{% if r.plan %}{{ r.plan.title or r.plan.name }}{% if r.plan.study_form %} · {{ r.plan.study_form }}{% endif %}{% else %}без учебного плана{% endif %}</div>
+      <div class="s">{{ r.department.short_name or r.department.name if r.department else '—' }} · {{ r.academic_year or '—' }}
+        {% if flags.get(r.id) %}<div class="rp-warn"><i class="bi bi-exclamation-triangle"></i> часы не совпадают с планом</div>{% endif %}</div>
+      <div class="text-end"><span class="badge text-bg-{{ st[1] }}">{{ st[0] }}</span></div>
+    </a>
+    {% else %}
+    <div class="rp-empty">{% if q or status or kind or dep %}Ничего не найдено — измените фильтры.{% elif acc.can_create %}РПД пока нет. Их можно перенести из ММИС («Структура → Перенос из ММИС», вариант «Только РПД») или создать на вкладке «Дисциплины без РПД».{% else %}Ваших РПД пока нет. Здесь появятся РПД, где вы указаны среди составителей, и РПД дисциплин из вашей нагрузки.{% endif %}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if pages > 1 %}
+  <nav class="rp-pager" aria-label="Страницы">
+    {% for p in range(1, pages + 1) %}
+      {% if p == 1 or p == pages or (p - page)|abs <= 2 %}
+        {% if p == page %}<span class="on" aria-current="page">{{ p }}</span>{% else %}<a href="{{ u({'page': p}) }}">{{ p }}</a>{% endif %}
+      {% elif (p - page)|abs == 3 %}<span>…</span>{% endif %}
+    {% endfor %}
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+<div class="signs">
+  {% for title, name, sigk in signers %}
+  <div class="s"><span>{% if sigk %}<span data-sig="{{ sigk }}_title">{{ title }}</span>{% else %}{{ title }}{% endif %}</span>
+    <span><span class="line"></span><small>подпись</small></span>
+    <span><span class="line" style="text-align:left">{% if sigk %}<span data-sig="{{ sigk }}_name">{{ name }}</span>{% else %}{{ name }}{% endif %}</span><small>расшифровка</small></span></div>
+  {% endfor %}
+</div>

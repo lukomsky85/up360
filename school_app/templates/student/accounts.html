@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Входы студентов{% endblock %}
+{% block extra_css %}
+<style>
+.sa{--ln:var(--line,#e2e8f0);--mut:var(--ink-muted,#64748b)}
+.sa-head h1{font-size:1.6rem;font-weight:700;margin:0}
+.sa-head p{color:var(--mut);margin:4px 0 16px;font-size:.9rem;max-width:80ch}
+.sa-cols{display:grid;grid-template-columns:240px minmax(0,1fr);gap:14px;align-items:start}
+.sa-card{background:#fff;border:1px solid var(--ln);border-radius:14px}
+.sa-groups{max-height:70vh;overflow:auto;padding:6px}
+.sa-groups a{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:8px;text-decoration:none;color:#334155;font-size:.9rem}
+.sa-groups a:hover{background:#f1f5f9}.sa-groups a.on{background:#0f172a;color:#fff}
+.sa-groups small{color:inherit;opacity:.65;font-variant-numeric:tabular-nums}
+.sa-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 16px;border-bottom:1px solid var(--ln)}
+.sa-bar h2{font-size:1rem;font-weight:700;margin:0 auto 0 0}
+.sa-t{width:100%;border-collapse:collapse}
+.sa-t th{font-size:.76rem;font-weight:600;color:var(--mut);text-align:left;padding:8px 14px;background:#f8fafc;border-bottom:1px solid var(--ln)}
+.sa-t td{padding:9px 14px;border-bottom:1px solid #f1f5f9;font-size:.9rem;vertical-align:middle}
+.sa-t tr:last-child td{border-bottom:0}
+.st{font-size:.74rem;font-weight:600;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.st.none{background:#f1f5f9;color:#475569}.st.new{background:#fef3c7;color:#92400e}.st.ok{background:#dcfce7;color:#15803d}.st.blocked{background:#fee2e2;color:#b91c1c}
+.sa-note{font-size:.84rem;color:var(--mut);padding:12px 16px;border-top:1px solid var(--ln)}
+.sa-par{font-size:.84rem;color:#334155}.sa-par.off{color:#b91c1c;text-decoration:line-through}
+.sa-link{padding:0 16px 12px;font-size:.86rem}.sa-link summary{cursor:pointer;color:#1a56db;width:max-content}
+.sa-link .row-l{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.sa-link input{padding:5px 9px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;min-width:220px}
+.sa-dig{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:14px;padding:12px 16px;font-size:.88rem}
+.sa-dig b{display:block;font-size:.92rem}.sa-dig span{color:var(--mut)}
+@media (max-width:860px){.sa-cols{grid-template-columns:1fr}.sa-groups{max-height:220px}.sa-t .hide-sm{display:none}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="sa">
+  <div class="sa-head">
+    <h1>Входы студентов</h1>
+    <p>Студент входит в свой кабинет и видит только своё: расписание группы, оценки и пропуски, задания, зачётку. Родитель — то же самое о своём ребёнке, только просмотр. Выберите группу, отметьте студентов и создайте входы — логины и пароли скачаются файлом. При первом входе пароль меняют на свой.</p>
+  </div>
+  {% if not groups %}
+  <div class="sa-card p-4 text-muted">Групп пока нет.</div>
+  {% else %}
+  <div class="sa-cols">
+    <nav class="sa-card sa-groups" aria-label="Группы">
+      {% for g in groups %}{% set s = stats.get(g.id, (0, 0)) %}
+      <a href="{{ url_for('student.accounts', group=g.id) }}" class="{{ 'on' if group and g.id == group.id }}"><span>{{ g.name }}</span><small>{{ s[1] }}/{{ s[0] }}</small></a>
+      {% endfor %}
+    </nav>
+    <form class="sa-card" method="POST" action="{{ url_for('student.accounts_action') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="group" value="{{ group.id if group }}">
+      <div class="sa-bar">
+        <h2>{{ group.name if group }} <span class="text-muted fw-normal small">— входов {{ counts.new + counts.ok + counts.blocked }} из {{ rows|length }}</span></h2>
+        <button class="btn btn-sm btn-primary" name="action" value="create"><i class="bi bi-person-plus me-1"></i>Создать входы</button>
+        <button class="btn btn-sm btn-outline-secondary" name="action" value="reset" onclick="return confirm('Выдать новые пароли отмеченным? Старые перестанут действовать.')">Новый пароль</button>
+        <button class="btn btn-sm btn-light" name="action" value="block">Заблокировать</button>
+        <button class="btn btn-sm btn-light" name="action" value="unblock">Разблокировать</button>
+        <button class="btn btn-sm btn-outline-primary" name="action" value="parent" title="Создать вход родителю; если он уже есть — выдать новый пароль"
+                onclick="return confirm('Создать входы родителям отмеченных студентов? У кого вход родителя уже есть — будет новый пароль.')"><i class="bi bi-people me-1"></i>Вход родителю</button>
+      </div>
+      <details class="sa-link"><summary>Брат или сестра: добавить ребёнка к уже выданному входу родителя</summary>
+        <div class="row-l"><label for="saPl" class="text-muted">Логин родителя</label><input id="saPl" name="parent_login" autocomplete="off" spellcheck="false" placeholder="например, mironov.ad.rod">
+          <button class="btn btn-sm btn-outline-secondary" name="action" value="link_parent">Привязать отмеченных</button></div>
+      </details>
+      {% if rows %}
+      <table class="sa-t">
+        <thead><tr><th style="width:1%"><input type="checkbox" class="form-check-input" id="saAll" aria-label="Отметить всех"></th><th>Студент</th><th>Логин</th><th>Вход</th><th>Родитель</th><th class="hide-sm">Последний вход</th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><input type="checkbox" class="form-check-input" name="ids" value="{{ r.student.id }}" aria-label="{{ r.student.full_name }}" {{ 'checked' if r.state == 'none' }}></td>
+          <td>{{ r.student.full_name }}{% if r.student.status and r.student.status != 'active' %} <span class="text-muted small">({{ r.student.status }})</span>{% endif %}</td>
+          <td class="text-muted">{{ r.user.username if r.user else '—' }}</td>
+          <td><span class="st {{ r.state }}">{{ {'none': 'нет входа', 'new': 'ещё не входил', 'ok': 'работает', 'blocked': 'заблокирован'}[r.state] }}</span></td>
+          <td>{% for p in r.parents %}<div class="sa-par {{ '' if p.active else 'off' }}">{{ p.login }}</div>{% else %}<span class="text-muted">—</span>{% endfor %}</td>
+          <td class="hide-sm text-muted small">{{ r.last_login.strftime('%d.%m.%Y %H:%M') if r.last_login else '—' }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<div class="p-4 text-muted">В группе нет студентов.</div>{% endif %}
+      <div class="sa-note"><i class="bi bi-shield-lock me-1"></i>В файле — пароли. Раздайте их лично и удалите файл. Если студент забыл пароль — «Новый пароль», если родитель — ещё раз «Вход родителю».</div>
+    </form>
+  </div>
+  <form class="sa-card sa-dig" method="POST" action="{{ url_for('student.digest_toggle') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="group" value="{{ group.id if group }}">
+    <div><b>Вечерняя сводка {{ 'включена' if digest_on else 'выключена' }}</b>
+      <span>Каждый день после 17:00 студентам и родителям — уведомление в кабинете о новых оценках, заданиях и заменах; у кого подтверждена почта — ещё и письмо. Только если за день есть новое.</span></div>
+    {% if is_admin %}<button class="btn btn-sm {{ 'btn-light' if digest_on else 'btn-primary' }}" name="on" value="{{ '0' if digest_on else '1' }}">{{ 'Выключить' if digest_on else 'Включить' }}</button>{% endif %}
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const all = document.getElementById('saAll');
+if (all) all.addEventListener('change', () => document.querySelectorAll('input[name=ids]').forEach(c => c.checked = all.checked));
+</script>
+{% endblock %}

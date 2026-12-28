@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Нагрузка — печать</title>
+<style>
+body{font-family:Arial,sans-serif;font-size:11pt;margin:20px;}
+h1{font-size:14pt;margin-bottom:4px;}
+.meta{font-size:9pt;color:#666;margin-bottom:16px;}
+table{width:100%;border-collapse:collapse;margin-bottom:16px;}
+th,td{border:1px solid #ccc;padding:4px 8px;font-size:9pt;text-align:left;}
+th{background:#f0f0f0;font-weight:bold;}
+.total-row{font-weight:bold;background:#f0f0f0;}
+.section-header{font-weight:bold;font-size:11pt;margin:12px 0 4px;padding:4px 8px;background:#e8e8e8;}
+@media print{.no-print{display:none}body{margin:0}}
+</style>
+</head>
+<body>
+<div class="no-print" style="margin-bottom:16px">
+  <button onclick="window.print()">🖨 Печать</button>
+  <a href="{{ url_for('methodist.workload_list') }}" style="margin-left:8px">← Назад</a>
+</div>
+<h1>Распределение учебной нагрузки</h1>
+<div class="meta">Дата формирования: {{ now.strftime('%d.%m.%Y %H:%M') if now else '' }} · Всего записей: {{ stats.total_records }} · Часов: {{ stats.total_hours }} · ЗЕТ: {{ stats.total_zet }}</div>
+{% if workloads %}
+{% set ns = namespace(cur_sem='') %}
+{% for w in workloads %}
+{% if w.semester != ns.cur_sem %}
+{% set ns.cur_sem = w.semester %}
+<div class="section-header">{{ w.semester }}</div>
+<table>
+<thead><tr><th>№</th><th>{{ term.teacher }}</th><th>Предмет</th><th>{{ term.group }}</th><th>Курс</th><th>Вид</th><th>Часов</th><th>ЗЕТ</th></tr></thead>
+<tbody>
+{% endif %}
+<tr>
+  <td>{{ loop.index }}</td>
+  <td>{{ w.teacher.name if w.teacher else '—' }}</td>
+  <td>{{ w.subject.title if w.subject else '—' }}</td>
+  <td>{{ w.group.name if w.group else '—' }}</td>
+  <td>{{ w.course or '—' }}</td>
+  <td>{{ w.class_type.name if w.class_type else '—' }}</td>
+  <td>{{ w.total_hours }}</td>
+  <td>{{ w.zet }}</td>
+</tr>
+{% endfor %}
+</tbody></table>
+{% else %}
+<p>Нет данных для отображения</p>
+{% endif %}
+</body>
+</html>

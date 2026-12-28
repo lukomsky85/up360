@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}На подписании • Деканат{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
+  <a href="{{ url_for('dean.gradesheets') }}" class="btn btn-sm btn-outline-secondary" aria-label="Все ведомости"><i class="bi bi-arrow-left"></i></a>
+  <div class="flex-grow-1">
+    <h1 class="h4 fw-bold mb-0">Ведомости на подписании</h1>
+    <p class="text-muted small mb-0">{{ grade_sheets|length }} отправлено преподавателями · черновиков у преподавателей: {{ drafts }}</p>
+  </div>
+</div>
+{% if grade_sheets %}
+<div class="card border-0 shadow-sm" style="border-radius:16px;overflow:hidden">
+  <div class="table-responsive">
+  <table class="table table-hover mb-0 align-middle">
+    <thead style="background:#f8fafc">
+      <tr>
+        <th class="ps-4 py-3 small text-muted fw-semibold">Ведомость</th>
+        <th class="py-3 small text-muted fw-semibold">{{ term.group }}</th>
+        <th class="py-3 small text-muted fw-semibold">{{ term.teacher }}</th>
+        <th class="py-3 small text-muted fw-semibold">Оценки</th>
+        <th class="py-3 small text-muted fw-semibold">Отправлена</th>
+        <th class="pe-4 py-3 small text-muted fw-semibold text-end">Действия</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for gs in grade_sheets %}{% set v = info.get(gs.id) %}
+      <tr>
+        <td class="ps-4 py-3 small"><a href="{{ url_for('dean.gradesheet_detail', id=gs.id) }}" class="fw-semibold text-reset">{{ gs.name }}</a>
+          <div class="text-muted">{{ gs.exam_type }} · {{ gs.semester }} сем. · {{ gs.academic_year }}</div></td>
+        <td class="py-3 small">{{ gs.group.name if gs.group else '—' }}</td>
+        <td class="py-3 small">{{ gs.teacher.name if gs.teacher else '—' }}</td>
+        <td class="py-3 small text-nowrap">{% if v %}{{ v.graded }} из {{ v.total }}{% if v.avg %} · ср. {{ v.avg }}{% endif %}{% else %}—{% endif %}</td>
+        <td class="py-3 small text-muted text-nowrap">{{ sent[gs.id].strftime('%d.%m.%Y %H:%M') if sent.get(gs.id) else '—' }}</td>
+        <td class="pe-4 py-3 text-end">
+          <div class="d-inline-flex gap-1">
+            <a href="{{ url_for('dean.gradesheet_detail', id=gs.id) }}" class="btn btn-sm btn-outline-secondary">Открыть</a>
+            <form method="POST" action="{{ url_for('dean.sign_gradesheet', id=gs.id) }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" name="action" value="sign" class="btn btn-sm btn-success"
+                      onclick='return confirm({{ ("Подписать ведомость «" ~ gs.name ~ "»?")|tojson }})'><i class="bi bi-pen me-1"></i>Подписать</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+<p class="small text-muted mt-2">Чтобы вернуть ведомость на доработку с причиной, откройте её.</p>
+{% else %}
+<div class="card border-0 shadow-sm text-center py-5 text-muted" style="border-radius:16px">
+  <i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i>
+  <p class="mb-0">Сейчас на подписи ничего нет. Ведомости появятся здесь, когда преподаватели их отправят.</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,14 @@
+{#- Новогодняя тема: разметка и скрипт. Выключить: NEWYEAR_MODE=off в .env или настройка newyear_mode=off. -#}
+{% set ny = newyear() %}{% if ny.active %}
+<div id="ny-root" data-target="{{ ny.target }}" data-year="{{ ny.year }}" data-phase="{{ ny.phase }}">
+  <div class="ny-garland" aria-hidden="true"></div>
+  <div class="ny-ribbon" role="region" aria-label="Новогоднее поздравление">
+    <span class="ny-msg">С наступающим <b>{{ ny.year }}</b> годом! Пусть расписание сходится с первого раза, а журнал заполняется сам 🎄</span>
+    <span class="ny-count"></span>
+    <button type="button" aria-label="Закрыть поздравление" title="Закрыть">×</button>
+  </div>
+  <canvas id="ny-snow" aria-hidden="true"></canvas>
+  <button type="button" id="ny-toggle" class="ny-toggle" aria-pressed="false" title="Выключить новогоднее оформление" aria-label="Выключить новогоднее оформление">❄</button>
+</div>
+<script src="/static/newyear/newyear.js?v=2" defer></script>
+{% endif %}

@@ -1,0 +1,27 @@
+{# Замены на ближайшую неделю (3.2.99). Причина не показывается: она только для сотрудников. #}
+{% set subs = upcoming_substitutions(group_id=sub_group_id, teacher_id=sub_teacher_id) if upcoming_substitutions is defined else [] %}
+{% if subs %}
+<div class="day-card mb-4" style="border-color:#fde68a">
+  <div class="day-card-header" style="background:#fffbeb">
+    <span class="day-name"><i class="bi bi-arrow-left-right" style="color:var(--amber)"></i>Замены на ближайшие дни</span>
+    <span class="day-badge">{{ subs|length }}</span>
+  </div>
+  {% for s in subs %}
+  <div class="lesson-item">
+    <div class="lesson-num">{{ s.lesson_number }}</div>
+    <div style="min-width:0">
+      <div class="lesson-time">{{ s.date.strftime('%d.%m') }}, {{ ['пн','вт','ср','чт','пт','сб','вс'][s.date.weekday()] }}{% if not sub_group_id and s.group %} · группа {{ s.group.name }}{% endif %}</div>
+      {% if s.kind == 'cancel' %}
+      <div class="lesson-subject"><s>{{ s.subject.title if s.subject else '' }}</s> — пара отменена</div>
+      {% else %}
+      <div class="lesson-subject">{{ (s.new_subject or s.subject).title if (s.new_subject or s.subject) else '—' }}</div>
+      <div class="lesson-meta">
+        <span><i class="bi bi-person me-1"></i>{{ s.new_teacher.name if s.new_teacher else '—' }}{% if s.teacher and s.teacher_id != s.new_teacher_id %} <span style="color:var(--slate)">вместо {{ s.teacher.name }}</span>{% endif %}</span>
+        {% if s.new_auditorium %}<span class="meta-chip room"><i class="bi bi-door-open"></i>{{ s.new_auditorium.number }}</span>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

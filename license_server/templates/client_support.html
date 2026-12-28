@@ -1,0 +1,95 @@
+{% extends 'client_base.html' %}
+{% block title %}Поддержка{% endblock %}
+{% block content %}
+
+<h2 style="font-size:1.3rem;font-weight:800;margin-bottom:20px">Поддержка</h2>
+
+{% if sent %}
+<div style="text-align:center;padding:40px 24px">
+  <div style="width:64px;height:64px;border-radius:18px;background:#f0fdf4;
+              display:flex;align-items:center;justify-content:center;
+              font-size:1.8rem;margin:0 auto 16px;color:#16a34a">
+    <i class="bi bi-check-circle-fill"></i>
+  </div>
+  <h3 style="font-weight:800;margin-bottom:8px">Обращение отправлено!</h3>
+  <p style="color:#64748b;margin-bottom:20px;font-size:.875rem">
+    Мы ответим в течение рабочего дня на {{ session.client_email }}
+  </p>
+  <a href="/dashboard/support" class="btn-primary-sm" style="display:inline-flex">
+    <i class="bi bi-plus"></i>Новое обращение
+  </a>
+</div>
+{% else %}
+<div class="card" style="max-width:640px">
+  <div class="card-hd">
+    <span style="font-weight:700;font-size:.9rem"><i class="bi bi-headset me-2 text-primary"></i>Новое обращение</span>
+  </div>
+  <div class="card-bd">
+    <form method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+      {% if regs %}
+      <div class="field">
+        <label>Система (необязательно)</label>
+        <select name="instance_id" style="width:100%;padding:9px 12px;border:1.5px solid #e8ecf0;
+                border-radius:9px;font-size:.875rem;font-family:inherit">
+          <option value="">— Общий вопрос —</option>
+          {% for reg in regs %}
+          <option value="{{ reg.id }}" {{ 'selected' if request.args.get('instance')|int == reg.id }}>
+            {{ reg.org_name }} ({{ reg.subdomain }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+
+      <div class="field">
+        <label>Тип обращения</label>
+        <select name="type" style="width:100%;padding:9px 12px;border:1.5px solid #e8ecf0;
+                border-radius:9px;font-size:.875rem;font-family:inherit">
+          <option value="question">❓ Вопрос</option>
+          <option value="bug">🐛 Ошибка</option>
+          <option value="feature">💡 Предложение</option>
+          <option value="other">💬 Другое</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Тема <span style="color:#e11d48">*</span></label>
+        <input type="text" name="subject" placeholder="Кратко опишите суть" required maxlength="200">
+      </div>
+
+      <div class="field">
+        <label>Описание <span style="color:#e11d48">*</span></label>
+        <textarea name="body" rows="5" required minlength="20" maxlength="10000"
+                  style="resize:vertical"
+                  placeholder="Подробно опишите проблему или вопрос..."></textarea>
+      </div>
+
+      <div class="field">
+        <label>Прикрепить файл (необязательно)</label>
+        <input type="file" name="attachment" id="supAttachInput" multiple accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.txt,.log,.zip"
+               style="width:100%;padding:9px 12px;border:1.5px solid #e8ecf0;
+               border-radius:9px;font-size:.825rem;font-family:inherit;background:#fff">
+        <div style="font-size:.72rem;color:#94a3b8;margin-top:3px">
+          Изображения, PDF, документы, архивы — до 10 МБ, до 5 файлов. Скриншот можно вставить через Ctrl+V в поле описания.
+        </div>
+        <div id="supAttachList"></div>
+        <script src="{{ url_for('static', filename='js/feedback_attach.js') }}"></script>
+        <script>
+          (function () {
+            var inp = document.getElementById('supAttachInput');
+            FeedbackAttach.init({input: inp, list: document.getElementById('supAttachList'),
+                                 targets: [inp.form.querySelector('textarea[name=body]')], dropZone: inp.form});
+          })();
+        </script>
+      </div>
+      <button type="submit" class="btn-primary-sm">
+        <i class="bi bi-send"></i>Отправить обращение
+      </button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+{% block title %}Обновления системы{% endblock %}
+{% block extra_css %}
+<style>
+.upd-card{background:#fff;border-radius:16px;border:1px solid #e8ecf0;box-shadow:0 1px 3px rgba(0,0,0,.06);padding:24px 28px;margin-bottom:20px}
+.version-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 14px;border-radius:8px;font-family:monospace;font-weight:700;font-size:.95rem}
+.version-badge.current{background:#eff6ff;color:#1a56db}
+.version-badge.behind{background:#fff1f2;color:#e11d48}
+.upd-meta{font-size:.8rem;color:#64748b;margin-top:4px}
+.notes-block{background:#f7f9fb;border-left:3px solid #1a56db;border-radius:0 10px 10px 0;padding:14px 18px;font-size:.875rem;line-height:1.6;white-space:pre-wrap;margin-top:16px}
+.upd-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:10px;font-weight:600;font-size:.875rem;border:none;cursor:pointer;text-decoration:none}
+.upd-btn.primary{background:#1a56db;color:#fff}.upd-btn.primary:hover{background:#1340b0}
+.upd-btn.outline{background:#fff;color:#374151;border:1.5px solid #e2e8f0}.upd-btn.outline:hover{border-color:#1a56db;color:#1a56db}
+.upd-btn:disabled{opacity:.5;cursor:not-allowed}
+.st-log{background:#0d1117;border-radius:10px;padding:14px 16px;font-family:monospace;font-size:.78rem;color:#e2e8f0;max-height:320px;overflow-y:auto;line-height:1.7;white-space:pre-wrap;margin-top:12px}
+.st-head{display:flex;align-items:center;gap:10px;font-weight:700}
+.spinner{width:18px;height:18px;border:2px solid rgba(26,86,219,.25);border-top-color:#1a56db;border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation:none}}
+.sec-title{font-weight:700;margin-bottom:6px}
+.hint{font-size:.83rem;color:#64748b}
+</style>
+{% endblock %}
+
+{% block content %}
+{% set running = st.state == 'running' %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Обновления</h1>
+    <p class="text-muted small mb-0">Перед каждым обновлением сохраняется копия базы. Если новая версия не запустится, вернётся прежняя.</p>
+  </div>
+  <form method="POST" action="{{ url_for('updates.check') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="upd-btn outline" {% if running %}disabled{% endif %}><i class="bi bi-arrow-repeat"></i>Проверить обновления</button>
+  </form>
+</div>
+
+<div class="upd-card">
+  <div class="row g-4 align-items-center">
+    <div class="col-md-5">
+      <div class="text-muted small fw-semibold mb-2">Установлена</div>
+      <span class="version-badge current"><i class="bi bi-box-seam"></i>v{{ current_version }}</span>
+      {% if update_info.checked_at %}<div class="upd-meta">Проверено: {{ update_info.checked_at[:16]|replace('T',' ') }} UTC</div>{% endif %}
+    </div>
+    <div class="col-md-7">
+      {% if update_info.has_update %}
+        <div class="text-muted small fw-semibold mb-2">Доступна новая версия</div>
+        <span class="version-badge behind"><i class="bi bi-arrow-up-circle"></i>v{{ update_info.latest }}</span>
+        {% if update_info.required %}<div class="upd-meta text-danger">Обязательное обновление</div>{% endif %}
+      {% else %}
+        <div class="fw-bold" style="color:#166534"><i class="bi bi-check-circle me-1"></i>Установлена последняя версия</div>
+        <div class="hint">Если нажали «Проверить» и ничего не изменилось — новых версий нет.</div>
+      {% endif %}
+    </div>
+  </div>
+  {% if update_info.has_update and update_info.notes %}<div class="notes-block">{{ update_info.notes }}</div>{% endif %}
+  {% if update_info.has_update %}
+  <form method="POST" action="{{ url_for('updates.apply') }}" class="mt-4"
+        onsubmit="return confirm('Установить версию {{ update_info.latest }}?\n\nСайт будет недоступен 1–3 минуты. Пользователям лучше выйти из системы.')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="upd-btn primary" {% if running %}disabled{% endif %}><i class="bi bi-cloud-download"></i>Установить v{{ update_info.latest }}</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="upd-card" id="stCard" {% if not st.action %}hidden{% endif %}>
+  <div class="st-head" id="stHead">
+    {% if running %}<span class="spinner"></span><span>Идёт {{ 'возврат версии' if st.action == 'rollback' else 'обновление' }}{% if st.to %} до {{ st.to }}{% endif %}…</span>
+    {% elif st.state == 'success' %}<i class="bi bi-check-circle-fill text-success fs-5"></i><span class="text-success">{{ st.message }}</span>
+    {% elif st.state == 'failed' %}<i class="bi bi-x-circle-fill text-danger fs-5"></i><span class="text-danger">{{ st.message.split('\n')[0] }}</span>
+    {% endif %}
+  </div>
+  <div class="hint mt-1" id="stMeta">{% if st.by %}Запустил: {{ st.by }}. {% endif %}{% if st.finished %}Завершено: {{ st.finished[:16]|replace('T',' ') }} UTC{% elif st.started %}Начато: {{ st.started[:16]|replace('T',' ') }} UTC{% endif %}</div>
+  <details {% if running or st.state == 'failed' %}open{% endif %}>
+    <summary class="hint mt-2" style="cursor:pointer">Подробный журнал</summary>
+    <div class="st-log" id="stLog">{% for l in st.log or [] %}{{ l }}
+{% endfor %}</div>
+  </details>
+</div>
+
+<div class="upd-card">
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="sec-title"><i class="bi bi-moon-stars me-1"></i>Автообновление ночью</div>
+      <p class="hint mb-3">Новая версия ставится между 03:30 и 04:15 по времени сервера. Если она не запустится, вернётся прежняя.</p>
+      <form method="POST" action="{{ url_for('updates.auto') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="on" value="{{ '0' if auto_on else '1' }}">
+        <button class="upd-btn outline">{% if auto_on %}<i class="bi bi-toggle-on text-success"></i>Включено — выключить{% else %}<i class="bi bi-toggle-off"></i>Выключено — включить{% endif %}</button>
+      </form>
+    </div>
+    <div class="col-lg-6">
+      <div class="sec-title"><i class="bi bi-arrow-counterclockwise me-1"></i>Вернуть предыдущую версию</div>
+      {% if rollback.version %}
+      <p class="hint mb-3">На диске есть версия {{ rollback.version }}. Данные, внесённые после обновления, сохранятся.</p>
+      <form method="POST" action="{{ url_for('updates.rollback') }}"
+            onsubmit="return confirm('Вернуть версию {{ rollback.version }}? Сайт будет недоступен около минуты.')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="upd-btn outline" {% if running %}disabled{% endif %}>Вернуть v{{ rollback.version }}</button>
+      </form>
+      {% else %}
+      <p class="hint mb-0">Появится после первого обновления.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="upd-card">
+  <div class="sec-title"><i class="bi bi-upload me-1"></i>Установить из файла</div>
+  <p class="hint">Для сервера без доступа в интернет. Скачайте в личном кабинете up-360.ru архив <code>school_app_v….tar.gz</code> и файл подписи <code>….tar.gz.ed25519</code>. Архив без подписи разработчика не установится.</p>
+  <form method="POST" action="{{ url_for('updates.upload') }}" enctype="multipart/form-data" class="row g-3 align-items-end">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-5"><label class="form-label small fw-semibold" for="arch">Архив (.tar.gz, до 16 МБ)</label>
+      <input class="form-control" type="file" id="arch" name="archive" accept=".gz,.tgz" required></div>
+    <div class="col-md-4"><label class="form-label small fw-semibold" for="sigf">Подпись (.ed25519)</label>
+      <input class="form-control" type="file" id="sigf" name="sig_file" accept=".ed25519,.txt"></div>
+    <div class="col-md-3"><button class="upd-btn primary w-100" {% if running %}disabled{% endif %}>Установить</button></div>
+  </form>
+</div>
+
+<div class="upd-card" style="background:#f7f9fb">
+  <div class="row g-2 small">
+    <div class="col-md-4"><span class="text-muted">Python:</span> <b>{{ python_version }}</b></div>
+    <div class="col-md-8"><span class="text-muted">Установка:</span> <code>{{ install_dir }}</code>. Из консоли: <code>sudo up360-update status</code></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var STEPS = {check: 'запрос сервера лицензий', download: 'скачивание', verify: 'проверка подписи',
+    extract: 'распаковка', venv: 'окружение Python', rehearsal: 'пробный запуск на копии базы',
+    stop: 'остановка сайта', backup: 'копия базы', migrate: 'обновление базы', switch: 'переключение версии',
+    health: 'проверка сайта', rollback: 'возврат прежней версии', prepare: 'подготовка'};
+  var running = {{ 'true' if running else 'false' }};
+  var pending = {{ 'true' if (get_flashed_messages()|join(' ')).find('запущен') >= 0 or (get_flashed_messages()|join(' ')).find('загружен') >= 0 else 'false' }};
+  if (!running && !pending) return;
+  var card = document.getElementById('stCard'), head = document.getElementById('stHead'),
+      log = document.getElementById('stLog'), seenRunning = running, waited = 0;
+  card.hidden = false;
+  function show(text) { head.innerHTML = '<span class="spinner"></span><span></span>'; head.lastChild.textContent = text; }
+  if (!running) show('Заявка отправлена, ждём начала…');
+  function tick() {
+    fetch('{{ url_for("updates.status_api") }}', {headers: {'Accept': 'application/json'}, cache: 'no-store'})
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) {
+        if (d.state === 'running') {
+          seenRunning = true;
+          show('Идёт обновление' + (d.to ? ' до ' + d.to : '') + (STEPS[d.step] ? ': ' + STEPS[d.step] : '') + '…');
+          log.textContent = (d.log || []).join('\n'); log.scrollTop = log.scrollHeight;
+        } else if (seenRunning || waited > 40) { location.reload(); return; }
+        waited++; setTimeout(tick, 3000);
+      })
+      .catch(function () { show('Сайт перезапускается, страница обновится сама…'); setTimeout(tick, 4000); });
+  }
+  setTimeout(tick, 1500);
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+{% block title %}{{ teacher.name }} • Преподаватель{% endblock %}
+{% block content %}
+<style>
+.tp{--line:#e6ebf1;--muted:#64748b}
+.tp-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px}
+.tp-card h2{font-size:.95rem;font-weight:700;margin:0}
+.tp-av{width:56px;height:56px;border-radius:16px;background:#eef4ff;color:#1d4ed8;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.2rem;flex:none}
+.tp-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tp-b{padding:2px 9px;border-radius:999px;font-size:.74rem;font-weight:600;background:#f1f5f9;color:#334155}
+.tp-b.head{background:#fef3c7;color:#92400e}.tp-b.cur{background:#e0f2fe;color:#075985}
+.tp-b.ok{background:#dcfce7;color:#166534}.tp-b.off{background:#fee2e2;color:#991b1b}.tp-b.wait{background:#fef3c7;color:#92400e}
+.tp-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:.86rem;margin:14px 0 0}
+.tp-dl dt{color:var(--muted);font-weight:400}
+.tp-dl dd{margin:0;color:#0f172a;word-break:break-word}
+.tp-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.tp-kpi div{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.tp-kpi b{display:block;font-size:1.35rem;font-variant-numeric:tabular-nums;color:#0f172a}
+.tp-kpi span{font-size:.76rem;color:var(--muted)}
+.tp-t{width:100%;border-collapse:collapse;font-size:.85rem}
+.tp-t th{font-size:.72rem;font-weight:600;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.tp-t td{padding:6px 8px;border-bottom:1px solid #f3f5f8;vertical-align:top}
+.tp-t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tp-t tfoot td{font-weight:700;border-bottom:0}
+.tp-bar{height:6px;border-radius:3px;background:#eef2f7;overflow:hidden;min-width:60px}
+.tp-bar i{display:block;height:100%;background:#3b82f6}
+.tp-k{display:inline-block;margin:0 4px 2px 0;padding:0 6px;border-radius:5px;background:#f1f5f9;font-size:.74rem;color:#334155;white-space:nowrap}
+.tp-k.aud{background:#e0ecff;color:#1e40af}
+.tp-sub{font-size:.76rem;color:var(--muted)}
+.tp-st{font-size:.72rem;padding:1px 7px;border-radius:999px;background:#f1f5f9;color:#475569;white-space:nowrap}
+.tp-st.signed{background:#dcfce7;color:#166534}
+@media (max-width:768px){.tp-kpi{grid-template-columns:repeat(2,1fr)}}
+</style>
+{% set aud_kinds = ('Лек','Пр','Лаб','Сем') %}
+<div class="tp">
+<div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
+  <a href="{{ url_for('people.index', f='teachers') }}" class="btn btn-sm btn-outline-secondary" aria-label="К списку «Люди»"><i class="bi bi-arrow-left"></i></a>
+  <div class="flex-grow-1">
+    <h1 class="h4 fw-bold mb-0">{{ teacher.name }}</h1>
+    <p class="text-muted small mb-0">{{ [teacher.position, teacher.department.name if teacher.department else None]|select|join(' · ') or (term.department ~ ' не указана') }}</p>
+  </div>
+  {% if p.year %}<a href="{{ url_for('load.teacher', tid=teacher.id, year=p.year) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-graph-up me-1"></i>Нагрузка</a>{% endif %}
+  <a href="{{ url_for('methodist.edit_teacher', id=teacher.id) }}" class="btn btn-sm btn-primary"><i class="bi bi-pencil me-1"></i>Редактировать</a>
+</div>
+
+<div class="row g-3">
+<aside class="col-lg-4">
+  <section class="tp-card" aria-label="Сведения">
+    <div class="d-flex gap-3 align-items-center">
+      {% set parts = teacher.name.replace('.', ' ').split() %}
+      <div class="tp-av" aria-hidden="true">{{ parts[0][0] }}{{ parts[1][0] if parts|length > 1 else '' }}</div>
+      <div>
+        <div class="fw-bold">{{ teacher.name }}</div>
+        <div class="tp-sub">{{ [teacher.degree, teacher.academic_title]|select|join(', ') or 'степень и звание не указаны' }}</div>
+      </div>
+    </div>
+    <div class="tp-badges">
+      {% for d in p.heads %}<span class="tp-b head">Заведует кафедрой {{ d.short_name or d.name }}</span>{% endfor %}
+      {% for g in p.groups %}<span class="tp-b cur">Куратор {{ g.name }}</span>{% endfor %}
+      {% if p.user %}{% if not p.user.is_active %}<span class="tp-b off">вход отключён</span>{% elif p.user.must_change_password %}<span class="tp-b wait">ещё не входил</span>{% else %}<span class="tp-b ok">входит в систему</span>{% endif %}{% else %}<span class="tp-b off">нет учётной записи</span>{% endif %}
+    </div>
+    <dl class="tp-dl">
+      <dt>Email</dt><dd>{% if teacher.email %}<a href="mailto:{{ teacher.email }}">{{ teacher.email }}</a>{% else %}—{% endif %}</dd>
+      <dt>Телефон</dt><dd>{% if teacher.phone %}<a href="tel:{{ teacher.phone|replace(' ', '') }}">{{ teacher.phone }}</a>{% else %}—{% endif %}</dd>
+      <dt>{{ term.department }}</dt><dd>{{ teacher.department.name if teacher.department else '—' }}</dd>
+      {% if teacher.rate is not none or teacher.employment %}<dt>Ставка</dt><dd>{{ ('%g'|format(teacher.rate))|replace('.', ',') if teacher.rate is not none else '—' }}{% if teacher.employment %} · {{ teacher.employment }}{% endif %}</dd>{% endif %}
+      {% if p.user %}<dt>Логин</dt><dd>{{ p.user.username }}{% if p.user.last_login %} · вход {{ p.user.last_login.strftime('%d.%m.%Y') }}{% endif %}</dd>{% endif %}
+    </dl>
+    {% if teacher.note %}<p class="small mt-3 mb-0 p-2 rounded" style="background:#fffbeb">{{ teacher.note }}</p>{% endif %}
+  </section>
+
+  <section class="tp-card" aria-labelledby="h-sheets">
+    <div class="d-flex align-items-center mb-2"><h2 id="h-sheets" class="flex-grow-1">Ведомости</h2>
+      <span class="tp-sub">{{ p.sheets }} всего{% if p.sheets_open %} · не закрыто {{ p.sheets_open }}{% endif %}</span></div>
+    {% if p.recent_sheets %}
+    <table class="tp-t">
+      {% for s in p.recent_sheets %}
+      <tr><td>{% if is_admin %}<a href="{{ url_for('dean.gradesheet_detail', id=s.id) }}" class="text-reset">{{ s.subject.title if s.subject else s.name }}</a>{% else %}{{ s.subject.title if s.subject else s.name }}{% endif %}
+        <div class="tp-sub">{{ s.group.name if s.group else '' }} · {{ s.exam_type }} · {{ s.semester }} сем. {{ s.academic_year }}</div></td>
+        <td class="n"><span class="tp-st {{ s.status }}">{{ 'закрыта' if s.status == 'signed' else 'открыта' }}</span></td></tr>
+      {% endfor %}
+    </table>
+    {% if is_admin and p.sheets > p.recent_sheets|length %}<a href="{{ url_for('dean.gradesheets', teacher_id=teacher.id) }}" class="small d-inline-block mt-2">Все ведомости преподавателя</a>{% endif %}
+    {% else %}<p class="tp-sub mb-0">Ведомостей нет.</p>{% endif %}
+  </section>
+</aside>
+
+<div class="col-lg-8">
+  <section class="tp-card" aria-labelledby="h-load">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <h2 id="h-load" class="flex-grow-1">Нагрузка{% if p.year %} {{ p.year }}{% endif %}</h2>
+      {% if p.years|length > 1 %}
+      <form method="get"><select name="year" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()" aria-label="Учебный год">
+        {% for y in p.years %}<option value="{{ y }}" {{ 'selected' if y == p.year }}>{{ y }}</option>{% endfor %}
+      </select></form>
+      {% endif %}
+    </div>
+
+    {% if p.card and p.card.kinds %}
+    {% set c = p.card %}
+    <div class="tp-kpi">
+      <div><b>{{ '%g'|format(c.total.year) }}</b><span>часов за год</span></div>
+      <div><b>{{ '%g'|format(c.auditory.year) }}</b><span>аудиторных</span></div>
+      <div><b>{{ '%g'|format(c.total.autumn) }}</b><span>осенний семестр</span></div>
+      <div><b>{{ '%g'|format(c.total.spring) }}</b><span>весенний семестр</span></div>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <table class="tp-t">
+          <thead><tr><th>Вид работы</th><th class="n">Осень</th><th class="n">Весна</th><th class="n">Год</th></tr></thead>
+          <tbody>{% for k in c.kinds %}<tr><td>{{ k.title }}</td><td class="n">{{ '%g'|format(k.autumn) if k.autumn else '' }}</td><td class="n">{{ '%g'|format(k.spring) if k.spring else '' }}</td><td class="n"><b>{{ '%g'|format(k.year) }}</b></td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+      <div class="col-md-6">
+        {% set mx = (p.by_sem|map(attribute='hours')|max) or 1 %}
+        <table class="tp-t">
+          <thead><tr><th>Семестр</th><th class="n">Часов</th><th class="n">Ауд.</th><th class="n">Дисц.</th><th style="width:30%"></th></tr></thead>
+          <tbody>{% for s in p.by_sem %}<tr><td>{{ s.sem or '—' }}{% if s.term %} <span class="tp-sub">{{ 'осень' if s.term == 'autumn' else 'весна' }}</span>{% endif %}</td>
+            <td class="n"><b>{{ '%g'|format(s.hours) }}</b></td><td class="n">{{ '%g'|format(s.aud) }}</td><td class="n">{{ s.subjects }}</td>
+            <td><div class="tp-bar" aria-hidden="true"><i style="width:{{ (100 * s.hours / mx)|round|int }}%"></i></div></td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    </div>
+    {% elif workloads %}
+    <div class="tp-kpi">
+      <div><b>{{ total_hours }}</b><span>часов</span></div>
+      <div><b>{{ workloads|length }}</b><span>записей</span></div>
+      <div><b>{{ plans|length }}</b><span>учебных планов</span></div>
+      <div><b>{{ semester_stats|length }}</b><span>семестров</span></div>
+    </div>
+    <table class="tp-t">
+      <thead><tr><th>Семестр</th><th class="n">Часов</th><th class="n">Дисциплин</th></tr></thead>
+      <tbody>{% for sem, st in semester_stats.items() %}<tr><td>{{ sem }}</td><td class="n"><b>{{ st.hours }}</b></td><td class="n">{{ st.subjects }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% else %}
+    <p class="tp-sub mt-3 mb-0">Нагрузки нет. Её распределяют в разделе «Нагрузка» или переносят из ММИС.</p>
+    {% endif %}
+  </section>
+
+  {% if p.subjects %}
+  <section class="tp-card" aria-labelledby="h-subj">
+    <div class="d-flex align-items-center mb-2"><h2 id="h-subj" class="flex-grow-1">Дисциплины {{ p.year }}</h2><span class="tp-sub">{{ p.subjects|length }}</span></div>
+    <div class="table-responsive">
+    <table class="tp-t">
+      <thead><tr><th>Дисциплина</th><th>Группы</th><th>Виды работ, ч</th><th class="n">Сем.</th><th class="n">Часов</th></tr></thead>
+      <tbody>
+      {% for d in p.subjects[:40] %}
+      <tr><td>{{ d.title }}</td>
+        <td class="tp-sub">{{ d.groups[:4]|join(', ') }}{% if d.groups|length > 4 %} и ещё {{ d.groups|length - 4 }}{% endif %}</td>
+        <td>{% for k, h in d.kinds %}<span class="tp-k {{ 'aud' if k in aud_kinds }}">{{ k }} {{ '%g'|format(h) }}</span>{% endfor %}</td>
+        <td class="n">{{ d.sems|join(', ') }}</td>
+        <td class="n"><b>{{ '%g'|format(d.hours) }}</b></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% if p.subjects|length > 40 %}<a href="{{ url_for('load.teacher', tid=teacher.id, year=p.year) }}" class="small d-inline-block mt-2">Ещё {{ p.subjects|length - 40 }} — вся нагрузка преподавателя</a>{% endif %}
+  </section>
+  {% endif %}
+</div>
+</div>
+</div>
+{% endblock %}

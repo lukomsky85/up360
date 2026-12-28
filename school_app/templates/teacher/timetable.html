@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Расписание • {{ teacher.name }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Моё расписание</h1>
+    <p class="text-muted small mb-0">{{ teacher.name }}</p>
+  </div>
+</div>
+{% set days = {1:'Понедельник',2:'Вторник',3:'Среда',4:'Четверг',5:'Пятница',6:'Суббота'} %}
+{% set day_groups = entries | groupby('day_of_week') %}
+{% if day_groups %}
+  {% for day_num, day_entries in day_groups %}
+  <div class="card border-0 shadow-sm mb-3" style="border-radius:14px;overflow:hidden">
+    <div class="card-header bg-white border-0 px-4 pt-3 pb-2 fw-bold">
+      {{ days.get(day_num, 'День ' ~ day_num) }}
+    </div>
+    <table class="table table-hover mb-0">
+      <thead style="background:#f8fafc">
+        <tr>
+          <th class="ps-4 py-2 small text-muted fw-semibold">Пара</th>
+          <th class="py-2 small text-muted fw-semibold">Предмет</th>
+          <th class="py-2 small text-muted fw-semibold">{{ term.group }}</th>
+          <th class="py-2 small text-muted fw-semibold">Аудитория</th>
+          <th class="pe-4 py-2 small text-muted fw-semibold">Тип</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in day_entries|sort(attribute='lesson_number') %}
+        <tr>
+          <td class="ps-4 py-2 fw-bold" style="color:#2563eb">{{ entry.lesson_number or '—' }}</td>
+          <td class="py-2 fw-semibold small">{{ entry.subject.title if entry.subject else '—' }}</td>
+          <td class="py-2 small text-muted">{{ entry.group.name if entry.group else '—' }}</td>
+          <td class="py-2 small text-muted">{{ entry.auditorium.number if entry.auditorium else '—' }}</td>
+          <td class="pe-4 py-2 small text-muted">{{ entry.class_type.name if entry.class_type else '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endfor %}
+{% else %}
+<div class="card border-0 shadow-sm text-center py-5 text-muted" style="border-radius:16px">
+  <i class="bi bi-calendar-x fs-1 d-block mb-2 opacity-25"></i>
+  <p>Расписание не найдено</p>
+</div>
+{% endif %}
+{% endblock %}

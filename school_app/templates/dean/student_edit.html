@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block title %}Редактировать студента • Деканат{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+<div class="col-lg-6">
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <a href="{{ url_for('dean.students') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+    <h1 class="h4 fw-bold mb-0">Редактировать студента</h1>
+  </div>
+  <div class="card border-0 shadow-sm" style="border-radius:16px">
+    <div class="card-body p-4">
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">ФИО <span class="text-danger">*</span></label>
+          <input type="text" name="full_name" class="form-control" value="{{ student.full_name }}" required style="border-radius:10px">
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <label class="form-label fw-semibold small">Группа <span class="text-danger">*</span></label>
+            <select name="group_id" class="form-select" required style="border-radius:10px">
+              {% for g in groups %}
+              <option value="{{ g.id }}" {{ 'selected' if student.group_id == g.id }}>{{ g.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label fw-semibold small">Год поступления</label>
+            <input type="text" name="enrollment_year" class="form-control" value="{{ student.enrollment_year }}" style="border-radius:10px">
+          </div>
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <label class="form-label fw-semibold small">Email</label>
+            <input type="email" name="email" class="form-control" value="{{ student.email or '' }}" style="border-radius:10px">
+          </div>
+          <div class="col-6">
+            <label class="form-label fw-semibold small">Телефон</label>
+            <input type="text" name="phone" class="form-control" value="{{ student.phone or '' }}" style="border-radius:10px">
+          </div>
+        </div>
+        <div class="mb-4">
+          <label class="form-label fw-semibold small">Статус</label>
+          <select name="status" class="form-select" style="border-radius:10px">
+            <option value="active"   {{ 'selected' if student.status == 'active'   }}>Активен</option>
+            <option value="expelled" {{ 'selected' if student.status == 'expelled' }}>Отчислен</option>
+            <option value="academic" {{ 'selected' if student.status == 'academic' }}>Академический отпуск</option>
+            <option value="graduated"{{ 'selected' if student.status == 'graduated'}}>Выпускник</option>
+          </select>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Сохранить</button>
+          <a href="{{ url_for('dean.students') }}" class="btn btn-light px-4">Отмена</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends 'email/base_email.html' %}
+
+{% block header_bg %}#4f46e5{% endblock %}
+
+{% block subject %}🎓 Обновление настроек системы{% endblock %}
+
+{% block content %}
+    <h2 style="color: #2c3e50; margin: 10px 0 20px;">🎓 Обновление настроек системы</h2>
+
+    <p><strong>Здравствуйте, {{ user.username }}!</strong></p>
+
+    <p>Настройки системы были обновлены:</p>
+
+    <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+        <tr><th style="padding: 12px; text-align: left; border-bottom: 1px solid #e2e8f0; background: #f1f5f9; font-weight: 600;">Параметр</th><th style="padding: 12px; text-align: left; border-bottom: 1px solid #e2e8f0; background: #f1f5f9; font-weight: 600;">Изменено</th></tr>
+        {% for key in changed_settings %}
+        <tr><td style="padding: 12px; border-bottom: 1px solid #e2e8f0;">{{ key }}</td><td style="padding: 12px; border-bottom: 1px solid #e2e8f0;">✅</td></tr>
+        {% endfor %}
+    </table>
+
+    <p><strong>Дата изменения:</strong> {{ change_date }}</p>
+    <p><strong>Пользователь:</strong> {{ user.username }}</p>
+
+    <p style="text-align: center; margin-top: 25px;">
+        <a href="{{ url_for('admin.settings', _external=True) }}" class="button">Перейти к настройкам →</a>
+    </p>
+{% endblock %}

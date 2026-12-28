@@ -1,0 +1,120 @@
+{# 3.7.45: литература РПД ↔ библиотека (ИРБИС): подбор из каталога и книгообеспеченность. Подключается на вкладке «Литература». #}
+<style>
+.lbp{border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;margin-top:4px;background:#fbfdff}
+.lbp h3{font-size:.98rem;font-weight:700;margin:0 0 2px}
+.lbp .sub{font-size:.82rem;color:#64748b;margin:0 0 10px}
+.lbp table{width:100%;border-collapse:collapse;font-size:.84rem}
+.lbp th{font-size:.72rem;font-weight:600;color:#64748b;text-align:left;padding:5px 8px;border-bottom:1px solid #e2e8f0;white-space:nowrap}
+.lbp td{padding:6px 8px;border-top:1px solid #f1f5f9;vertical-align:top}
+.lbp td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lbp .sec td{background:#f8fafc;font-weight:600;font-size:.78rem;color:#334155}
+.lbb{display:inline-block;font-size:.7rem;font-weight:600;border-radius:99px;padding:1px 8px;margin:1px 2px 1px 0;white-space:nowrap}
+.lbb.ok{background:#dcfce7;color:#15803d}.lbb.bad{background:#fee2e2;color:#b91c1c}.lbb.warn{background:#fef3c7;color:#92400e}.lbb.el{background:#dbeafe;color:#1d4ed8}
+.lbp-sum{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.84rem;margin-bottom:8px}
+.lb-pick{font-size:.78rem;padding:1px 8px;margin-left:8px}
+.lbm-res{max-height:52vh;overflow:auto}
+.lbm-it{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:10px 2px;border-top:1px solid #f1f5f9;font-size:.86rem}
+.lbm-it:first-child{border-top:0}
+.lbm-it .meta{grid-column:1;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.lbm-it button{grid-row:1/span 2;grid-column:2;align-self:center}
+.lbm-note{font-size:.82rem;color:#64748b}
+</style>
+
+<div class="lbp" id="lbPanel" aria-live="polite">
+  <h3>Книгообеспеченность и актуальность</h3>
+  <p class="sub">По сохранённому списку. После добавления книг нажмите «Сохранить», чтобы пересчитать.</p>
+  <div id="lbBody" class="lbm-note">Проверяю по каталогу библиотеки…</div>
+</div>
+
+<div class="modal fade" id="lbModal" tabindex="-1" aria-labelledby="lbModalT"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title" id="lbModalT">Подбор из библиотеки</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button></div>
+  <div class="modal-body">
+    <form id="lbForm" class="d-flex gap-2 mb-2" role="search">
+      <label class="visually-hidden" for="lbQ">Автор, заглавие, ключевые слова</label>
+      <input id="lbQ" class="form-control" placeholder="Автор, заглавие или ключевые слова" autocomplete="off">
+      <button class="btn btn-primary">Найти</button>
+    </form>
+    <div class="lbm-note mb-2" id="lbInfo">Добавляется готовое описание по ГОСТ Р 7.0.100–2018; для электронных изданий — со ссылкой на ЭБС.</div>
+    <div class="lbm-res" id="lbRes"></div>
+  </div>
+</div></div></div>
+
+<script>
+(function () {
+  var students = 0, target = 'main', normv = 0.5;
+  var NAMES = {main: 'Основная', extra: 'Дополнительная', method: 'Методическая'};
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+  function badge(cls, t) { return '<span class="lbb ' + cls + '">' + esc(t) + '</span>'; }
+  function num(x) { return x == null ? '—' : String(x).replace('.', ','); }
+
+  fetch('{{ url_for("library.api_rpd", rid=r.id) }}').then(function (r) { return r.json(); }).then(function (c) {
+    students = c.students || 0; normv = c.norm || 0.5;
+    var f = c.flags, h = '<div class="lbp-sum">';
+    h += '<span>Студентов: <b>' + (students || '—') + '</b>' + (c.groups.length ? ' <span class="text-muted">(' + esc(c.groups.slice(0, 6).join(', ')) + (c.groups.length > 6 ? '…' : '') + ')</span>' : '') + '</span>';
+    h += '<span>Норма: <b>' + num(c.norm) + '</b> экз. на студента</span>';
+    if (!f.main) h += badge('bad', 'нет основной литературы');
+    else if (c.ok) h += badge('ok', 'основная литература обеспечена');
+    else {
+      if (f.short) h += badge('bad', 'не хватает экземпляров: ' + f.short);
+      if (f.missing) h += badge('warn', 'нет в библиотеке: ' + f.missing);
+      if (f.old) h += badge('warn', 'старше ' + c.years + ' лет: ' + f.old);
+    }
+    if (!students) h += badge('warn', 'не найдены группы дисциплины — обеспеченность не посчитать');
+    h += '</div><div style="overflow-x:auto"><table><thead><tr><th>Издание</th><th>Год</th><th class="n">Экз.</th><th class="n">На студента</th><th></th></tr></thead><tbody>';
+    var any = false;
+    ['main', 'extra', 'method'].forEach(function (k) {
+      var rows = c.lists[k] || [];
+      if (!rows.length) return;
+      any = true;
+      h += '<tr class="sec"><td colspan="5">' + NAMES[k] + ' литература</td></tr>';
+      rows.forEach(function (x) {
+        var st = '';
+        if (x.electronic) st += badge('el', 'электронное');
+        if (x.st.indexOf('missing') >= 0) st += badge('warn', 'нет в библиотеке');
+        if (x.st.indexOf('short') >= 0) st += badge('bad', 'мало экземпляров');
+        if (x.st.indexOf('old') >= 0) st += badge('warn', 'устарело');
+        if (!st && x.book) st = badge('ok', 'есть');
+        h += '<tr><td>' + esc(x.text.length > 160 ? x.text.slice(0, 160) + '…' : x.text) + '</td><td>' + (x.year || '—') + '</td><td class="n">' +
+             (x.copies == null ? '—' : x.copies) + '</td><td class="n">' + (x.electronic ? '100%' : num(x.ratio)) + '</td><td>' + st + '</td></tr>';
+      });
+    });
+    h += '</tbody></table></div>';
+    document.getElementById('lbBody').innerHTML = any ? h : h.split('<div style')[0] + '<div class="lbm-note">Литература ещё не указана — подберите книги кнопкой «Подобрать из библиотеки».</div>';
+  }).catch(function () { document.getElementById('lbBody').textContent = 'Не удалось проверить по каталогу.'; });
+
+  var modal = null;
+  document.querySelectorAll('[data-lb-pick]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      target = b.getAttribute('data-lb-pick');
+      document.getElementById('lbModalT').textContent = 'Подбор из библиотеки: ' + NAMES[target].toLowerCase() + ' литература';
+      modal = modal || new bootstrap.Modal(document.getElementById('lbModal'));
+      modal.show();
+      setTimeout(function () { document.getElementById('lbQ').focus(); }, 300);
+    });
+  });
+  document.getElementById('lbForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var q = document.getElementById('lbQ').value.trim(), res = document.getElementById('lbRes'), info = document.getElementById('lbInfo');
+    if (q.length < 2) return;
+    res.innerHTML = '<div class="lbm-note">Ищу…</div>';
+    fetch('{{ url_for("library.api_search") }}?q=' + encodeURIComponent(q) + '&n=' + students).then(function (r) { return r.json(); }).then(function (d) {
+      info.textContent = d.error ? d.error : (d.source === 'irbis' ? 'Найдено в ИРБИС: ' + d.found + (d.found > d.books.length ? ', показаны первые ' + d.books.length : '') : 'Из каталога библиотеки: ' + d.books.length);
+      if (!d.books.length) { res.innerHTML = '<div class="lbm-note">Ничего не нашлось. Попробуйте фамилию автора или слово из заглавия.</div>'; return; }
+      res.innerHTML = d.books.map(function (b, i) {
+        var m = '<span class="text-muted">' + (b.year || 'год не указан') + '</span>';
+        m += b.electronic ? badge('el', 'электронное') : (b.copies ? badge(b.ratio != null && b.ratio < normv ? 'bad' : 'ok', b.copies + ' экз.' + (b.ratio != null ? ' · ' + num(b.ratio) + ' на студента' : '')) : badge('bad', 'нет экземпляров'));
+        if (b.old) m += badge('warn', 'старше нормы');
+        return '<div class="lbm-it"><div>' + esc(b.gost) + '</div><div class="meta">' + m + '</div><button type="button" class="btn btn-sm btn-outline-primary" data-i="' + i + '">Добавить</button></div>';
+      }).join('');
+      res.querySelectorAll('button[data-i]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var b = d.books[+btn.getAttribute('data-i')], ta = document.getElementById('lit_' + target);
+          var line = b.gost + (b.url && b.gost.indexOf(b.url) < 0 ? ' | ' + b.url : '');
+          ta.value = (ta.value.replace(/\s+$/, '') + (ta.value.trim() ? '\n' : '') + line);
+          btn.textContent = 'Добавлено'; btn.disabled = true; btn.classList.replace('btn-outline-primary', 'btn-success');
+        });
+      });
+    }).catch(function () { res.innerHTML = '<div class="lbm-note">Поиск не удался — попробуйте ещё раз.</div>'; });
+  });
+})();
+</script>

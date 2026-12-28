@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+{% block title %}Деплой {{ reg.subdomain }}{% endblock %}
+{% block page_title %}Деплой — {{ reg.subdomain }}{% endblock %}
+{% block content %}
+
+<div class="d-flex align-items-center gap-3 mb-4">
+  <a href="/admin/registrations" class="text-muted small text-decoration-none">
+    <i class="bi bi-arrow-left me-1"></i>Все регистрации
+  </a>
+</div>
+
+<div class="row g-4">
+<div class="col-lg-8">
+  <!-- Лог деплоя -->
+  <div class="card-flat overflow-hidden mb-4">
+    <div style="padding:14px 20px;border-bottom:1px solid #e8ecf0;display:flex;align-items:center;justify-content:space-between">
+      <span class="fw-bold small"><i class="bi bi-terminal me-2 text-primary"></i>Лог деплоя</span>
+      {% if reg.status == 'deploying' %}
+      <span style="display:flex;align-items:center;gap:6px;font-size:.75rem;color:#1a56db">
+        <span style="width:8px;height:8px;border:1.5px solid #1a56db;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;display:inline-block"></span>
+        Выполняется...
+      </span>
+      {% endif %}
+    </div>
+    <div style="background:#0d1117;padding:18px 20px;font-family:monospace;font-size:.8rem;min-height:200px;max-height:420px;overflow-y:auto;line-height:1.8" id="deployLog">
+      {% if reg.deploy_log %}
+        {% for line in reg.deploy_log.split('\n') %}
+        {% if line.strip() %}
+        <div style="color:{{ '#4ade80' if '✅' in line else ('#f87171' if '❌' in line else ('#fbbf24' if '⚠️' in line else ('#60a5fa' if '🚀' in line or '🔧' in line or '📂' in line or '🌐' in line else '#e2e8f0'))) }}">{{ line }}</div>
+        {% endif %}
+        {% endfor %}
+      {% else %}
+        <div style="color:#64748b">Лог пуст — деплой ещё не начался</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Повторный деплой если упал -->
+  {% if reg.status == 'failed' %}
+  <div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:12px;padding:18px 20px;margin-bottom:16px">
+    <div class="d-flex align-items-center justify-content-between">
+      <div>
+        <div class="fw-bold" style="color:#9f1239;margin-bottom:3px">Деплой завершился с ошибкой</div>
+        <div class="small" style="color:#be123c">Проверьте лог выше и исправьте проблему</div>
+      </div>
+      <form method="POST" action="/admin/registrations/{{ reg.id }}/redeploy">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        {% if reg.deployed_at %}
+        <input type="text" name="confirm_wipe" class="form-control form-control-sm mb-2" autocomplete="off"
+               placeholder="введите «{{ reg.subdomain }}», чтобы заменить данные системы" style="border-radius:8px;min-width:260px">
+        {% endif %}
+        <button class="btn btn-sm btn-danger" style="border-radius:8px">
+          <i class="bi bi-arrow-repeat me-1"></i>Повторить деплой
+        </button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<div class="col-lg-4">
+  <!-- Информация -->
+  <div class="card-flat p-4 mb-4">
+    <h6 class="fw-bold mb-3">Параметры</h6>
+    {% set colors = {'active':'#f0fdf4|#16a34a|✅ Активна','deploying':'#eff6ff|#1a56db|🔄 Разворачивается','failed':'#fff1f2|#dc2626|❌ Ошибка','pending':'#fffbeb|#92400e|⏳ Ожидает'} %}
+    {% set clr = colors.get(reg.status,'#f1f5f9|#64748b|—').split('|') %}
+    <table style="width:100%;font-size:.845rem;border-collapse:collapse">
+      <tr style="border-bottom:1px solid #f3f6f9">
+        <td style="padding:8px 0;color:#64748b;width:45%">Статус</td>
+        <td><span style="background:{{ clr[0] }};color:{{ clr[1] }};padding:2px 10px;border-radius:6px;font-size:.75rem;font-weight:700">{{ clr[2] }}</span></td>
+      </tr>
+      <tr style="border-bottom:1px solid #f3f6f9">
+        <td style="padding:8px 0;color:#64748b">Организация</td>
+        <td class="fw-semibold">{{ reg.org_name }}</td>
+      </tr>
+      <tr style="border-bottom:1px solid #f3f6f9">
+        <td style="padding:8px 0;color:#64748b">Поддомен</td>
+        <td style="font-family:monospace;font-size:.8rem">{{ reg.subdomain }}</td>
+      </tr>
+      <tr style="border-bottom:1px solid #f3f6f9">
+        <td style="padding:8px 0;color:#64748b">Email</td>
+        <td class="small">{{ reg.admin_email }}</td>
+      </tr>
+      <tr style="border-bottom:1px solid #f3f6f9">
+        <td style="padding:8px 0;color:#64748b">Тариф</td>
+        <td><span style="background:#eff6ff;color:#1a56db;padding:1px 8px;border-radius:4px;font-size:.72rem;font-weight:700">{{ reg.plan }}</span></td>
+      </tr>
+      <tr style="border-bottom:1px solid #f3f6f9">
+        <td style="padding:8px 0;color:#64748b">Порт</td>
+        <td style="font-family:monospace">{{ reg.deploy_port or '—' }}</td>
+      </tr>
+      <tr style="border-bottom:1px solid #f3f6f9">
+        <td style="padding:8px 0;color:#64748b">Создано</td>
+        <td class="small">{{ reg.created_at.strftime('%d.%m.%Y %H:%M') if reg.created_at else '—' }}</td>
+      </tr>
+      {% if reg.deployed_at %}
+      <tr>
+        <td style="padding:8px 0;color:#64748b">Задеплоено</td>
+        <td class="small text-success">{{ reg.deployed_at.strftime('%d.%m.%Y %H:%M') }}</td>
+      </tr>
+      {% endif %}
+    </table>
+
+    {% if reg.status == 'active' %}
+    <div style="margin-top:14px">
+      <a href="http://{{ reg.subdomain }}.example.ru" target="_blank"
+         class="btn btn-sm btn-primary w-100" style="border-radius:8px">
+        <i class="bi bi-box-arrow-up-right me-1"></i>Открыть систему
+      </a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+</div>
+
+{% if reg.status == 'deploying' %}
+<script>
+// Автообновление лога каждые 3 сек пока деплой идёт
+setInterval(function() { location.reload(); }, 3000);
+</script>
+{% endif %}
+
+<style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+{% endblock %}

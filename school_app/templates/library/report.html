@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}Книгообеспеченность РПД{% endblock %}
+{% block content %}
+<style>
+.lr{--line:#e2e8f0;--soft:#f1f5f9;--mut:#64748b;--ink:#0f172a;color:#1e293b}
+.lr-head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+.lr-head h1{font-size:1.5rem;font-weight:700;margin:0}
+.lr-head p{margin:3px 0 0;color:var(--mut);font-size:.88rem;max-width:80ch}
+.lr-sum{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.lr-sum span{background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:.86rem}
+.lr-sum b{font-variant-numeric:tabular-nums;margin-right:4px}
+.lr-sum .ok b{color:#15803d}.lr-sum .bad b{color:#b91c1c}.lr-sum .warn b{color:#b45309}
+.lr-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.lr-bar select{width:auto}
+.lr-card{background:#fff;border:1px solid var(--line);border-radius:12px;overflow-x:auto;margin-bottom:18px}
+.lr table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:860px}
+.lr th{font-size:.74rem;font-weight:600;color:var(--mut);padding:9px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line);background:#f8fafc}
+.lr td{padding:8px 12px;border-top:1px solid var(--soft);vertical-align:top}
+.lr td.n,.lr th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lr td a{color:var(--ink);font-weight:600;text-decoration:none}.lr td a:hover{text-decoration:underline}
+.lr td small{display:block;color:var(--mut)}
+.st{display:inline-block;font-size:.72rem;font-weight:600;border-radius:99px;padding:1px 9px;margin:1px 3px 1px 0;white-space:nowrap}
+.st.ok{background:#dcfce7;color:#15803d}.st.bad{background:#fee2e2;color:#b91c1c}.st.warn{background:#fef3c7;color:#92400e}.st.mut{background:#f1f5f9;color:#475569}
+.lr h2{font-size:1.1rem;font-weight:700;margin:6px 0 8px}
+.lr-empty{padding:28px;text-align:center;color:var(--mut)}
+</style>
+<div class="lr">
+  <div class="lr-head">
+    <div><h1>Книгообеспеченность РПД</h1>
+      <p>Основная литература каждой РПД сверена с каталогом библиотеки: есть ли издание, сколько экземпляров на одного студента (норма — {{ S.norm|string|replace('.', ',') }}), не старше ли {{ S.years }} лет. Электронные издания с доступом через ЭБС считаются обеспеченными полностью.</p></div>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{{ url_for('library.report_xlsx', year=year, dep=dep) }}" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-excel me-1"></i>Excel для аккредитации</a>
+      <a href="{{ url_for('rpd.index') }}" class="btn btn-light">К РПД</a>
+    </div>
+  </div>
+
+  <form method="get" class="lr-bar">
+    <select name="year" class="form-select form-select-sm" aria-label="Учебный год" onchange="this.form.submit()">
+      <option value="">Все годы</option>{% for y in years %}<option value="{{ y }}" {{ 'selected' if y == year }}>{{ y }}</option>{% endfor %}</select>
+    <select name="dep" class="form-select form-select-sm" aria-label="Кафедра" onchange="this.form.submit()">
+      <option value="">Все кафедры</option>{% for d in deps %}<option value="{{ d.id }}" {{ 'selected' if d.id == dep }}>{{ d.name }}</option>{% endfor %}</select>
+    <label class="form-check small mb-0"><input type="checkbox" class="form-check-input" name="only" value="bad" {{ 'checked' if only == 'bad' }} onchange="this.form.submit()"> только с замечаниями</label>
+  </form>
+
+  <div class="lr-sum" aria-label="Итого">
+    <span><b>{{ tot.rpd }}</b>РПД</span>
+    <span class="ok"><b>{{ tot.ok }}</b>обеспечены</span>
+    <span class="bad"><b>{{ tot.empty }}</b>без основной литературы</span>
+    <span class="bad"><b>{{ tot.short }}</b>не хватает экземпляров</span>
+    <span class="warn"><b>{{ tot.missing }}</b>есть издания не из библиотеки</span>
+    <span class="warn"><b>{{ tot.old }}</b>есть устаревшие издания</span>
+  </div>
+
+  <div class="lr-card">
+    <table>
+      <thead><tr><th>Дисциплина</th><th class="n">Студентов</th><th class="n">Основная</th><th class="n">Мин. экз. на студента</th><th>Итог</th></tr></thead>
+      <tbody>
+      {% for x in rows %}{% set f = x.c.flags %}
+        <tr><td><a href="{{ url_for('rpd.view', rid=x.r.id) }}">{{ x.r.title }}</a><small>{{ x.r.code or '' }}{% if x.r.academic_year %} · {{ x.r.academic_year }}{% endif %}{% if x.c.groups %} · {{ x.c.groups[:4]|join(', ') }}{% if x.c.groups|length > 4 %}…{% endif %}{% endif %}</small></td>
+          <td class="n">{{ x.c.students or '—' }}</td>
+          <td class="n">{{ x.n_main }}{% if x.el %} <small style="display:inline">({{ x.el }} эл.)</small>{% endif %}</td>
+          <td class="n">{{ x.min_ratio|string|replace('.', ',') if x.min_ratio is not none else '—' }}</td>
+          <td>{% if not x.n_main %}<span class="st bad">нет основной литературы</span>
+            {% elif x.c.ok %}<span class="st ok">обеспечена</span>
+            {% else %}{% if f.short %}<span class="st bad">мало экземпляров: {{ f.short }}</span>{% endif %}{% if f.missing %}<span class="st warn">нет в библиотеке: {{ f.missing }}</span>{% endif %}{% if f.old %}<span class="st warn">устарело: {{ f.old }}</span>{% endif %}{% endif %}
+            {% if not x.c.students %}<span class="st mut">группы не найдены</span>{% endif %}</td></tr>
+      {% else %}
+        <tr><td colspan="5" class="lr-empty">{% if only %}Замечаний нет.{% else %}РПД не найдены.{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Что докупить</h2>
+  <div class="lr-card">
+    <table>
+      <thead><tr><th>Издание</th><th class="n">Есть</th><th class="n">Нужно</th><th class="n">Не хватает</th><th class="n">Студентов</th><th>В РПД</th></tr></thead>
+      <tbody>
+      {% for d in buy %}
+        <tr><td>{{ d.b.gost }}</td><td class="n">{{ d.b.copies }}</td><td class="n">{{ d.need }}</td><td class="n"><b>{{ d.deficit }}</b></td><td class="n">{{ d.students }}</td>
+          <td><small>{{ (d.rpd|unique|list)[:3]|join('; ') }}{% if (d.rpd|unique|list)|length > 3 %} и ещё {{ (d.rpd|unique|list)|length - 3 }}{% endif %}</small></td></tr>
+      {% else %}
+        <tr><td colspan="6" class="lr-empty">Экземпляров хватает по всем изданиям из каталога, указанным в основной литературе.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

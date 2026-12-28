@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block title %}Учебный календарь{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+  <div class="d-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 fw-bold mb-0"><i class="bi bi-calendar3 me-2 text-primary"></i>Учебный календарь</h1>
+  </div>
+
+  <!-- Ведомости с дедлайнами -->
+  <div class="card border-0 shadow-sm mb-4" style="border-radius:16px;overflow:hidden">
+    <div style="padding:14px 20px;border-bottom:1px solid #f1f5f9;font-weight:700">
+      <i class="bi bi-clock-history me-2 text-warning"></i>Незакрытые ведомости
+    </div>
+    {% if overdue_sheets or draft_sheets %}
+    <table class="table table-hover mb-0" style="font-size:.845rem">
+      <thead style="background:#f8fafc">
+        <tr>
+          <th class="ps-4 py-2 small fw-semibold text-muted">Ведомость</th>
+          <th class="py-2 small fw-semibold text-muted">{{ term.group }}</th>
+          <th class="py-2 small fw-semibold text-muted">{{ term.teacher }}</th>
+          <th class="py-2 small fw-semibold text-muted">Создана</th>
+          <th class="pe-4 py-2 small fw-semibold text-muted">Статус</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sheet, days_old in draft_sheets %}
+        <tr style="{{ 'background:#fff7ed' if days_old > 14 else '' }}">
+          <td class="ps-4 py-2 fw-semibold">{{ sheet.name }}</td>
+          <td class="py-2 text-muted small">{{ sheet.group.name if sheet.group else '—' }}</td>
+          <td class="py-2 text-muted small">{{ sheet.teacher.name if sheet.teacher else '—' }}</td>
+          <td class="py-2 small text-muted">
+            {{ sheet.created_at.strftime('%d.%m.%Y') if sheet.created_at else '—' }}
+            <span style="color:{{ '#dc2626' if days_old > 14 else '#d97706' }};font-size:.7rem;font-weight:700">
+              ({{ days_old }} дн.)
+            </span>
+          </td>
+          <td class="pe-4 py-2">
+            <span style="padding:2px 8px;border-radius:20px;font-size:.7rem;font-weight:700;
+                         background:{{ '#fff7ed' if days_old > 14 else '#fffbeb' }};
+                         color:{{ '#dc2626' if days_old > 14 else '#d97706' }}">
+              {{ 'Просрочена' if days_old > 14 else 'В работе' }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="p-4 text-center text-muted">
+      <i class="bi bi-check-circle-fill text-success d-block mb-2" style="font-size:2rem"></i>
+      Все ведомости закрыты 🎉
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Отправить уведомления -->
+  <div class="card border-0 shadow-sm" style="border-radius:16px;overflow:hidden">
+    <div style="padding:14px 20px;border-bottom:1px solid #f1f5f9;font-weight:700">
+      <i class="bi bi-bell-fill me-2 text-primary"></i>Автоматические уведомления
+    </div>
+    <div class="p-4">
+      <form method="POST" action="{{ url_for('dean.auto_notify') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3 align-items-end">
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Тип уведомления</label>
+            <select name="type" class="form-select" style="border-radius:8px">
+              <option value="all">Все</option>
+              <option value="overdue_sheets">Просроченные ведомости</option>
+              <option value="absences">Серия пропусков</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Ведомость просрочена (дней)</label>
+            <input type="number" name="overdue_days" value="14" min="1"
+                   class="form-control" style="border-radius:8px">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Пропусков подряд</label>
+            <input type="number" name="streak" value="3" min="1"
+                   class="form-control" style="border-radius:8px">
+          </div>
+          <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100" style="border-radius:8px">
+              <i class="bi bi-send me-1"></i>Отправить
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

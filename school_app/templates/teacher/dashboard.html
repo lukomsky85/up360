@@ -1,0 +1,287 @@
+{% extends 'base.html' %}
+{% block title %}Мой кабинет • {{ teacher.name }}{% endblock %}
+{% block extra_css %}
+<style>
+.th{--ink:#0f172a;--mut:#64748b;--line:#e8edf3;--soft:#f6f8fb;--acc:#2563eb;--ok:#15803d;--warn:#b45309;--bad:#b91c1c}
+.th-card{background:#fff;border:1px solid var(--line);border-radius:14px}
+.th-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.th-head h1{font-size:1.55rem;font-weight:800;margin:0 0 4px;color:var(--ink)}
+.th-sub{color:var(--mut);font-size:.88rem;display:flex;gap:14px;flex-wrap:wrap}
+.th-sec{display:flex;justify-content:space-between;align-items:baseline;padding:16px 20px 10px}
+.th-sec h2{font-size:1rem;font-weight:700;margin:0;color:var(--ink)}
+.th-sec a{font-size:.82rem;text-decoration:none}
+/* Сегодня */
+.pair{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 20px;border-top:1px solid var(--line)}
+.pair-n{width:44px;height:44px;border-radius:12px;background:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.pair-n b{font-size:1.1rem;color:var(--ink)}.pair-n small{font-size:.6rem;color:var(--mut);margin-top:2px}
+.pair-t{font-size:.92rem;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.pair-m{font-size:.8rem;color:var(--mut);margin-top:2px}
+.pair.sub .pair-n{background:#fef3c7}.pair.sub .pair-n b{color:#92400e}
+.pair.off{opacity:.55}.pair.off .pair-t{text-decoration:line-through}
+.tag{display:inline-block;font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:20px;margin-left:6px;vertical-align:1px}
+.tag.kind{background:#eef4ff;color:#1e40af;font-weight:500}
+.tag.sub{background:#fef3c7;color:#92400e}.tag.off{background:#fee2e2;color:var(--bad)}.tag.given{background:#eef2f7;color:var(--mut)}
+.act{font-size:.8rem;font-weight:600;text-decoration:none;white-space:nowrap;padding:6px 12px;border-radius:9px}
+.act.go{background:var(--acc);color:#fff}.act.go:hover{background:#1d4ed8;color:#fff}
+.act.done{color:var(--ok);background:#f0fdf4}
+.th-empty{padding:18px 20px 20px;border-top:1px solid var(--line);color:var(--mut);font-size:.88rem}
+.th-next{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.th-next div{color:var(--ink);font-size:.86rem}
+/* Требует внимания */
+.todo{display:flex;gap:12px;align-items:flex-start;padding:12px 20px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.todo:hover{background:var(--soft);color:var(--ink)}
+.todo-c{min-width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:.95rem}
+.todo.warn .todo-c{background:#fef3c7;color:var(--warn)}.todo.bad .todo-c{background:#fee2e2;color:var(--bad)}.todo.info .todo-c{background:#eff6ff;color:var(--acc)}
+.todo-t{font-size:.88rem;line-height:1.35}
+.todo-l{font-size:.77rem;color:var(--mut);margin-top:4px;line-height:1.5}
+.allok{display:flex;gap:10px;align-items:center;padding:16px 20px 20px;border-top:1px solid var(--line);color:var(--ok);font-size:.88rem}
+/* Показатели */
+.kpi{padding:16px 20px;height:100%;display:block;text-decoration:none;color:var(--ink)}
+.kpi:hover{border-color:#bfd3f8;color:var(--ink)}
+.kpi-l{font-size:.8rem;color:var(--mut)}
+.kpi-v{font-size:1.7rem;font-weight:800;line-height:1.1;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.kpi-v small{font-size:.9rem;font-weight:600;color:var(--mut)}
+.bar{height:6px;border-radius:3px;background:#eef1f5;overflow:hidden;margin-top:8px}
+.bar span{display:block;height:100%;background:var(--acc)}
+/* Журналы */
+.jl-cap{font-size:.76rem;color:var(--mut);padding:0 20px 6px}
+.jg{padding:0 20px 14px}
+.jg-row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;padding:9px 0;border-top:1px solid var(--line);align-items:start}
+.jg-g{font-weight:700;font-size:.88rem;color:var(--ink);padding-top:4px}
+.jg-s{display:flex;flex-wrap:wrap;gap:6px}
+.jg-s a{display:inline-flex;flex-direction:column;padding:5px 10px;border:1px solid var(--line);border-radius:9px;text-decoration:none;color:var(--ink);font-size:.84rem;line-height:1.25}
+.jg-s a:hover{border-color:var(--acc);background:#f8fbff}
+.jg-s small{color:var(--mut);font-size:.7rem}
+.jl-more{padding:0 20px 16px;font-size:.84rem;color:var(--mut)}
+@media(max-width:600px){.jg-row{grid-template-columns:1fr;gap:4px}.jg{padding:0 16px 12px}}
+.jl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:4px 20px 20px}
+.jl a{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);font-size:.86rem}
+.jl a:hover{border-color:var(--acc);background:#f8fbff}
+.jl b{display:block;font-weight:700}.jl span{color:var(--mut);font-size:.8rem}
+.cur{display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:12px 20px;border-top:1px solid var(--line)}
+.cur-g{font-weight:700;min-width:90px}
+.cur-n{font-size:.84rem;color:var(--mut)}.cur-n b{color:var(--ink);font-variant-numeric:tabular-nums}
+.cur-n.hot b{color:var(--bad)}
+.gs{display:flex;align-items:center;gap:12px;padding:10px 20px;border-top:1px solid var(--line)}
+.gs a{font-weight:600;font-size:.86rem;text-decoration:none}
+.gs-st{font-size:.7rem;font-weight:600;padding:2px 9px;border-radius:20px;margin-left:auto;white-space:nowrap}
+.gs-st.draft{background:#f1f5f9;color:#475569}.gs-st.signed{background:#f0fdf4;color:var(--ok)}
+.th a:focus-visible{outline:3px solid rgba(37,99,235,.35);outline-offset:2px}
+@media(max-width:600px){.pair{grid-template-columns:40px 1fr;padding:12px 16px}.pair .act{grid-column:2;justify-self:start}.th-sec,.todo,.cur,.gs{padding-left:16px;padding-right:16px}.jl{padding-left:16px;padding-right:16px}}
+/* 3.7.30: первые шаги (onb) */
+.onb{border-color:#c7d7fe;background:linear-gradient(180deg,#f5f8ff,#fff 60%);margin-bottom:16px}
+.onb-h{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px 6px;flex-wrap:wrap}
+.onb-h h2{font-size:1.05rem;font-weight:800;margin:0;color:var(--ink)}
+.onb-h p{margin:2px 0 0;font-size:.84rem;color:var(--mut)}
+.onb-prog{display:flex;align-items:center;gap:10px;font-size:.8rem;color:var(--mut);white-space:nowrap}
+.onb-bar{width:110px;height:6px;border-radius:3px;background:#e2e8f0;overflow:hidden}.onb-bar i{display:block;height:100%;background:var(--acc)}
+.onb-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:10px 20px 16px}
+.onb-i{border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.onb-i b{font-size:.9rem;color:var(--ink);display:flex;gap:8px;align-items:center}
+.onb-i b i{font-size:1.05rem;color:#94a3b8}
+.onb-i.ok{background:#f6fdf8;border-color:#bbf7d0}.onb-i.ok b i{color:var(--ok)}.onb-i.ok b{color:#166534}
+.onb-i span{font-size:.8rem;color:var(--mut);line-height:1.45;flex:1}
+.onb-i a{align-self:flex-start;font-size:.8rem;font-weight:600;text-decoration:none}
+.onb-f{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 20px 14px;font-size:.8rem}
+.onb-f button{background:none;border:0;color:var(--mut);padding:0;font-size:.8rem}.onb-f button:hover{color:var(--ink);text-decoration:underline}
+@media (max-width:991px){.onb-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.onb-list{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+
+{% block content %}
+{% set h = home or {} %}
+{% set sch = h.schedule %}
+<div class="th">
+  <div class="th-head">
+    <div>
+      <h1>Здравствуйте, {{ first_name }}</h1>
+      <div class="th-sub">
+        {% if sch %}<span>{{ sch.label[0]|upper }}{{ sch.label[1:] }}</span>{% endif %}
+        <span><i class="bi bi-building me-1"></i>{{ teacher.department.name if teacher.department else (term.department ~ ' не указана') }}</span>
+        {% for c in h.curated or [] %}<span><i class="bi bi-people me-1"></i>куратор {{ c.group.name }}</span>{% endfor %}
+      </div>
+    </div>
+    <a href="{{ url_for('journal.index') }}" class="btn btn-primary btn-sm px-3"><i class="bi bi-journal-text me-1"></i>Журналы</a>
+  </div>
+
+  {% if onboarding %}
+  <section class="th-card onb" aria-labelledby="onbH">
+    <div class="onb-h">
+      <div>
+        <h2 id="onbH">{{ 'Добро пожаловать! ' if welcome }}Начните здесь</h2>
+        <p>Четыре шага, чтобы начать работать в системе. Отмечаются сами.</p>
+      </div>
+      <div class="onb-prog" aria-label="Сделано {{ onboarding.done }} из {{ onboarding.total }}">
+        <span class="onb-bar"><i style="width:{{ (onboarding.done * 100 / onboarding.total)|round|int }}%"></i></span>{{ onboarding.done }} из {{ onboarding.total }}
+      </div>
+    </div>
+    <div class="onb-list">
+      {% for it in onboarding['items'] %}
+      <div class="onb-i {{ 'ok' if it.done }}">
+        <b><i class="bi {{ 'bi-check-circle-fill' if it.done else 'bi-circle' }}" aria-hidden="true"></i>{{ it.title }}{% if it.done %}<span class="visually-hidden"> — сделано</span>{% endif %}</b>
+        <span>{{ it.text }}</span>
+        {% if not it.done %}<a href="{{ it.href }}">{{ it.go }}</a>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="onb-f">
+      <a href="{{ onboarding.guide }}" target="_blank" rel="noopener"><i class="bi bi-question-circle me-1"></i>Инструкция для преподавателя</a>
+      <form method="POST" action="{{ url_for('teacher.onboarding_hide') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Скрыть</button></form>
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="row g-3 mb-3">
+    <!-- Сегодня -->
+    <div class="col-lg-7">
+      <div class="th-card h-100">
+        <div class="th-sec"><h2>Сегодня</h2><a href="{{ url_for('substitutions.index') }}">Замены</a></div>
+        {% if sch and sch.pairs %}
+          {% for p in sch.pairs %}
+          <div class="pair {{ 'sub' if p.kind == 'sub' else ('off' if p.kind in ('cancel', 'given') else '') }}">
+            <div class="pair-n"><b>{{ p.number or '?' }}</b><small>пара</small></div>
+            <div style="min-width:0">
+              <div class="pair-t">{{ p.group }} · {{ p.subject }}{% if p.kind_label %}<span class="tag kind">{{ p.kind_label }}</span>{% endif %}
+                {% if p.kind == 'sub' %}<span class="tag sub">замена{% if p.other %} за {{ p.other }}{% endif %}</span>
+                {% elif p.kind == 'cancel' %}<span class="tag off">отменена</span>
+                {% elif p.kind == 'given' %}<span class="tag given">ведёт {{ p.other }}</span>{% endif %}
+              </div>
+              <div class="pair-m">{% if p.time and p.time != '—' %}{{ p.time }}{% endif %}{% if p.room %}{% if p.time and p.time != '—' %}, {% endif %}ауд. {{ p.room }}{% endif %}</div>
+            </div>
+            {% if p.kind in ('own', 'sub') %}
+              {% set jurl = url_for('journal.grid', group_id=p.group_id, subject_id=p.subject_id, focus=p.date.isoformat() ~ '.' ~ p.number) %}
+              {% if p.filled %}
+              <a class="act done" href="{{ jurl }}" title="Открыть журнал на этой паре: пропуски, оценки, тема"><i class="bi bi-check2 me-1"></i>Тема записана</a>
+              {% else %}
+              <a class="act go" href="{{ jurl }}" title="Открыть журнал на этой паре: пропуски, оценки, тема">Журнал пары</a>
+              {% endif %}
+            {% else %}<span></span>{% endif %}
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="th-empty">
+            {% if sch and sch.day_off %}Сегодня выходной по календарю.{% else %}Сегодня пар по расписанию нет.{% endif %}
+            {% if sch and sch.next %}
+            <div class="th-next">
+              <div class="fw-semibold">Ближайшие пары — {{ sch.next.label }}:</div>
+              {% for p in sch.next.pairs %}<div>{{ p.number }} пара{% if p.time and p.time != '—' %} ({{ p.time }}){% endif %} — {{ p.group }} · {{ p.subject }}{% if p.room %}, ауд. {{ p.room }}{% endif %}{% if p.kind == 'sub' %} <span class="tag sub">замена</span>{% endif %}</div>{% endfor %}
+            </div>
+            {% elif sch is none %}<div class="mt-1">Расписание сейчас недоступно.</div>{% endif %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Требует внимания -->
+    <div class="col-lg-5">
+      <div class="th-card h-100">
+        <div class="th-sec"><h2>Требует внимания</h2></div>
+        {% if h.todo %}
+          {% for t in h.todo %}
+          <a class="todo {{ t.tone }}" href="{{ t.href }}">
+            <span class="todo-c">{{ t.count }}</span>
+            <span style="min-width:0">
+              <span class="todo-t d-block">{{ t.text }}</span>
+              {% if t.list %}<span class="todo-l d-block">{% for p in t.list %}{{ p.label }}: {{ p.group }} · {{ p.subject }}{% if p.kind_label %} ({{ p.kind_label }}){% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}{% if t.count > t.list|length %}<br>и ещё {{ t.count - t.list|length }}{% endif %}</span>{% endif %}
+            </span>
+          </a>
+          {% endfor %}
+        {% elif h.todo is not none %}
+          <div class="allok"><i class="bi bi-check2-circle fs-5"></i>Журнал заполнен, черновиков и возвратов нет.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Показатели -->
+  {% set hr = h.hours %}
+  <div class="row g-3 mb-3">
+    <div class="col-md-4">
+      <a class="th-card kpi" href="{{ url_for('hours.month') }}">
+        <div class="kpi-l">Вычитано за {{ hr.month_label if hr else 'месяц' }}</div>
+        <div class="kpi-v">{{ hr.month if hr else '—' }} <small>ч</small></div>
+        <div class="kpi-l">по записям в журнале, пара = 2 ч</div>
+      </a>
+    </div>
+    <div class="col-md-4">
+      <a class="th-card kpi" href="{{ url_for('hours.load') }}">
+        <div class="kpi-l">Нагрузка: {{ hr.period|lower if hr else 'семестр' }}</div>
+        {% if hr and hr.plan %}
+        <div class="kpi-v">{{ hr.fact }} <small>из {{ hr.plan }} ч · {{ hr.percent }}%</small></div>
+        <div class="bar" role="progressbar" aria-valuenow="{{ hr.percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Выполнение нагрузки"><span style="width:{{ [hr.percent, 100]|min }}%"></span></div>
+        {% else %}
+        <div class="kpi-v">{{ hr.fact if hr else '—' }} <small>ч</small></div>
+        <div class="kpi-l">нагрузка на семестр не назначена</div>
+        {% endif %}
+      </a>
+    </div>
+    <div class="col-md-4">
+      <a class="th-card kpi" href="{{ url_for('teacher.gradesheets') }}">
+        <div class="kpi-l">Ведомости</div>
+        {% set drafts = stats.drafts or 0 %}
+        <div class="kpi-v">{{ stats.grade_sheets_count }} <small>{% if drafts %}· не закрыто {{ drafts }} в {{ stats.year }}{% else %}всего{% endif %}</small></div>
+        {% set n = stats.subjects_count or 0 %}
+        <div class="kpi-l">{% if n %}{{ n }} {{ 'дисциплина' if n % 10 == 1 and n % 100 != 11 else ('дисциплины' if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14) else 'дисциплин') }} в нагрузке{% else %}нагрузка не назначена{% endif %}</div>
+      </a>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-{{ '7' if h.curated else '12' }}">
+      <div class="th-card">
+        {% set js = h.journals or [] %}
+        {% set now = js|selectattr('now')|list %}
+        <div class="th-sec"><h2>Мои журналы</h2>{% if js %}<a href="{{ url_for('journal.index') }}">Все {{ js|length }}</a>{% endif %}</div>
+        {% if js %}
+        {% set shown = now if now else js[:12] %}
+        {% if now %}<div class="jl-cap">Идут сейчас — есть пары в расписании</div>{% endif %}
+        <div class="jg">
+          {% for grp, items in shown|groupby('group') %}
+          <div class="jg-row">
+            <div class="jg-g">{{ grp }}</div>
+            <div class="jg-s">{% for j in items %}<a href="{{ url_for('journal.grid', group_id=j.group_id, subject_id=j.subject_id) }}" title="{{ j.subject }}{% if j.kinds %} — {{ j.kinds|join(', ') }}{% endif %}">{{ j.subject }}{% if j.kinds %}<small>{{ j.kinds|join(' · ') }}</small>{% endif %}</a>{% endfor %}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% if now and js|length > now|length %}<div class="jl-more"><a href="{{ url_for('journal.index') }}">Остальные журналы — {{ js|length - now|length }}</a> (по ним сейчас нет пар)</div>{% elif not now and js|length > 12 %}<div class="jl-more"><a href="{{ url_for('journal.index') }}">Ещё {{ js|length - 12 }}</a></div>{% endif %}
+        {% else %}
+        <div class="th-empty">Журналов пока нет: они появятся, когда вам назначат пары в расписании или нагрузку.</div>
+        {% endif %}
+      </div>
+    </div>
+    {% if h.curated %}
+    <div class="col-lg-5">
+      <div class="th-card">
+        <div class="th-sec"><h2>Кураторство: эта неделя</h2><a href="{{ url_for('curator.index') }}">Сводка</a></div>
+        {% for c in h.curated %}
+        <a class="cur text-decoration-none" style="color:inherit" href="{{ url_for('curator.index', group_id=c.group.id) }}">
+          <span class="cur-g">{{ c.group.name }}</span>
+          <span class="cur-n {{ 'hot' if c.absent }}"><b>{{ c.absent }}</b> пропусков</span>
+          <span class="cur-n {{ 'hot' if c.twos }}"><b>{{ c.twos }}</b> двоек</span>
+          <span class="cur-n {{ 'hot' if c.risk }}"><b>{{ c.risk }}</b> требуют внимания</span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if grade_sheets %}
+    <div class="col-12">
+      <div class="th-card">
+        <div class="th-sec"><h2>Последние ведомости</h2><a href="{{ url_for('teacher.gradesheets') }}">Все</a></div>
+        {% for gs in grade_sheets[:5] %}
+        <div class="gs">
+          <div style="min-width:0">
+            <a href="{{ url_for('teacher.gradesheet_detail', id=gs.id) }}">{{ gs.name }}</a>
+            <div class="text-muted" style="font-size:.78rem">{{ gs.group.name if gs.group else '—' }} · {{ gs.subject.title if gs.subject else '—' }}</div>
+          </div>
+          <span class="gs-st {{ gs.status }}">{{ 'Черновик' if gs.status == 'draft' else 'Подписана' }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

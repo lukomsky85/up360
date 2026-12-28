@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}Аналитика успеваемости{% endblock %}
+{% block extra_css %}{% include 'analytics/_style.html' %}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-end justify-content-between flex-wrap gap-3 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Аналитика успеваемости</h1>
+    <p class="text-muted small mb-0">{{ period_label }} · по данным электронного журнала</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap align-items-center no-print">
+    {% include 'analytics/_periods.html' %}
+    {% if can_ktp %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('analytics.ktp') }}"><i class="bi bi-calendar2-week me-1"></i>Выполнение КТП</a>{% endif %}
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('analytics.index', period=period, sort=sort, format='xlsx') }}"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+  </div>
+</div>
+
+<div class="row g-2 mb-3">
+  <div class="col-6 col-lg-3"><div class="an-card an-tile"><div class="v">{{ total.groups }}</div><div class="l">{{ term.groups|lower }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="an-card an-tile"><div class="v">{{ total.students }}</div><div class="l">{{ term.students_of }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="an-card an-tile"><div class="v">{{ '%.2f'|format(total.avg) if total.avg is not none else '—' }}</div><div class="l">средний балл</div></div></div>
+  <div class="col-6 col-lg-3"><div class="an-card an-tile"><div class="v {{ 'text-danger' if total.risk }}">{{ total.risk }}</div><div class="l">в группе риска</div></div></div>
+</div>
+
+{% if rows %}
+{% macro sort_th(key, label, cls='') %}<th class="{{ cls }}"><a href="{{ url_for('analytics.index', period=period, sort=key) }}" class="{{ 'on' if sort == key }}">{{ label }}{% if sort == key %} ↓{% endif %}</a></th>{% endmacro %}
+<div class="an-card">
+  <div class="table-responsive">
+    <table class="table an-table align-middle" aria-label="Успеваемость по группам">
+      <thead><tr>
+        {{ sort_th('name', term.group) }}
+        <th class="an-num an-hide-sm">{{ term.students_of|capitalize }}</th>
+        {{ sort_th('avg', 'Средний балл', 'an-num') }}
+        {{ sort_th('progress', 'Успеваемость', 'an-num') }}
+        {{ sort_th('quality', 'Качество', 'an-num') }}
+        {{ sort_th('absent', 'Пропуски, ч/чел.', 'an-num an-hide-sm') }}
+        {{ sort_th('risk', 'Риск', 'an-num') }}
+      </tr></thead>
+      <tbody>
+        {% for r in rows %}{% set s = r.summary %}
+        <tr>
+          <td><a class="fw-semibold text-decoration-none" href="{{ url_for('analytics.group', group_id=r.group.id, period=period) }}">{{ r.group.name }}</a>
+            {% if r.partial %}<span class="small an-muted" title="Показаны только ваши дисциплины"> · ваши дисциплины</span>{% endif %}</td>
+          <td class="an-num an-hide-sm">{{ s.students }}</td>
+          <td class="an-num">
+            {% if s.avg is not none %}<div class="an-bar"><span class="track" aria-hidden="true"><span class="fill" style="width:{{ ((s.avg - 2) / 3 * 100)|round|int if s.avg > 2 else 0 }}%"></span></span><span>{{ '%.2f'|format(s.avg) }}</span></div>{% else %}<span class="an-muted">нет оценок</span>{% endif %}
+          </td>
+          <td class="an-num">{{ (s.progress_pct ~ '%') if s.progress_pct is not none else '—' }}</td>
+          <td class="an-num">{{ (s.quality_pct ~ '%') if s.quality_pct is not none else '—' }}</td>
+          <td class="an-num an-hide-sm">{{ s.absent_hours_per_student if s.absent_hours_per_student is not none else '—' }}</td>
+          <td class="an-num">{% if s.risk_count %}<a class="an-risk text-decoration-none" href="{{ url_for('analytics.group', group_id=r.group.id, period=period, risk=1) }}"><i class="bi bi-exclamation-triangle"></i>{{ s.risk_count }}</a>{% else %}<span class="an-muted">0</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="small text-muted mt-2">Успеваемость — доля {{ term.students_of }} без рекомендуемой «2» ни по одной дисциплине; качество — доля с «4» и «5» по всем дисциплинам.
+  Группа риска — есть «2» или {{ risk_hours }} и более часов пропусков без уважительной причины за период. Оценки за контрольные занятия весят ×2.</p>
+{% else %}
+<div class="an-card p-5 text-center text-muted"><i class="bi bi-bar-chart fs-2 d-block mb-2"></i>Нет групп для отображения. Аналитика строится по журналам ваших групп и дисциплин.</div>
+{% endif %}
+{% endblock %}

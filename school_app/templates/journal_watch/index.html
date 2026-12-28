@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% block title %}Ведение журнала{% endblock %}
+{% block extra_css %}
+<style>
+.jw{--ln:var(--line,#e2e8f0);--mut:var(--ink-muted,#64748b);--ok:#15803d;--warn:#b45309;--bad:#b91c1c}
+.jw-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.jw-head h1{font-size:1.6rem;font-weight:700;margin:0}
+.jw-head p{color:var(--mut);margin:4px 0 0;font-size:.9rem;max-width:70ch}
+.jw-per{display:flex;gap:4px;background:#f1f5f9;border-radius:10px;padding:3px}
+.jw-per a{padding:6px 12px;border-radius:8px;font-size:.84rem;text-decoration:none;color:#334155}
+.jw-per a.on{background:#fff;color:#0f172a;font-weight:600;box-shadow:0 1px 2px rgba(15,23,42,.08)}
+.jw-kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.jw-k{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:14px 18px}
+.jw-k small{display:block;color:var(--mut);font-size:.8rem}
+.jw-k b{font-size:1.7rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
+.jw-k span{display:block;font-size:.82rem;color:var(--mut)}
+.jw-card{background:#fff;border:1px solid var(--ln);border-radius:14px}
+.jw-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 16px;border-bottom:1px solid var(--ln)}
+.jw-bar .form-select{max-width:260px}
+.jw-t{width:100%;border-collapse:collapse;table-layout:fixed}
+.jw-t th{font-size:.76rem;font-weight:600;color:var(--mut);text-align:left;padding:8px 14px;background:#f8fafc;border-bottom:1px solid var(--ln)}
+.jw-t td{padding:10px 14px;border-bottom:1px solid #f1f5f9;font-size:.9rem;vertical-align:top}
+.jw-t tr:last-child td{border-bottom:0}
+.jw-n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.jw-p{display:flex;align-items:center;gap:8px;min-width:120px}
+.jw-p i{flex:1;height:6px;border-radius:3px;background:#eef2f7;overflow:hidden;max-width:90px}.jw-p i b{display:block;height:100%}
+.jw-miss{font-size:.78rem;color:var(--mut);margin-top:3px}
+/* 3.7.51: аккуратная таблица — имя и вход в одной ячейке, незаполненное по дням, ничего не уезжает вправо */
+.jw-who b{font-weight:600;color:#0f172a}
+.jw-who .meta{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:4px}
+.jw-mail{font-size:.72rem;color:#b45309;white-space:nowrap}
+.jw-dept{font-size:.8rem;color:var(--mut);line-height:1.35}
+.jw-cnt{font-size:1.05rem;font-weight:800;font-variant-numeric:tabular-nums;color:#0f172a}
+.jw-cnt small{font-size:.72rem;font-weight:500;color:var(--mut);margin-left:4px}
+.jw-days{display:flex;flex-direction:column;gap:3px;margin-top:4px}
+.jw-day{display:flex;gap:8px;font-size:.8rem;line-height:1.4;min-width:0}
+.jw-day .d{flex:0 0 64px;color:#334155;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.jw-day .g{color:#475569;min-width:0;overflow-wrap:anywhere}
+.jw-day .g span{white-space:nowrap}
+.jw-more{font-size:.78rem;margin-top:3px}
+.jw-more summary{cursor:pointer;color:#1a56db;list-style:none;display:inline}
+.jw-more summary::-webkit-details-marker{display:none}
+.jw-more[open] summary{display:none}
+.jw-ok{color:#15803d;font-weight:600;font-size:.85rem}
+.jw-k a{font-size:.82rem}
+.st{font-size:.74rem;font-weight:600;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.st.none{background:#fee2e2;color:#b91c1c}.st.new{background:#fef3c7;color:#92400e}.st.active{background:#dcfce7;color:#15803d}.st.blocked{background:#f1f5f9;color:#475569}
+.jw-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;padding:12px 16px;border-top:1px solid var(--ln);font-size:.84rem;color:var(--mut)}
+@media (max-width:760px){.jw-kpi{grid-template-columns:1fr}.jw-t .hm{display:none}.jw-t{table-layout:auto}.jw-t td,.jw-t th{padding:8px 10px}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="jw">
+  <div class="jw-head">
+    <div>
+      <h1>Ведение журнала</h1>
+      <p>Прошедшие пары по расписанию за {{ d.from.strftime('%d.%m') }} – {{ d.to.strftime('%d.%m') }} и сколько из них записано в журнале: тема или хотя бы одна отметка. Отменённые пары не считаются, пара на замене — у заменяющего.</p>
+    </div>
+    <nav class="jw-per" aria-label="Период">
+      {% for n, t in ((7, 'Неделя'), (14, 'Две недели'), (30, 'Месяц')) %}
+      <a href="{{ url_for('journal_watch.index', days=n) }}" class="{{ 'on' if days == n }}" {% if days == n %}aria-current="page"{% endif %}>{{ t }}</a>
+      {% endfor %}
+    </nav>
+  </div>
+
+  <div class="jw-kpi">
+    <div class="jw-k"><small>Заполнено занятий</small><b>{{ d.pct if d.pct is not none else '—' }}{% if d.pct is not none %}%{% endif %}</b><span>{{ d.filled }} из {{ d.due }}</span></div>
+    <div class="jw-k"><small>Преподавателей с пробелами</small><b style="color:{{ 'var(--warn)' if d.lagging else 'var(--ok)' }}">{{ d.lagging }}</b><span>из {{ d.rows|length }} с парами в этот период</span></div>
+    <div class="jw-k"><small>Ни разу не входили</small><b style="color:{{ 'var(--bad)' if d.never else 'var(--ok)' }}">{{ d.never }}</b><span>{% if d.never %}{% if is_admin %}<a href="{{ url_for('people.index', f='new') }}">пригласить в «Люди» → «Пригласить по почте»</a>{% else %}пригласите их в «Люди» → «Пригласить по почте»{% endif %}{% else %}все в системе{% endif %}</span></div>
+  </div>
+
+  {% if not d.rows %}
+  <div class="jw-card p-4 text-muted">За этот период прошедших пар по расписанию нет. Проверьте, что расписание разложено на даты.</div>
+  {% else %}
+  <form class="jw-card" method="POST" action="{{ url_for('journal_watch.remind') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="days" value="{{ days }}">
+    <div class="jw-bar">
+      <label class="visually-hidden" for="jwDept">{{ term.department }}</label>
+      <select id="jwDept" class="form-select form-select-sm"><option value="">Все {{ term.departments|lower }}</option>
+        {% for x in depts %}<option>{{ x }}</option>{% endfor %}</select>
+      <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" id="jwGap" checked><label class="form-check-label small" for="jwGap">Только с пробелами ({{ d.lagging }})</label></div>
+      {% if can_remind %}<button class="btn btn-sm btn-primary ms-auto" onclick="return confirm('Отправить отмеченным напоминание о незаполненных занятиях?')"><i class="bi bi-bell me-1"></i>Напомнить отмеченным</button>{% endif %}
+    </div>
+    <div class="table-responsive">
+    <table class="jw-t">
+      <thead><tr>{% if can_remind %}<th style="width:40px"><input type="checkbox" class="form-check-input" id="jwAll" aria-label="Отметить всех видимых"></th>{% endif %}
+        <th style="width:24%">Преподаватель</th><th class="hm" style="width:18%">{{ term.department }}</th><th style="width:150px">Заполнено</th><th>Не заполнено</th></tr></thead>
+      <tbody>
+      {% for r in d.rows %}
+      <tr data-dept="{{ r.dept }}" data-gap="{{ 1 if r.miss else 0 }}">
+        {% if can_remind %}<td><input type="checkbox" class="form-check-input" name="ids" value="{{ r.t.id }}" aria-label="{{ r.t.name }}" {{ 'disabled' if not r.miss or not r.u }} {{ 'checked' if r.miss and r.u and r.state == 'active' }}></td>{% endif %}
+        <td class="jw-who"><b>{{ r.t.name }}</b>
+          <div class="meta"><span class="st {{ r.state }}">{{ {'none': 'нет входа', 'new': 'не входил', 'active': 'входит', 'blocked': 'заблокирован', 'hidden': '—'}[r.state] }}</span>
+            {% if r.u and not r.email_ok %}<span class="jw-mail" title="Почта не подтверждена: напоминание придёт только уведомлением в системе, письма не будет"><i class="bi bi-envelope-exclamation me-1" aria-hidden="true"></i>почта не подтверждена</span>{% endif %}</div></td>
+        <td class="hm jw-dept">{{ r.dept or '—' }}</td>
+        <td><div class="jw-p"><i><b style="width:{{ r.pct }}%;background:{{ '#15803d' if r.pct >= 90 else ('#d97706' if r.pct >= 50 else '#dc2626') }}"></b></i><span class="jw-n">{{ r.pct }}%</span></div>
+          <div class="jw-miss jw-n">{{ r.filled }} из {{ r.due }}</div></td>
+        <td>{% if r.miss %}<div class="jw-cnt">{{ r.miss }}<small>{{ 'пара' if r.miss % 10 == 1 and r.miss % 100 != 11 else ('пары' if r.miss % 10 in (2, 3, 4) and r.miss % 100 not in (12, 13, 14) else 'пар') }} без записи</small></div>
+          <div class="jw-days">{% for x in r.by_day[:3] %}<div class="jw-day"><span class="d">{{ x.label }}</span><span class="g">{% for g, c in x.groups %}<span>{{ g }}{% if c > 1 %} ×{{ c }}{% endif %}</span>{{ ', ' if not loop.last }}{% endfor %}</span></div>{% endfor %}</div>
+          {% if r.by_day|length > 3 %}<details class="jw-more"><summary>ещё {{ r.by_day|length - 3 }} {{ 'день' if (r.by_day|length - 3) % 10 == 1 and (r.by_day|length - 3) % 100 != 11 else ('дня' if (r.by_day|length - 3) % 10 in (2, 3, 4) and (r.by_day|length - 3) % 100 not in (12, 13, 14) else 'дней') }}</summary>
+            <div class="jw-days">{% for x in r.by_day[3:] %}<div class="jw-day"><span class="d">{{ x.label }}</span><span class="g">{% for g, c in x.groups %}<span>{{ g }}{% if c > 1 %} ×{{ c }}{% endif %}</span>{{ ', ' if not loop.last }}{% endfor %}</span></div>{% endfor %}</div></details>{% endif %}
+          {% else %}<span class="jw-ok"><i class="bi bi-check2 me-1" aria-hidden="true"></i>всё записано</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <div class="jw-foot">
+      <span><i class="bi bi-info-circle me-1"></i>Напоминание — уведомление в системе и письмо на подтверждённую почту со списком незаполненных пар.{% set nm = d.rows|selectattr('u')|rejectattr('email_ok')|list|length %}{% if nm %} У {{ nm }} почта не подтверждена — им придёт только уведомление.{% endif %}</span>
+    </div>
+  </form>
+  {% endif %}
+
+  {% if is_admin %}
+  <form class="jw-card mt-3 p-3 d-flex flex-wrap gap-3 align-items-center justify-content-between" method="POST" action="{{ url_for('journal_watch.toggle') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="on" value="{{ '0' if enabled else '1' }}">
+    <div class="small"><b>Еженедельные напоминания: {{ 'включены' if enabled else 'выключены' }}.</b>
+      <span class="text-muted">По понедельникам с 8:00 преподавателям с пробелами — напоминание, деканату и администратору — эта сводка.</span></div>
+    <button class="btn btn-sm {{ 'btn-outline-secondary' if enabled else 'btn-primary' }}">{{ 'Выключить' if enabled else 'Включить' }}</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+  var dept = document.getElementById('jwDept'), gap = document.getElementById('jwGap'), all = document.getElementById('jwAll');
+  var rows = document.querySelectorAll('.jw-t tbody tr');
+  function apply() {
+    rows.forEach(function (r) {
+      var show = (!dept || !dept.value || r.dataset.dept === dept.value) && (!gap || !gap.checked || r.dataset.gap === '1');
+      r.hidden = !show;
+    });
+  }
+  if (dept) dept.addEventListener('change', apply);
+  if (gap) gap.addEventListener('change', apply);
+  if (all) all.addEventListener('change', function () {
+    rows.forEach(function (r) { var c = r.querySelector('input[name=ids]'); if (c && !c.disabled && !r.hidden) c.checked = all.checked; });
+  });
+  apply();
+})();
+</script>
+{% endblock %}

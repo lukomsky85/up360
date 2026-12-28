@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Задания{% endblock %}
+{% block extra_css %}{% include 'student/_style.html' %}
+<style>
+.hwl{list-style:none;margin:0;padding:0}
+.hwl>li{padding:14px 18px;border-top:1px solid var(--ln)}.hwl>li:first-child{border-top:0}
+.hw-t{display:flex;gap:12px;justify-content:space-between;align-items:baseline}
+.hw-t b{font-weight:600;color:var(--ink_)}.hw-t .dt{white-space:nowrap;color:var(--mut);font-size:.85rem}
+.hw-x{color:#334155;margin:4px 0 0;white-space:pre-line}
+.hw-s{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px;font-size:.86rem}
+.st{font-size:.76rem;font-weight:600;border-radius:6px;padding:2px 8px}
+.st.submitted{background:#e0e7ff;color:#3730a3}.st.returned{background:#fef3c7;color:#92400e}.st.checked{background:#dcfce7;color:#166534}
+.hw-mk{font-weight:700;font-size:1rem;color:var(--ink_)}
+.hw-c{flex-basis:100%;background:#f8fafc;border-left:3px solid #cbd5e1;padding:6px 10px;color:#334155;border-radius:0 6px 6px 0}
+.hw-f summary{cursor:pointer;color:var(--acc);font-weight:600;font-size:.88rem;margin-top:10px;width:max-content}
+.hw-f form{display:grid;gap:8px;margin-top:10px;max-width:520px}
+.hw-f input[type=file]{font-size:.86rem}
+.hw-f textarea{border:1px solid #cbd5e1;border-radius:8px;padding:7px 10px;font:inherit;font-size:.9rem;min-height:60px}
+.hw-f .hint{font-size:.78rem;color:var(--mut)}
+.hw-f button{justify-self:start}
+.hw-late{font-size:.82rem;color:var(--mut);margin-top:8px}
+</style>{% endblock %}
+{% block content %}
+<div class="stu">
+  <div class="stu-h"><h1>Задания</h1><p>Что задали на занятиях за неделю и что задано вперёд.{% if can_send %} Работу можно сдать прямо здесь — файлом.{% endif %}</p></div>
+  <div class="stu-card">
+    {% if items %}
+    <ul class="hwl">{% for h in items %}{% set s = h.sub %}
+      <li id="hw-{{ h.id }}">
+        <div class="hw-t"><span><b>{{ h.subject }}</b>{% if h.topic %} <span style="color:var(--mut)">— {{ h.topic }}</span>{% endif %}</span><span class="dt">{{ h.label }}</span></div>
+        <p class="hw-x">{{ h.text }}</p>
+        {% if s %}
+        <div class="hw-s">
+          <span class="st {{ s.status }}">{{ STATUS[s.status] }}</span>
+          {% if s.mark %}<span>Оценка <span class="hw-mk">{{ s.mark }}</span></span>{% endif %}
+          <a href="{{ url_for('student.homework_file', sub_id=s.id) }}"><i class="bi bi-paperclip"></i> {{ s.file_name }}</a>
+          <span style="color:var(--mut)">{{ human_size(s.file_size) }}</span>
+          {% if s.teacher_comment %}<div class="hw-c"><b>Преподаватель:</b> {{ s.teacher_comment }}</div>{% endif %}
+        </div>
+        {% endif %}
+        {% if can_send and (not s or s.status != 'checked') %}
+          {% if h.late %}<div class="hw-late">Срок сдачи прошёл.</div>{% else %}
+          <details class="hw-f"{% if s and s.status == 'returned' %} open{% endif %}>
+            <summary>{{ 'Сдать заново' if s and s.status == 'returned' else ('Заменить файл' if s else 'Сдать работу') }}</summary>
+            <form method="POST" action="{{ url_for('student.homework_submit') }}" enctype="multipart/form-data">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="record" value="{{ h.id }}">
+              <label class="visually-hidden" for="f{{ h.id }}">Файл с работой</label>
+              <input id="f{{ h.id }}" type="file" name="file" required>
+              <span class="hint">Один файл до {{ max_mb }} МБ: документ, таблица, презентация, фото, архив или код. Несколько файлов — сожмите в архив.</span>
+              <label class="visually-hidden" for="c{{ h.id }}">Комментарий</label>
+              <textarea id="c{{ h.id }}" name="comment" maxlength="1000" placeholder="Комментарий преподавателю (необязательно)">{{ s.comment if s and s.comment }}</textarea>
+              <button class="btn btn-sm btn-primary">{{ 'Отправить' if not s else 'Отправить новый файл' }}</button>
+            </form>
+          </details>
+          {% endif %}
+        {% endif %}
+      </li>
+    {% endfor %}</ul>
+    {% else %}<div class="stu-empty">Заданий нет.</div>{% endif %}
+  </div>
+  {% if older %}
+  <div class="stu-card">
+    <div class="stu-pad" style="padding-bottom:0"><h2 style="font-size:1rem;font-weight:700;margin:0">Сданные работы по прошлым заданиям</h2></div>
+    <ul class="hwl">{% for s in older %}
+      <li><div class="hw-t"><span><b>{{ s.subject or '—' }}</b></span><span class="dt">занятие {{ s.lesson_date.strftime('%d.%m.%Y') if s.lesson_date }}</span></div>
+        <div class="hw-s"><span class="st {{ s.status }}">{{ STATUS[s.status] }}</span>{% if s.mark %}<span>Оценка <span class="hw-mk">{{ s.mark }}</span></span>{% endif %}
+          <a href="{{ url_for('student.homework_file', sub_id=s.id) }}"><i class="bi bi-paperclip"></i> {{ s.file_name }}</a>
+          {% if s.teacher_comment %}<div class="hw-c"><b>Преподаватель:</b> {{ s.teacher_comment }}</div>{% endif %}</div></li>
+    {% endfor %}</ul>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

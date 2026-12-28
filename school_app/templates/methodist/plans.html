@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% block title %}Учебные планы • Методист{% endblock %}
+{% block extra_css %}
+<style>
+.m-card{background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.07),0 4px 16px rgba(0,0,0,.05);border:1px solid #f1f5f9;}
+.plan-row{display:grid;grid-template-columns:2fr 1.2fr 120px 80px 80px 130px;align-items:center;gap:16px;padding:16px 20px;border-bottom:1px solid #f1f5f9;transition:background .15s;}
+.plan-row:last-child{border-bottom:none;}
+.plan-row:hover{background:#f8fafc;}
+.m-btn{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.78rem;text-decoration:none;border:1.5px solid transparent;transition:all .15s;}
+.m-btn.view{background:#f0fdf4;border-color:#bbf7d0;color:#16a34a;}.m-btn.view:hover{background:#dcfce7;}
+.m-btn.edit{background:#eff6ff;border-color:#bfdbfe;color:#2563eb;}.m-btn.edit:hover{background:#dbeafe;}
+.m-btn.gen{background:#fffbeb;border-color:#fde68a;color:#d97706;}.m-btn.gen:hover{background:#fef3c7;}
+.m-btn.del{background:#fff1f2;border-color:#fecdd3;color:#e11d48;}.m-btn.del:hover{background:#ffe4e6;}
+.plan-head{display:grid;grid-template-columns:2fr 1.2fr 120px 80px 80px 130px;gap:16px;padding:10px 20px;background:#f8fafc;font-size:.72rem;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.5px;}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Учебные планы</h1>
+    <p class="text-muted small mb-0">Планирование дисциплин по семестрам</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('methodist.generate_workload_bulk') }}" class="btn btn-success px-3">
+      <i class="bi bi-magic me-1"></i>Генерация нагрузки
+    </a>
+    <button class="btn btn-primary px-3" data-bs-toggle="modal" data-bs-target="#addPlanModal">
+      <i class="bi bi-plus-lg me-1"></i>Создать план
+    </button>
+  </div>
+</div>
+
+<style>
+.pl-bar{background:#fff;border:1px solid #e8edf3;border-radius:14px;padding:12px;margin-bottom:10px}
+.pl-q{position:relative;flex:1 1 300px;min-width:200px}
+.pl-q i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#94a3b8}
+.pl-q input{padding-left:36px;border-radius:10px}
+.pl-bar select{border-radius:10px;width:auto}
+.pl-meta{font-size:.84rem;color:#64748b;margin:0 0 10px 2px}
+.pl-card{background:#fff;border:1px solid #e8edf3;border-radius:14px;overflow:hidden}
+.pl-t{width:100%;border-collapse:collapse;font-size:.88rem}
+.pl-t th{font-size:.74rem;font-weight:600;color:#64748b;padding:9px 12px;border-bottom:1px solid #e8edf3;text-align:left;white-space:nowrap;background:#f8fafc}
+.pl-t td{padding:9px 12px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+.pl-t tr:hover td{background:#fafcff}
+.pl-t .c{text-align:center;font-variant-numeric:tabular-nums}
+.pl-name{font-weight:700;color:#0f172a;text-decoration:none}
+.pl-name:hover{text-decoration:underline}
+.pl-sub{display:block;font-size:.78rem;color:#64748b}
+.pl-act{display:flex;gap:4px;justify-content:flex-end}
+.pl-pager{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;padding:14px}
+.pl-pager a,.pl-pager span{min-width:34px;padding:4px 10px;border-radius:8px;border:1px solid #e2e8f0;text-align:center;font-size:.84rem;text-decoration:none;color:#334155}
+.pl-pager .on{background:#1e293b;border-color:#1e293b;color:#fff}
+</style>
+<form method="GET" class="pl-bar" role="search">
+  <div class="d-flex gap-2 flex-wrap align-items-center">
+    <div class="pl-q"><i class="bi bi-search" aria-hidden="true"></i>
+      <input type="search" name="q" value="{{ v.f.q }}" class="form-control" placeholder="Шифр, направление, профиль или название плана" aria-label="Поиск учебных планов"></div>
+    <select name="year" class="form-select" onchange="this.form.submit()" aria-label="Учебный год">
+      <option value="">Все учебные годы</option>{% for y in v.years %}<option value="{{ y }}" {{ 'selected' if v.f.year == y }}>{{ y }}</option>{% endfor %}
+    </select>
+    {% if v.starts %}<select name="start" class="form-select" onchange="this.form.submit()" aria-label="Год набора">
+      <option value="">Любой год набора</option>{% for y in v.starts %}<option value="{{ y }}" {{ 'selected' if v.f.start == y }}>набор {{ y }}</option>{% endfor %}
+    </select>{% endif %}
+    {% if v.forms %}<select name="form" class="form-select" onchange="this.form.submit()" aria-label="Форма обучения">
+      <option value="">Все формы</option>{% for x in v.forms %}<option value="{{ x }}" {{ 'selected' if v.f.form == x }}>{{ x }}</option>{% endfor %}
+    </select>{% endif %}
+    <button class="btn btn-primary px-3" style="border-radius:10px">Найти</button>
+    {% if v.active %}<a href="{{ url_for('methodist.academic_plans') }}" class="btn btn-light" style="border-radius:10px">Сбросить</a>{% endif %}
+  </div>
+</form>
+<p class="pl-meta">{% if v.active %}Найдено {{ v.total }} из {{ v.total_all }}{% else %}Всего планов: {{ v.total_all }}{% endif %}{% if v.pages > 1 %} · страница {{ v.page }} из {{ v.pages }}{% endif %}</p>
+
+<div class="pl-card">
+  <div class="table-responsive">
+  <table class="pl-t">
+    <thead><tr>
+      <th>Учебный план</th><th>Учебный год</th><th class="c">Набор</th><th>Форма</th><th class="c">ЗЕТ</th><th class="c">Часов</th><th class="c">Дисциплин</th>
+      <th class="text-end"><span class="visually-hidden">Действия</span></th>
+    </tr></thead>
+    <tbody>
+    {% for plan in plans %}
+      <tr>
+        <td><a class="pl-name" href="{{ url_for('methodist.plan_detail', id=plan.id) }}">{{ plan.title or plan.name }}</a>
+          <span class="pl-sub">{{ plan.specialty or '' }}{% if plan.plan_type %} · {{ plan.plan_type }}{% endif %}</span></td>
+        <td>{{ plan.year }}</td>
+        <td class="c">{{ plan.start_year or '—' }}</td>
+        <td>{{ plan.study_form or '—' }}</td>
+        <td class="c">{{ '%g'|format(plan.n_zet) if plan.n_zet else '—' }}</td>
+        <td class="c">{{ plan.total_hours or '—' }}</td>
+        <td class="c">{{ plan.n_rows }}</td>
+        <td><div class="pl-act">
+          <a href="{{ url_for('methodist.plan_detail', id=plan.id) }}" class="m-btn view" title="Открыть"><i class="bi bi-eye"></i></a>
+          <a href="{{ url_for('methodist.edit_academic_plan', id=plan.id) }}" class="m-btn edit" title="Редактировать"><i class="bi bi-pencil"></i></a>
+          <a href="{{ url_for('methodist.delete_academic_plan', id=plan.id) }}" class="m-btn del" title="Удалить"
+             onclick="return confirm('Удалить план «{{ plan.name }}»?\n\nЭто действие нельзя отменить!')"><i class="bi bi-trash"></i></a>
+        </div></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="text-center py-5 text-muted">
+        {% if v.active %}Ничего не найдено — измените запрос или сбросьте фильтры.{% else %}Учебных планов нет. Создайте план или перенесите планы из ММИС.{% endif %}
+      </td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if v.pages > 1 %}
+  <nav class="pl-pager" aria-label="Страницы">
+    {% set base = {'q': v.f.q, 'year': v.f.year, 'form': v.f.form, 'start': v.f.start} %}
+    {% for p in range(1, v.pages + 1) %}
+      {% if p == 1 or p == v.pages or (p - v.page)|abs <= 2 %}
+        {% if p == v.page %}<span class="on" aria-current="page">{{ p }}</span>{% else %}<a href="{{ url_for('methodist.academic_plans', page=p) }}{% for k, x in base.items() if x %}&{{ k }}={{ x|urlencode }}{% endfor %}">{{ p }}</a>{% endif %}
+      {% elif (p - v.page)|abs == 3 %}<span style="border:0">…</span>{% endif %}
+    {% endfor %}
+  </nav>
+  {% endif %}
+</div>
+
+<!-- Модальное окно -->
+<div class="modal fade" id="addPlanModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:16px;border:none">
+      <div class="modal-header border-0 pt-4 px-4 pb-0">
+        <h5 class="modal-title fw-bold"><i class="bi bi-calendar-plus me-2 text-primary"></i>Новый учебный план</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{{ url_for('methodist.academic_plans') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body px-4 py-3">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Название <span class="text-danger">*</span></label>
+            <input type="text" name="name" class="form-control" required style="border-radius:10px" placeholder="Учебный план ИВТ-101">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Специальность</label>
+            <input type="text" name="specialty" class="form-control" style="border-radius:10px" placeholder="Информатика и вычислительная техника">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Учебный год <span class="text-danger">*</span></label>
+            <input type="text" name="year" class="form-control" required style="border-radius:10px" placeholder="2023-2024" pattern="\d{4}-\d{4}">
+          </div>
+        </div>
+        <div class="modal-footer border-0 px-4 pb-4 pt-0">
+          <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Отмена</button>
+          <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Создать</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

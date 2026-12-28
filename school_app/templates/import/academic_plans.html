@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Импорт учебных планов{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-4">
+  <a href="{{ url_for('import_data.index') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+  <h1 class="h3 fw-bold mb-0">Импорт учебных планов</h1>
+  <a href="{{ url_for('import_data.download_template', name='students') }}" class="btn btn-sm btn-outline-primary ms-auto">
+    <i class="bi bi-download me-1"></i>Скачать шаблон
+  </a>
+</div>
+
+<div class="card border-0 shadow-sm" style="border-radius:14px">
+  <div class="card-body p-4">
+    <form method="POST" enctype="multipart/form-data" id="importForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="mb-4">
+        <label class="form-label fw-semibold">Файл Excel (.xlsx)</label>
+        <input type="file" name="file" id="fileInput" accept=".xlsx,.xls,.csv"
+               class="form-control" style="border-radius:10px" required
+               onchange="previewFile(this)">
+        <div class="form-text">Поддерживаются форматы: .xlsx, .xls, .csv</div>
+      </div>
+
+      <!-- Предпросмотр -->
+      <div id="preview" style="display:none;margin-bottom:20px">
+        <div style="font-weight:600;font-size:.85rem;margin-bottom:8px">Предпросмотр (первые 10 строк):</div>
+        <div style="overflow-x:auto;border-radius:8px;border:1px solid #e8ecf0">
+          <table class="table table-sm mb-0" id="previewTable"></table>
+        </div>
+        <div id="previewCount" style="font-size:.78rem;color:#64748b;margin-top:6px"></div>
+      </div>
+
+      <div class="mb-4">
+        <label class="form-label fw-semibold">При совпадении ФИО</label>
+        <select name="mode" class="form-select" style="border-radius:10px;max-width:300px">
+          <option value="skip">Пропустить существующих</option>
+          <option value="update">Обновить данные</option>
+        </select>
+      </div>
+
+      <div style="background:#fffbeb;border-radius:10px;padding:14px 16px;margin-bottom:20px;font-size:.82rem;color:#92400e">
+        <i class="bi bi-exclamation-triangle me-2"></i>
+        <strong>Формат колонок:</strong> Название плана · Специальность · Год · Дисциплина · Семестр · Часы · Тип контроля (active/expelled)
+      </div>
+
+      <button type="submit" class="btn btn-primary px-4">
+        <i class="bi bi-upload me-1"></i>Загрузить
+      </button>
+    </form>
+  </div>
+</div>
+
+<script>
+function previewFile(input) {
+  if (!input.files[0]) return;
+  const form = new FormData();
+  form.append('file', input.files[0]);
+  form.append('csrf_token', document.querySelector('[name=csrf_token]').value);
+  fetch('/import/preview', { method: 'POST', body: form })
+    .then(r => r.json())
+    .then(d => {
+      if (d.error) { console.error(d.error); return; }
+      const t = document.getElementById('previewTable');
+      t.innerHTML = '';
+      const hr = t.insertRow();
+      d.headers.forEach(h => {
+        const th = document.createElement('th');
+        th.textContent = h; th.className = 'small fw-semibold text-muted py-2 px-3';
+        hr.appendChild(th);
+      });
+      d.rows.forEach(row => {
+        const tr = t.insertRow();
+        row.forEach(v => {
+          const td = tr.insertCell();
+          td.textContent = v; td.className = 'small py-1 px-3';
+        });
+      });
+      document.getElementById('previewCount').textContent = `Всего строк с данными: ${d.total}`;
+      document.getElementById('preview').style.display = 'block';
+    });
+}
+</script>
+{% endblock %}

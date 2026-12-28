@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+{% block title %}Много пропусков{% endblock %}
+{% block content %}
+<div class="container-fluid py-4">
+
+  <div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">
+        Много пропусков
+        {% if alerts_list %}
+        <span class="badge bg-danger ms-2" style="font-size:.7rem">{{ alerts_list|length }}</span>
+        {% endif %}
+      </h1>
+      <p class="text-muted small mb-0">
+        За последние {{ period_days }} дней ·
+        Порог: менее {{ threshold_pct }}% или {{ streak_absent }}+ пропусков подряд
+      </p>
+    </div>
+    <a href="{{ url_for('attendance.index') }}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>К {{ term.groups|lower }}
+    </a>
+  </div>
+
+  {% if alerts_list %}
+
+  <!-- Сводка -->
+  <div class="row g-3 mb-4">
+    {% set low_pct    = alerts_list | selectattr('pct','lt', threshold_pct) | list | length %}
+    {% set high_streak= alerts_list | selectattr('max_streak','ge', streak_absent) | list | length %}
+    <div class="col-6 col-md-3">
+      <div style="background:#fff1f2;border-radius:12px;padding:16px 18px;border:1px solid #fecdd3">
+        <div style="font-size:2rem;font-weight:800;color:#dc2626">{{ alerts_list|length }}</div>
+        <div style="font-size:.75rem;color:#9f1239">Студентов с проблемами</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div style="background:#fffbeb;border-radius:12px;padding:16px 18px;border:1px solid #fde68a">
+        <div style="font-size:2rem;font-weight:800;color:#d97706">{{ low_pct }}</div>
+        <div style="font-size:.75rem;color:#92400e">Низкая посещаемость</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div style="background:#fdf4ff;border-radius:12px;padding:16px 18px;border:1px solid #e9d5ff">
+        <div style="font-size:2rem;font-weight:800;color:#9333ea">{{ high_streak }}</div>
+        <div style="font-size:.75rem;color:#6b21a8">Подряд пропуски</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Список проблемных {{ term.students_of }} -->
+  <div class="card border-0 shadow-sm" style="border-radius:16px;overflow:hidden">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th class="ps-4">{{ term.student }}</th>
+          <th>{{ term.group }}</th>
+          <th class="text-center">Занятий</th>
+          <th class="text-center">Пропусков</th>
+          <th class="text-center">Подряд</th>
+          <th style="width:160px">Посещ.</th>
+          <th>Причина</th>
+          <th class="pe-4"></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for a in alerts_list %}
+      <tr>
+        <td class="ps-4">
+          <a href="{{ url_for('attendance.student_report', student_id=a.student.id) }}"
+             class="fw-semibold text-decoration-none">{{ a.student.full_name }}</a>
+          {% if a.last_absent %}
+          <div class="text-muted" style="font-size:.72rem">
+            Последний пропуск: {{ a.last_absent.strftime('%d.%m.%Y') }}
+          </div>
+          {% endif %}
+        </td>
+        <td>
+          {% if a.student.group %}
+          <a href="{{ url_for('attendance.group_report', group_id=a.student.group_id) }}"
+             class="text-decoration-none text-muted small">
+            {{ a.student.group.name }}
+          </a>
+          {% endif %}
+        </td>
+        <td class="text-center">{{ a.total }}</td>
+        <td class="text-center text-danger fw-bold">{{ a.absent }}</td>
+        <td class="text-center">
+          {% if a.max_streak >= streak_absent %}
+          <span class="badge bg-danger">{{ a.max_streak }}</span>
+          {% else %}
+          <span class="text-muted">{{ a.max_streak }}</span>
+          {% endif %}
+        </td>
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <div class="progress flex-grow-1" style="height:8px;border-radius:4px">
+              <div class="progress-bar bg-{{ 'danger' if a.pct < 50 else 'warning' }}"
+                   style="width:{{ a.pct }}%"></div>
+            </div>
+            <span class="fw-bold small text-{{ 'danger' if a.pct < 50 else 'warning' }}">
+              {{ a.pct }}%
+            </span>
+          </div>
+        </td>
+        <td>
+          {% for r in a.reasons %}
+          <span class="badge bg-warning text-dark me-1" style="font-size:.7rem;font-weight:500">
+            {{ r }}
+          </span>
+          {% endfor %}
+        </td>
+        <td class="pe-4">
+          <a href="{{ url_for('attendance.student_report', student_id=a.student.id) }}"
+             class="btn btn-sm btn-outline-secondary" style="border-radius:6px;font-size:.72rem">
+            <i class="bi bi-eye"></i>
+          </a>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% else %}
+  <div class="card border-0 shadow-sm p-5 text-center" style="border-radius:16px">
+    <i class="bi bi-check-circle text-success d-block mb-3" style="font-size:3rem;opacity:.5"></i>
+    <h5 class="fw-bold">Всё в порядке!</h5>
+    <p class="text-muted mb-0">
+      Студентов с критической посещаемостью за последние {{ period_days }} дней не обнаружено
+    </p>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

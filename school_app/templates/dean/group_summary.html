@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block title %}Сводная ведомость {{ group.name }} • Деканат{% endblock %}
+{% block content %}
+<style>
+.sv{--line:#d6dde8;--muted:#64748b;--head:#f1f5f9}
+.sv-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.sv-sem{display:flex;flex-wrap:wrap;gap:4px}
+.sv-sem a{padding:4px 12px;border-radius:999px;border:1px solid var(--line);font-size:.84rem;text-decoration:none;color:#334155}
+.sv-sem a.on{background:#1e293b;border-color:#1e293b;color:#fff}
+.sv-doc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.sv-title{font-size:1.05rem;font-weight:700;margin:0 0 4px}
+.sv-req{font-size:.86rem;color:var(--muted);margin-bottom:14px}
+.sv-req b{color:#1e293b;font-weight:600}
+.sv-wrap{overflow-x:auto}
+.sv-t{border-collapse:collapse;font-size:.84rem}
+.sv-t th,.sv-t td{border:1px solid var(--line);padding:5px 7px}
+.sv-t thead th{background:var(--head);font-weight:600;color:#334155;font-size:.76rem;vertical-align:bottom}
+.sv-t th.v{padding:6px 2px;width:46px;min-width:46px}
+.sv-t th.v div{writing-mode:vertical-rl;transform:rotate(180deg);max-height:190px;white-space:normal;line-height:1.15;margin:0 auto;text-align:left}
+.sv-t th.v small{display:block;color:var(--muted);font-weight:400}
+.sv-t td.n{color:var(--muted);text-align:right}
+.sv-t td.fio{min-width:230px;white-space:nowrap}
+.sv-t tr.gone td.fio{color:var(--muted)}
+.sv-note{font-size:.72rem;color:#b45309;margin-left:6px}
+.sv-t td.c{text-align:center;font-weight:700;font-size:.78rem;white-space:nowrap}
+.sv-t td.c.g5{color:#166534}.sv-t td.c.g4{color:#1e40af}.sv-t td.c.g3{color:#92400e}.sv-t td.c.g0{color:#475569}
+.sv-t td.c.bad{background:#fee2e2;color:#991b1b}
+.sv-t td.c.none{background:#fafafa}
+.sv-t td.r{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sv-t td.debt{color:#991b1b;font-weight:700}
+.sv-t tfoot td{background:#fafbfd;font-size:.78rem;color:#334155;text-align:center}
+.sv-t tfoot td.l{text-align:right;color:var(--muted)}
+.sv-sum{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px;font-size:.86rem}
+.sv-legend{font-size:.78rem;color:var(--muted);margin-top:6px}
+@media print{
+  body{background:#fff!important}
+  nav,.navbar,.sidebar,aside,header,footer,.no-print,.toast-container,#sidebar{display:none!important}
+  main,.container,.container-fluid,.content,.main-content{margin:0!important;padding:0!important;max-width:none!important;width:auto!important}
+  .sv-doc{border:0;padding:0}.sv-wrap{overflow:visible}
+  .sv-t th,.sv-t td{border-color:#000}.sv-t td.c.bad{background:none;text-decoration:underline}
+  @page{size:A4 landscape;margin:10mm}
+}
+</style>
+<div class="sv">
+<div class="d-flex align-items-center gap-3 mb-3 flex-wrap no-print">
+  <a href="{{ url_for('dean.groups') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+  <div class="flex-grow-1">
+    <h1 class="h4 fw-bold mb-0">Сводная ведомость</h1>
+    <p class="text-muted small mb-0">{{ group.name }}{% if group.faculty %} · {{ group.faculty.name }}{% endif %}</p>
+  </div>
+  {% if d %}
+  <a href="{{ url_for('dean.group_summary', group_id=group.id, semester=semester, export='xlsx') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer me-1"></i>Печать</button>
+  {% endif %}
+</div>
+
+<div class="sv-bar no-print">
+  {% if related|length > 1 %}
+  <select class="form-select form-select-sm" style="width:auto" onchange="location.href=this.value" aria-label="Учебный год">
+    {% for g in related %}
+    <option value="{{ url_for('dean.group_summary', group_id=g.id) }}" {{ 'selected' if g.id == group.id }}>{{ g.academic_year or g.name }}{{ ' (архив)' if g.is_archived }}</option>
+    {% endfor %}
+  </select>
+  {% endif %}
+  {% if semesters %}
+  <div class="sv-sem" role="tablist" aria-label="Семестр">
+    {% for s in semesters %}<a href="{{ url_for('dean.group_summary', group_id=group.id, semester=s) }}" class="{{ 'on' if s == semester }}">{{ s }} семестр</a>{% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+{% if not d %}
+<div class="sv-doc text-center text-muted py-5">
+  У группы нет ведомостей. Сводная появится, когда в ведомостях будут оценки.
+</div>
+{% else %}
+<div class="sv-doc">
+  {% set D = doc_org(group) if doc_org is defined else none %}
+  {% if D and (D.org or D.branch) %}<div class="sv-org" style="text-align:center;font-size:.84rem;line-height:1.35;margin-bottom:10px;color:#334155">{% if D.org %}<b style="display:block;font-weight:600">{{ D.org }}</b>{% endif %}{{ D.branch }}</div>{% endif %}
+  <h2 class="sv-title">Сводная ведомость успеваемости</h2>
+  <div class="sv-req">Группа <b>{{ group.name }}</b> · учебный год <b>{{ d.academic_year }}</b>{% if d.course %} · курс <b>{{ d.course }}</b>{% endif %} · семестр <b>{{ semester }}</b>{% if group.faculty %} · {{ group.faculty.name }}{% endif %}</div>
+  {% if not d.cols %}
+  <p class="text-muted">В этом семестре ведомостей нет.</p>
+  {% else %}
+  <div class="sv-wrap">
+  <table class="sv-t">
+    <thead>
+      <tr>
+        <th>№</th>
+        <th style="text-align:left">ФИО студента</th>
+        {% for c in d.cols %}
+        <th class="v" title="{{ c.subject }} — {{ c.kind }}{% if c.teacher %}, {{ c.teacher }}{% endif %}"><div>{{ c.subject }}<small>{{ c.kind_short }}{% if c.hours %} · {{ '%g'|format(c.hours) }} ч{% endif %}</small></div></th>
+        {% endfor %}
+        <th>Ср.<br>балл</th>
+        <th>Дол-<br>гов</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in d.rows %}
+      <tr class="{{ 'gone' if r.note }}">
+        <td class="n">{{ loop.index }}</td>
+        <td class="fio">{{ r.student.full_name }}{% if r.note %}<span class="sv-note">{{ r.note }}</span>{% endif %}</td>
+        {% for x in r.cells %}
+        <td class="c {{ x.tone }}{{ ' bad' if x.bad }}{{ ' none' if x.none }}"{% if x.date %} title="{{ x.date.strftime('%d.%m.%Y') }}"{% endif %}>{{ x.short }}</td>
+        {% endfor %}
+        <td class="r">{{ '%.2f'|format(r.avg) if r.avg is not none else '' }}</td>
+        <td class="r {{ 'debt' if r.debts }}">{{ r.debts or '' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr><td class="l" colspan="2">Средний балл</td>{% for f in d.foot %}<td>{{ '%.2f'|format(f.avg) if f.avg is not none else '' }}</td>{% endfor %}<td>{{ '%.2f'|format(d.avg) if d.avg is not none else '' }}</td><td></td></tr>
+      <tr><td class="l" colspan="2">Успеваемость, %</td>{% for f in d.foot %}<td>{{ f.passed if f.passed is not none else '' }}</td>{% endfor %}<td></td><td></td></tr>
+      <tr><td class="l" colspan="2">Должников</td>{% for f in d.foot %}<td>{{ f.debts or '' }}</td>{% endfor %}<td></td><td>{{ d.with_debts or '' }}</td></tr>
+    </tfoot>
+  </table>
+  </div>
+  <div class="sv-sum">
+    <span>Студентов: <b>{{ d.total }}</b></span>
+    <span>С долгами: <b>{{ d.with_debts }}</b></span>
+    <span>Сдали всё на «отлично» и «зачтено»: <b>{{ d.excellent }}</b></span>
+    {% if d.avg is not none %}<span>Средний балл группы: <b>{{ '%.2f'|format(d.avg) }}</b></span>{% endif %}
+  </div>
+  <div class="sv-legend no-print">Красным — долг: «неуд», «не зачтено», неявка или пустая клетка в закрытой ведомости. Серая клетка — студента не было в ведомости. Наведите на оценку, чтобы увидеть дату.</div>
+  {% endif %}
+</div>
+{% endif %}
+</div>
+{% endblock %}

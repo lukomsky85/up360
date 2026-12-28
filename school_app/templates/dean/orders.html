@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block title %}Приказы • Деканат{% endblock %}
+{% block extra_css %}
+<style>
+.ord{--ink:#0f172a;--mut:#64748b;--ln:#e2e8f0}
+.ord-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.ord-head h1{font-size:1.6rem;font-weight:700;margin:0;color:var(--ink)}
+.ord-head p{color:var(--mut);font-size:.88rem;margin:2px 0 0}
+.ord-bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+.ord-tabs{display:flex;gap:4px;flex-wrap:wrap}
+.ord-tabs a{padding:6px 12px;border-radius:9px;font-size:.88rem;color:#334155;text-decoration:none;border:1px solid transparent;white-space:nowrap}
+.ord-tabs a:hover{border-color:var(--ln)}
+.ord-tabs a.on{background:var(--ink);color:#fff}
+.ord-tabs .n{font-size:.76rem;opacity:.7;margin-left:4px}
+.ord-tabs a.att:not(.on) .n{background:#fef3c7;color:#92400e;opacity:1;border-radius:99px;padding:0 6px}
+.ord-f{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ord-f select,.ord-f input{padding:6px 10px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;font-size:.86rem;background:#fff;width:auto}
+.ord-f input{min-width:240px}
+.ord-card{background:#fff;border:1px solid var(--ln);border-radius:14px;overflow-x:auto}
+.ord table{width:100%;border-collapse:collapse;font-size:.88rem}
+.ord th{font-size:.76rem;font-weight:600;color:var(--mut);padding:11px 14px;border-bottom:1px solid var(--ln);text-align:left;white-space:nowrap}
+.ord td{padding:12px 14px;border-top:1px solid #f1f5f9;vertical-align:top}
+.ord tr:first-child td{border-top:0}
+.ord tr.draft td{background:#fffdf5}
+.ord-no{font-weight:700;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ord-no small{display:block;font-weight:400;color:var(--mut);font-size:.76rem;margin-top:2px;white-space:normal}
+.ord-dup{display:inline-block;font-size:.7rem;font-weight:600;color:#b91c1c;background:#fee2e2;border-radius:5px;padding:0 5px;margin-top:3px}
+.ord-t a{color:var(--ink);font-weight:600;text-decoration:none}.ord-t a:hover{text-decoration:underline}
+.ord-t small{display:block;color:var(--mut);font-size:.8rem;margin-top:3px}
+.tb{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.74rem;font-weight:600;white-space:nowrap}
+.tb.enrollment{background:#f0fdf4;color:#15803d}.tb.expulsion{background:#fff1f2;color:#be123c}
+.tb.transfer{background:#eff6ff;color:#1d4ed8}.tb.restoration{background:#fffbeb;color:#b45309}
+.sb{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.74rem;font-weight:600;white-space:nowrap}
+.sb.draft{background:#fef3c7;color:#92400e}.sb.signed{background:#dcfce7;color:#15803d}.sb.archived{background:#f1f5f9;color:var(--mut)}
+.ord-d{white-space:nowrap;color:#334155}.ord-d small{display:block;color:var(--mut);font-size:.76rem}
+.ord-a{text-align:right;white-space:nowrap}
+.ord-a .btn{font-size:.8rem;padding:4px 10px}
+.ord-empty{padding:40px 16px;text-align:center;color:var(--mut)}
+.ord-empty i{font-size:2rem;opacity:.3;display:block;margin-bottom:6px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:760px){.ord .hide-sm{display:none}.ord-f input{min-width:0;flex:1}}
+</style>
+{% endblock %}
+{% block content %}
+{% set TYPES = {'enrollment': 'Зачисление', 'expulsion': 'Отчисление', 'transfer': 'Перевод', 'restoration': 'Восстановление'} %}
+{% set STATUS = {'draft': 'Черновик', 'signed': 'Подписан', 'archived': 'В архиве'} %}
+{% macro plural(n, one, few, many) %}{{ one if n % 10 == 1 and n % 100 != 11 else (few if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14) else many) }}{% endmacro %}
+<div class="ord">
+  {% set total = counts.values()|sum %}
+  <div class="ord-head">
+    <div><h1>Приказы</h1>
+      <p>{{ total }} {{ plural(total, 'приказ', 'приказа', 'приказов') }}{% if counts.get('draft') %} · {{ counts.draft }} {{ plural(counts.draft, 'ждёт', 'ждут', 'ждут') }} подписи{% endif %}</p></div>
+    <a href="{{ url_for('dean.create_order') }}" class="btn btn-primary px-4"><i class="bi bi-file-earmark-plus me-2"></i>Создать приказ</a>
+  </div>
+
+  <div class="ord-bar">
+    <nav class="ord-tabs" aria-label="Статус">
+      {% for code, label in (('', 'Все'), ('draft', 'Черновики'), ('signed', 'Подписаны'), ('archived', 'В архиве')) %}
+      {% set n = total if not code else counts.get(code, 0) %}
+      <a href="{{ url_for('dean.orders', status=code or None, type=filters.type or None, q=filters.q or None) }}"
+         class="{{ 'on' if filters.status == code }} {{ 'att' if code == 'draft' and n }}"{% if filters.status == code %} aria-current="page"{% endif %}>{{ label }}<span class="n">{{ n }}</span></a>
+      {% endfor %}
+    </nav>
+    <form method="GET" class="ord-f" role="search">
+      {% if filters.status %}<input type="hidden" name="status" value="{{ filters.status }}">{% endif %}
+      <label class="vh" for="ordT">Тип приказа</label>
+      <select id="ordT" name="type" onchange="this.form.submit()">
+        <option value="">Все типы</option>
+        {% for k, v in TYPES.items() %}<option value="{{ k }}" {{ 'selected' if filters.type == k }}>{{ v }}</option>{% endfor %}
+      </select>
+      <label class="vh" for="ordQ">Поиск</label>
+      <input id="ordQ" type="search" name="q" value="{{ filters.q }}" placeholder="Номер, название или ФИО студента">
+      {% if filters.type or filters.q %}<a href="{{ url_for('dean.orders', status=filters.status or None) }}" class="btn btn-sm btn-light">Сбросить</a>{% endif %}
+    </form>
+  </div>
+
+  <div class="ord-card">
+    <table>
+      <thead><tr><th>Номер</th><th>Приказ</th><th>Тип</th><th class="hide-sm">Дата</th><th>Статус</th><th></th></tr></thead>
+      <tbody>
+      {% for o in orders %}{% set ppl = people.get(o.id, []) %}
+        <tr class="{{ o.status }}">
+          <td class="ord-no">{{ o.order_number }}
+            {% if o.branch_id and branches.get(o.branch_id) %}<small>{{ branches[o.branch_id] }}</small>{% endif %}
+            {% if o.id in dups %}<span class="ord-dup" title="В этом филиале есть другой приказ с таким же номером">номер повторяется</span>{% endif %}</td>
+          <td class="ord-t"><a href="{{ url_for('dean.order_detail', id=o.id) }}">{{ o.title }}</a>
+            <small>{% if ppl %}{{ ppl|length }} {{ plural(ppl|length, 'студент', 'студента', 'студентов') }}: {{ ppl[:2]|join(', ') }}{% if ppl|length > 2 %} и ещё {{ ppl|length - 2 }}{% endif %}{% else %}студенты не добавлены{% endif %}</small></td>
+          <td><span class="tb {{ o.order_type }}">{{ TYPES.get(o.order_type, o.order_type) }}</span></td>
+          <td class="ord-d hide-sm">{{ o.date.strftime('%d.%m.%Y') if o.date else '—' }}
+            {% if o.effective_date and o.effective_date != o.date %}<small>в силе с {{ o.effective_date.strftime('%d.%m.%Y') }}</small>{% endif %}</td>
+          <td><span class="sb {{ o.status }}">{{ STATUS.get(o.status, o.status) }}</span></td>
+          <td class="ord-a"><a href="{{ url_for('dean.order_detail', id=o.id) }}" class="btn {{ 'btn-primary' if o.status == 'draft' else 'btn-light' }}">{{ 'Проверить и подписать' if o.status == 'draft' else 'Открыть' }}</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="ord-empty"><i class="bi bi-file-earmark-text"></i>
+          {% if filters.q or filters.type or filters.status %}По этому запросу приказов нет. <a href="{{ url_for('dean.orders') }}">Показать все</a>
+          {% else %}Приказов пока нет. Приказ о зачислении, переводе или отчислении создаётся кнопкой «Создать приказ».{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

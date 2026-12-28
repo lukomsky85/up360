@@ -1,0 +1,6 @@
+<div class="btn-group btn-group-sm an-tabs no-print" role="group" aria-label="Период">
+  {% for code, lbl in periods %}
+  <a class="btn {{ 'btn-primary' if period == code else 'btn-outline-secondary' }}"
+     href="{{ url_for(request.endpoint, **dict(request.view_args, period=code)) }}">{{ lbl }}</a>
+  {% endfor %}
+</div>
