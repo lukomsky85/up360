@@ -500,6 +500,48 @@ class LicenseServerSecurityTest(unittest.TestCase):
         self.assertNotIn("' + msg.body + '", page)
         self.assertNotIn("' + msg.sender_name + '", page)
 
+    def test_backup_dashboard_renders_operational_controls(self):
+        from models import Registration
+        Registration.query.delete()
+        self.db.session.add(Registration(
+            org_name='Тестовый колледж', subdomain='test-college',
+            admin_email='backup@example.test', admin_name='Администратор',
+            status='active', plan='cloud'
+        ))
+        self.db.session.commit()
+        with tempfile.TemporaryDirectory() as backup_dir:
+            paths = {}
+            for name in ('license_server_20261229_020000.tar.gz',
+                         'instance_test-college_20261229_030000.tar.gz'):
+                path = os.path.join(backup_dir, name)
+                paths[name] = path
+                with open(path, 'wb') as handle:
+                    handle.write(b'backup-test')
+            now = time.time()
+            os.utime(paths['instance_test-college_20261229_030000.tar.gz'],
+                     (now, now))
+            os.utime(paths['license_server_20261229_020000.tar.gz'],
+                     (now + 60, now + 60))
+            self._admin_session()
+            with mock.patch('routes.admin.BACKUP_DIR', backup_dir):
+                response = self.client.get('/admin/backups')
+        self.assertEqual(response.status_code, 200)
+        page = response.get_data(as_text=True)
+        for element_id in ('backupSearch', 'backupSort', 'createBackupForm',
+                           'backupSchedule', 'backupCleanup', 'backupMigration',
+                           'adminMenuButton', 'adminSidebar', 'adminNavBackdrop'):
+            self.assertIn(f'id="{element_id}"', page)
+        self.assertIn('aria-expanded="false"', page)
+        self.assertLess(
+            page.index('license_server_20261229_020000.tar.gz'),
+            page.index('instance_test-college_20261229_030000.tar.gz')
+        )
+        self.assertIn('license_server_20261229_020000.tar.gz', page)
+        self.assertIn('instance_test-college_20261229_030000.tar.gz', page)
+        self.assertIn('test-college — Тестовый колледж', page)
+        self.assertIn('name="auto_backup_days"', page)
+        self.assertIn('.bk-layout', page)
+
     def test_health_does_not_disclose_database_error(self):
         with mock.patch('extensions.db.session.execute', side_effect=Exception('secret-db-details')):
             response = self.client.get('/health')

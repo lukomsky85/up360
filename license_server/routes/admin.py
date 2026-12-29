@@ -2204,6 +2204,8 @@ def admin_backups():
             'created':  datetime.fromtimestamp(stat.st_mtime).strftime('%d.%m.%Y %H:%M'),
             'mtime':    stat.st_mtime,
         })
+    # Имя архива не всегда отражает хронологию: на странице сначала показываем свежие копии.
+    backup_files.sort(key=lambda item: item['mtime'], reverse=True)
 
     # Инстансы для бэкапа
     deploy_root = ServerSetting.get('deploy_root',
