@@ -190,6 +190,24 @@ class LicenseServerSecurityTest(unittest.TestCase):
             sess['admin_is_super'] = superadmin
             sess['csrf_token'] = 'test-csrf-token'
 
+    def _registration_form(self):
+        response = self.client.get('/register')
+        self.assertEqual(response.status_code, 200)
+        page = response.get_data(as_text=True)
+        match = re.search(r'name="registration_token" value="([^"]+)"', page)
+        self.assertIsNotNone(match)
+        with self.client.session_transaction() as sess:
+            sess['csrf_token'] = 'registration-test-csrf-token'
+        return match.group(1), {
+            '_csrf_token': 'registration-test-csrf-token',
+            'org_name': 'Тестовый колледж',
+            'admin_name': 'Тестовый администратор',
+            'admin_email': 'new-reg@example.test',
+            'institution_type': 'spo',
+            'plan': 'self_hosted',
+            'consent_pd': 'on',
+        }
+
     def _headers(self, lic):
         return {'Authorization': 'Bearer ' + lic.key}
 
@@ -425,7 +443,48 @@ class LicenseServerSecurityTest(unittest.TestCase):
     def test_register_page_contains_csrf_token(self):
         response = self.client.get('/register')
         self.assertEqual(response.status_code, 200)
-        self.assertIn('name="_csrf_token"', response.get_data(as_text=True))
+        page = response.get_data(as_text=True)
+        self.assertIn('name="_csrf_token"', page)
+        self.assertIn('name="registration_token"', page)
+        self.assertIn('name="website"', page)
+
+    def test_register_rejects_honeypot_and_missing_form_token(self):
+        from models import Registration
+        token, data = self._registration_form()
+        self.client.environ_base['REMOTE_ADDR'] = '203.0.113.51'
+        data.update(registration_token=token, website='https://bot.example')
+        with mock.patch('routes.public.time.time', return_value=time.time() + 5):
+            response = self.client.post('/register', data=data)
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Registration.query.count(), 0)
+
+        data.pop('registration_token')
+        data.pop('website')
+        response = self.client.post('/register', data=data)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('Проверка формы не пройдена', response.get_data(as_text=True))
+        self.assertEqual(Registration.query.count(), 0)
+
+    def test_register_rejects_fast_post_and_token_replay(self):
+        from models import Registration
+        token, data = self._registration_form()
+        self.client.environ_base['REMOTE_ADDR'] = '203.0.113.52'
+        data['registration_token'] = token
+        response = self.client.post('/register', data=data)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('слишком быстро', response.get_data(as_text=True))
+        self.assertEqual(Registration.query.count(), 0)
+
+        with mock.patch('routes.public.time.time', return_value=time.time() + 5), \
+                mock.patch('utils._send_registration_confirm') as send_confirm:
+            response = self.client.post('/register', data=data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Registration.query.count(), 1)
+        send_confirm.assert_called_once()
+
+        response = self.client.post('/register', data=data)
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Registration.query.count(), 1)
 
     def test_release_upload_cannot_escape_releases_directory(self):
         root = os.path.join(self.tempdir.name, 'release-upload')

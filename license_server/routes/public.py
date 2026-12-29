@@ -1,5 +1,5 @@
 """License Server — маршруты Public."""
-import os, json, logging, secrets, subprocess, threading
+import os, json, logging, secrets, subprocess, threading, time
 from functools import wraps
 from datetime import datetime, timezone, timedelta
 from flask import (request, session, redirect, url_for, current_app,
@@ -96,12 +96,82 @@ def guide():
     return render_template('guide.html', logo_url=ServerSetting.get('email_logo_url', ''))
 
 
+_REGISTER_FORM_SESSION_KEY = 'registration_form_token'
+_REGISTER_FORM_MIN_SECONDS = 3
+_REGISTER_FORM_MAX_AGE = 2 * 60 * 60
+
+
+def _issue_registration_form_token():
+    """Подписанный токен связывает форму с сессией и временем её выдачи."""
+    from itsdangerous import URLSafeTimedSerializer
+    serializer = URLSafeTimedSerializer(
+        current_app.config['SECRET_KEY'], salt='registration-form-v1'
+    )
+    token = serializer.dumps({
+        'issued': int(time.time()), 'nonce': secrets.token_hex(8)
+    })
+    session[_REGISTER_FORM_SESSION_KEY] = token
+    return token
+
+
+def _check_registration_form_token(token):
+    """Возвращает ok, fast или invalid; успешный токен нельзя использовать повторно."""
+    import hmac
+    from itsdangerous import BadSignature, URLSafeTimedSerializer
+    expected = session.get(_REGISTER_FORM_SESSION_KEY, '')
+    if not token or not expected or not hmac.compare_digest(token, expected):
+        return 'invalid'
+    try:
+        serializer = URLSafeTimedSerializer(
+            current_app.config['SECRET_KEY'], salt='registration-form-v1'
+        )
+        payload = serializer.loads(token, max_age=_REGISTER_FORM_MAX_AGE)
+        issued = int(payload['issued'])
+    except (BadSignature, KeyError, TypeError, ValueError):
+        return 'invalid'
+    elapsed = time.time() - issued
+    if elapsed < 0:
+        return 'invalid'
+    if elapsed < _REGISTER_FORM_MIN_SECONDS:
+        return 'fast'
+    session.pop(_REGISTER_FORM_SESSION_KEY, None)
+    return 'ok'
+
+
 @bp.route('/register', methods=['GET', 'POST'])
 @limiter.limit('5 per minute')
+@limiter.limit('20 per hour', methods=['POST'])
 def register():
     """Публичная страница регистрации нового клиента."""
     if request.method == 'GET':
-        return render_template('register.html', error=None)
+        return render_template(
+            'register.html', error=None,
+            registration_token=_issue_registration_form_token()
+        )
+
+    # Ловушка невидима для человека. Любое её значение означает автозаполнение ботом.
+    if request.form.get('website', '').strip():
+        log.info('Регистрация отклонена: сработало скрытое поле')
+        abort(400, 'Registration form validation failed')
+
+    token_state = _check_registration_form_token(
+        request.form.get('registration_token', '')
+    )
+    if token_state == 'fast':
+        return render_template(
+            'register.html',
+            error='Форма отправлена слишком быстро. Подождите несколько секунд и повторите.',
+            form=request.form,
+            registration_token=request.form.get('registration_token', '')
+        ), 400
+    if token_state != 'ok':
+        log.info('Регистрация отклонена: недействительный токен формы')
+        return render_template(
+            'register.html',
+            error='Проверка формы не пройдена. Повторите отправку с этой страницы.',
+            form=request.form,
+            registration_token=_issue_registration_form_token()
+        ), 400
 
     org_name    = request.form.get('org_name', '').strip()
     subdomain   = request.form.get('subdomain', '').strip().lower()
@@ -158,8 +228,10 @@ def register():
             errors.append(f'Поддомен «{subdomain}» уже занят — выберите другой')
 
     if errors:
-        return render_template('register.html', error=' | '.join(errors),
-                               form=request.form)
+        return render_template(
+            'register.html', error=' | '.join(errors), form=request.form,
+            registration_token=_issue_registration_form_token()
+        )
 
     # Проверяем — есть ли уже аккаунт с таким email (неподтверждённая заявка с этим email заменяется новой)
     existing_account = ClientAccount.query.filter_by(email=admin_email.lower()).first()
@@ -167,10 +239,11 @@ def register():
                                                  Registration.status != 'unconfirmed').first()
     if existing_account or existing_reg:
         # Предлагаем восстановить доступ
-        return render_template('register.html',
-                               email_exists=True,
-                               existing_email=admin_email,
-                               form=request.form)
+        return render_template(
+            'register.html', email_exists=True, existing_email=admin_email,
+            form=request.form,
+            registration_token=_issue_registration_form_token()
+        )
 
     # Для self_hosted и license_only поддомен генерируем автоматически
     if plan != 'cloud':

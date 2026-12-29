@@ -132,6 +132,7 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;
         <input type="text" name="website" tabindex="-1" autocomplete="off">
       </div>
         <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="registration_token" value="{{ registration_token }}">
 
       <!-- Название -->
       <div class="field">
