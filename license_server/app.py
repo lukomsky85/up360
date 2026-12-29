@@ -42,16 +42,18 @@ def create_app(config: dict = None) -> Flask:
         from werkzeug.middleware.proxy_fix import ProxyFix
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
-    # ── Глобальная CSRF-проверка для админки и личного кабинета ─────────────
+    # ── Глобальная CSRF-проверка браузерных POST-маршрутов ──────────────────
     # CSRF включена по умолчанию; CSRF_ENFORCE=0 допустим только для локальной отладки.
+    # Публичные формы защищены так же, как админка и личный кабинет. Технический
+    # beacon просмотров не меняет пользовательские данные и остаётся исключением.
     _CSRF_EXEMPT = {'admin.admin_login', 'admin.admin_login_alias',
-                    'client.client_login', 'client.restore_access'}
+                    'client.client_login', 'client.restore_access', 'public.pv_ok'}
 
     @app.before_request
     def _global_csrf_check():
         from flask import request, session, abort
         import hmac as _hmac
-        if request.method != 'POST' or request.blueprint not in ('admin', 'client'):
+        if request.method != 'POST' or request.blueprint not in ('admin', 'client', 'public'):
             return
         if request.endpoint in _CSRF_EXEMPT:
             return

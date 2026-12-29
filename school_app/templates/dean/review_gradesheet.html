@@ -64,6 +64,7 @@
     </div>
     <div class="card-footer bg-white">
         <form method="POST" action="/dean/gradesheet/{{ grade_sheet.id }}/sign">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="d-flex justify-content-between">
                 <div>
                     <button type="submit" name="action" value="sign" class="btn btn-success" 
@@ -85,6 +86,7 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <form method="POST" action="/dean/gradesheet/{{ grade_sheet.id }}/sign">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="modal-header bg-danger">
                     <h5 class="modal-title">❌ Возврат ведомости</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>

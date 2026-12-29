@@ -8,12 +8,14 @@ import fnmatch
 import io
 import json
 import os
+import re
 import tarfile
 import tempfile
 import time
 import unittest
 import uuid
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from unittest import mock
 
 
@@ -374,6 +376,56 @@ class LicenseServerSecurityTest(unittest.TestCase):
                 })
         self.assertEqual(response.status_code, 400)
         self.assertEqual(FeedbackItem.query.count(), 0)
+
+    def test_all_post_forms_include_csrf_token(self):
+        templates = Path(__file__).resolve().parents[1] / 'templates'
+        missing = []
+        for path in templates.rglob('*.html'):
+            text = path.read_text(encoding='utf-8')
+            for match in re.finditer(r'<form\b[^>]*>.*?</form\s*>', text, re.I | re.S):
+                block = match.group(0)
+                opening = re.match(r'<form\b[^>]*>', block, re.I | re.S).group(0)
+                method = re.search(r'\bmethod\s*=\s*["\']?([^\s>"\']+)', opening, re.I)
+                if (method.group(1).lower() if method else 'get') != 'post':
+                    continue
+                if not re.search(r'csrf_token|csrf-token|name\s*=\s*["\']csrf', block, re.I):
+                    line = text.count('\n', 0, match.start()) + 1
+                    missing.append(f'{path.relative_to(templates)}:{line}')
+        self.assertEqual(missing, [])
+
+    def test_public_browser_posts_require_csrf(self):
+        paths = ('/register', '/register/confirm/test-only', '/register/resend',
+                 '/survey', '/unsubscribe/confirm')
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop('CSRF_ENFORCE', None)
+            for path in paths:
+                with self.subTest(path=path, token='missing'):
+                    self.assertEqual(self.client.post(path).status_code, 400)
+            with self.client.session_transaction() as sess:
+                sess['csrf_token'] = 'expected-public-csrf-token'
+            for path in paths:
+                with self.subTest(path=path, token='invalid'):
+                    response = self.client.post(path, data={'_csrf_token': 'wrong-token'})
+                    self.assertEqual(response.status_code, 400)
+
+    def test_public_posts_accept_valid_csrf(self):
+        with self.client.session_transaction() as sess:
+            sess['csrf_token'] = 'expected-public-csrf-token'
+        response = self.client.post('/register/resend', data={
+            '_csrf_token': 'expected-public-csrf-token',
+            'email': 'missing@example.test',
+        })
+        self.assertEqual(response.status_code, 200)
+        response = self.client.post('/survey', json={'q1': 'Да'}, headers={
+            'X-CSRFToken': 'expected-public-csrf-token',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.get_json()['ok'])
+
+    def test_register_page_contains_csrf_token(self):
+        response = self.client.get('/register')
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('name="_csrf_token"', response.get_data(as_text=True))
 
     def test_release_upload_cannot_escape_releases_directory(self):
         root = os.path.join(self.tempdir.name, 'release-upload')

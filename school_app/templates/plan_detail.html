@@ -29,6 +29,7 @@
         <br><small>Нажмите кнопку справа, чтобы создать записи о нагрузке для преподавателей</small>
     </div>
     <form method="POST" action="/plans/{{ plan.id }}/generate_workload" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="btn btn-success" onclick="return confirm('Сгенерировать нагрузку из этого плана?')">
             🚀 Генерировать нагрузку
         </button>
@@ -43,6 +44,7 @@
     </div>
     <div class="card-body">
         <form method="POST" action="/plans/{{ plan.id }}/add_subject" class="row g-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="col-md-2">
                 <select name="subject_id" class="form-select" required>
                     <option value="">Предмет</option>

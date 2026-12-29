@@ -5,6 +5,7 @@
 """
 import io
 import os
+import re
 from pathlib import Path
 import sqlite3
 import tarfile
@@ -115,6 +116,22 @@ class SchoolAppSecurityTest(unittest.TestCase):
             self.assertEqual(response.status_code, 400)
         finally:
             self.app.config['WTF_CSRF_ENABLED'] = False
+
+    def test_all_post_forms_include_csrf_token(self):
+        templates = Path(__file__).resolve().parents[1] / 'templates'
+        missing = []
+        for path in templates.rglob('*.html'):
+            text = path.read_text(encoding='utf-8')
+            for match in re.finditer(r'<form\b[^>]*>.*?</form\s*>', text, re.I | re.S):
+                block = match.group(0)
+                opening = re.match(r'<form\b[^>]*>', block, re.I | re.S).group(0)
+                method = re.search(r'\bmethod\s*=\s*["\']?([^\s>"\']+)', opening, re.I)
+                if (method.group(1).lower() if method else 'get') != 'post':
+                    continue
+                if not re.search(r'csrf_token|csrf-token|name\s*=\s*["\']csrf', block, re.I):
+                    line = text.count('\n', 0, match.start()) + 1
+                    missing.append(f'{path.relative_to(templates)}:{line}')
+        self.assertEqual(missing, [])
 
     def test_scrypt_password_hash_fits_declared_column(self):
         from models import User

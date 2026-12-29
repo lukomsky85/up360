@@ -137,6 +137,7 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <form method="POST" action="{{ url_for('methodist.edit_class_type', id=ct.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="modal-header">
                         <h5 class="modal-title">
                             <i class="fas fa-edit me-2"></i>Редактировать вид занятий
@@ -235,6 +236,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form method="POST" action="{{ url_for('methodist.class_types') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="modal-header">
                     <h5 class="modal-title">
                         <i class="fas fa-plus me-2"></i>Новый вид занятий

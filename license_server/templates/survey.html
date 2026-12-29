@@ -706,7 +706,7 @@
 
     fetch('/survey', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
       body: JSON.stringify(data)
     })
     .then(function (res) {
