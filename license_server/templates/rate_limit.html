@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Нужна короткая пауза — Учебный План 360°</title>
+{% if logo_url %}<link rel="icon" type="image/png" href="{{ logo_url }}">{% else %}<link rel="icon" type="image/x-icon" href="/static/favicon.ico">{% endif %}
+<link href="/static/fonts/golos/golos.css?v=1" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#15233f;--muted:#5b6b85;--line:#e2e5eb;--blue:#1a56db;--blue-dark:#1340b0}
+body{min-height:100vh;background:#fff;color:var(--ink);font-family:'Golos Text',system-ui,sans-serif;line-height:1.55}
+.page{min-height:100vh;display:grid;grid-template-rows:auto 1fr auto;padding:28px clamp(20px,5vw,56px)}
+.brand{display:inline-flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-weight:800;width:max-content}
+.brand-mark{width:36px;height:36px;border-radius:10px;background:var(--blue);color:#fff;display:grid;place-items:center}
+.brand-mark img{width:36px;height:36px;border-radius:10px;object-fit:contain}
+.brand-mark svg{width:19px;height:19px}
+main{width:min(100%,520px);margin:auto;text-align:center;padding:56px 0}
+.eyebrow{font-size:.7rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin-bottom:22px}
+.timer{width:142px;height:142px;margin:0 auto 28px;position:relative}
+.timer svg{width:100%;height:100%;transform:rotate(-90deg)}
+.timer circle{fill:none;stroke-width:5}
+.timer-track{stroke:var(--line)}
+.timer-value{stroke:var(--blue);stroke-linecap:round;stroke-dasharray:339.292;stroke-dashoffset:0;transition:stroke-dashoffset .8s linear}
+.timer-text{position:absolute;inset:0;display:grid;place-content:center;line-height:1.15}
+.timer-text strong{display:block;font-size:2.15rem;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.timer-text span{display:block;color:var(--muted);font-size:.72rem;margin-top:4px}
+h1{font-size:clamp(1.75rem,5vw,2.45rem);line-height:1.16;letter-spacing:-.035em;margin-bottom:14px}
+.description{color:var(--muted);max-width:44ch;margin:0 auto;font-size:.97rem}
+.status{min-height:24px;color:var(--muted);font-size:.8rem;margin:18px 0 20px}
+.actions{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap}
+.btn{min-height:46px;padding:0 22px;border:0;border-radius:10px;background:var(--blue);color:#fff;font:700 .88rem 'Golos Text',system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer;transition:background .15s ease,transform .15s ease}
+.btn:hover:not(:disabled){background:var(--blue-dark)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{background:#e9edf3;color:#7b879a;cursor:not-allowed}
+.home{color:var(--ink);font-size:.85rem;text-decoration:none;border-bottom:1px solid var(--line);padding:8px 0}
+.home:hover{border-color:var(--ink)}
+.footer{text-align:center;color:#7b879a;font-size:.72rem}
+:focus-visible{outline:3px solid #f59e0b;outline-offset:4px}
+noscript .btn{margin-top:10px}
+@media(max-width:560px){.page{padding:20px}.page{grid-template-rows:auto 1fr auto}main{padding:40px 0}.brand{font-size:.9rem}.actions{display:grid}.btn,.home{width:100%}.home{border:0;text-align:center}.footer{margin-top:24px}}
+@media(prefers-reduced-motion:reduce){.timer-value,.btn{transition:none}}
+</style>
+</head>
+<body>
+<div class="page">
+  <a class="brand" href="/" aria-label="Учебный План 360 — на главную">
+    <span class="brand-mark">
+      {% if logo_url %}<img src="{{ logo_url }}" alt="">{% else %}
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+      {% endif %}
+    </span>
+    Учебный План 360°
+  </a>
+
+  <main>
+    <p class="eyebrow">Ограничение запросов · 429</p>
+    <div class="timer" aria-hidden="true">
+      <svg viewBox="0 0 120 120"><circle class="timer-track" cx="60" cy="60" r="54"/><circle class="timer-value" id="timerRing" cx="60" cy="60" r="54"/></svg>
+      <div class="timer-text"><strong id="seconds">{{ retry_after }}</strong><span id="secondsUnit">секунд</span></div>
+    </div>
+    <h1>Нужна короткая пауза</h1>
+    <p class="description">Мы получили слишком много запросов подряд. Это временное ограничение защищает сервис. Дождитесь окончания таймера и вернитесь к форме.</p>
+    <p class="status" id="timerStatus" role="status">Кнопка станет доступна, когда закончится ожидание.</p>
+    <div class="actions">
+      <button class="btn" id="retryButton" type="button" disabled>Подождите…</button>
+      <a class="home" href="/">На главную</a>
+    </div>
+    <noscript><a class="btn" href="{{ retry_url }}">Вернуться к форме</a><p class="status">Обновите страницу через {{ retry_after }} секунд.</p></noscript>
+  </main>
+
+  <footer class="footer">Автоматическая повторная отправка не выполняется</footer>
+</div>
+<script>
+(function () {
+  var total = Number({{ retry_after | tojson }});
+  var deadline = Date.now() + total * 1000;
+  var ring = document.getElementById('timerRing');
+  var seconds = document.getElementById('seconds');
+  var unit = document.getElementById('secondsUnit');
+  var status = document.getElementById('timerStatus');
+  var button = document.getElementById('retryButton');
+  var circumference = 339.292;
+
+  function secondsLabel(value) {
+    var mod10 = value % 10;
+    var mod100 = value % 100;
+    if (mod10 === 1 && mod100 !== 11) return 'секунда';
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'секунды';
+    return 'секунд';
+  }
+
+  function render() {
+    var remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    seconds.textContent = remaining;
+    unit.textContent = secondsLabel(remaining);
+    ring.style.strokeDashoffset = String(circumference * (1 - remaining / total));
+    if (remaining === 0) {
+      clearInterval(timer);
+      status.textContent = 'Можно продолжить. Нажмите кнопку, чтобы вернуться к форме.';
+      button.disabled = false;
+      button.textContent = 'Вернуться к форме';
+    }
+  }
+
+  button.addEventListener('click', function () {
+    window.location.assign({{ retry_url | tojson }});
+  });
+  render();
+  var timer = window.setInterval(render, 250);
+})();
+</script>
+</body>
+</html>

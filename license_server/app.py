@@ -169,6 +169,44 @@ def create_app(config: dict = None) -> Flask:
     app.register_blueprint(client_bp)
     app.register_blueprint(public_bp)
 
+    @app.errorhandler(429)
+    def rate_limit_page(error):
+        """Понятная страница ожидания для браузера и структурированный JSON для API."""
+        from flask import jsonify, make_response, render_template, request
+        retry_after = getattr(error, 'retry_after', None)
+        if retry_after is None:
+            try:
+                retry_after = error.limit.limit.get_expiry()
+            except (AttributeError, TypeError, ValueError):
+                retry_after = 60
+        try:
+            retry_after = max(1, min(int(retry_after), 3600))
+        except (TypeError, ValueError):
+            retry_after = 60
+
+        accepts_json = request.accept_mimetypes
+        wants_json = (
+            request.path.startswith('/api/') or request.is_json or
+            accepts_json['application/json'] > accepts_json['text/html']
+        )
+        if wants_json:
+            response = jsonify(
+                error='rate_limit_exceeded',
+                message='Слишком много запросов. Повторите попытку позже.',
+                retry_after=retry_after,
+            )
+            response.status_code = 429
+        else:
+            retry_url = request.path if (
+                request.url_rule and 'GET' in request.url_rule.methods
+            ) else '/'
+            response = make_response(render_template(
+                'rate_limit.html', retry_after=retry_after, retry_url=retry_url
+            ), 429)
+        response.headers['Retry-After'] = str(retry_after)
+        response.headers['Cache-Control'] = 'no-store'
+        return response
+
     @app.after_request
     def security_headers(response):
         response.headers.setdefault('X-Content-Type-Options', 'nosniff')

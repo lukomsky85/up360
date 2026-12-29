@@ -486,6 +486,31 @@ class LicenseServerSecurityTest(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(Registration.query.count(), 1)
 
+    def test_rate_limit_returns_branded_html_page(self):
+        self.client.environ_base['REMOTE_ADDR'] = '203.0.113.60'
+        for _ in range(5):
+            self.assertEqual(self.client.get('/register').status_code, 200)
+        response = self.client.get('/register')
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response.headers['Cache-Control'], 'no-store')
+        self.assertGreaterEqual(int(response.headers['Retry-After']), 1)
+        page = response.get_data(as_text=True)
+        self.assertIn('Нужна короткая пауза', page)
+        self.assertIn('id="retryButton"', page)
+        self.assertIn('window.location.assign("/register")', page)
+        self.assertNotIn('5 per 1 minute', page)
+
+    def test_rate_limit_keeps_json_for_api_clients(self):
+        self.client.environ_base['REMOTE_ADDR'] = '203.0.113.61'
+        headers = {'Accept': 'application/json'}
+        for _ in range(5):
+            self.assertEqual(self.client.get('/register', headers=headers).status_code, 200)
+        response = self.client.get('/register', headers=headers)
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response.content_type, 'application/json')
+        self.assertEqual(response.get_json()['error'], 'rate_limit_exceeded')
+        self.assertGreaterEqual(response.get_json()['retry_after'], 1)
+
     def test_release_upload_cannot_escape_releases_directory(self):
         root = os.path.join(self.tempdir.name, 'release-upload')
         releases = os.path.join(root, 'releases')
