@@ -2380,9 +2380,9 @@ def admin_backups_cleanup():
     from datetime import datetime, timedelta
     days             = int(request.form.get('days', 30))
     max_per_instance = int(request.form.get('max_per_instance', 10))
-    backup_dir       = ServerSetting.get('backup_dir',
-                       os.environ.get('BACKUP_DIR',
-                       os.path.join(os.path.dirname(os.path.abspath(__file__)), 'backups')))
+    # Очистка должна работать с тем же каталогом, который используют
+    # создание, скачивание и список копий на этой странице.
+    backup_dir       = BACKUP_DIR
 
     cutoff   = datetime.now() - timedelta(days=days)
     deleted  = 0
@@ -2421,8 +2421,10 @@ def admin_backups_cleanup():
 
     if errors:
         flash(f'Удалено {deleted} бэкапов, ошибок: {errors}', 'warning')
-    else:
+    elif deleted:
         flash(f'✅ Удалено {deleted} старых бэкапов', 'success')
+    else:
+        flash('Нет резервных копий, подходящих под правила очистки.', 'info')
     return redirect(url_for('admin.admin_backups'))
 
 

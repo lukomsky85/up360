@@ -541,6 +541,51 @@ class LicenseServerSecurityTest(unittest.TestCase):
         self.assertIn('test-college — Тестовый колледж', page)
         self.assertIn('name="auto_backup_days"', page)
         self.assertIn('.bk-layout', page)
+        self.assertIn('body:has(.backup-page) .page-content { background: #fff; }', page)
+        self.assertIn('href="/admin/updates/instances"', page)
+        self.assertNotIn('href="/admin/updates"', page)
+
+    def test_backup_cleanup_uses_the_dashboard_directory(self):
+        from models import ServerSetting
+        with tempfile.TemporaryDirectory() as backup_dir, \
+                tempfile.TemporaryDirectory() as unrelated_dir:
+            ServerSetting.set('backup_dir', unrelated_dir)
+            now = time.time()
+            old = now - 40 * 86400
+            files = {
+                'license_server_old.tar.gz': old,
+                'license_server_new.tar.gz': now,
+                'instance_demo_old.tar.gz': old,
+                'instance_demo_new.tar.gz': now,
+            }
+            for name, mtime in files.items():
+                path = os.path.join(backup_dir, name)
+                with open(path, 'wb') as handle:
+                    handle.write(b'backup-test')
+                os.utime(path, (mtime, mtime))
+            unrelated = os.path.join(unrelated_dir, 'license_server_unrelated.tar.gz')
+            with open(unrelated, 'wb') as handle:
+                handle.write(b'do-not-delete')
+            os.utime(unrelated, (old, old))
+
+            self._admin_session()
+            with mock.patch('routes.admin.BACKUP_DIR', backup_dir):
+                response = self.client.post('/admin/backups/cleanup', data={
+                    'days': '30', 'max_per_instance': '10',
+                    'csrf_token': 'test-csrf-token',
+                }, follow_redirects=True)
+
+            self.assertEqual(response.status_code, 200)
+            self.assertIn('Удалено 2 старых бэкапов', response.get_data(as_text=True))
+            self.assertFalse(os.path.exists(os.path.join(
+                backup_dir, 'license_server_old.tar.gz')))
+            self.assertFalse(os.path.exists(os.path.join(
+                backup_dir, 'instance_demo_old.tar.gz')))
+            self.assertTrue(os.path.exists(os.path.join(
+                backup_dir, 'license_server_new.tar.gz')))
+            self.assertTrue(os.path.exists(os.path.join(
+                backup_dir, 'instance_demo_new.tar.gz')))
+            self.assertTrue(os.path.exists(unrelated))
 
     def test_health_does_not_disclose_database_error(self):
         with mock.patch('extensions.db.session.execute', side_effect=Exception('secret-db-details')):

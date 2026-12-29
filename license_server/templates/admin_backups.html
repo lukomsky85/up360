@@ -4,14 +4,15 @@
 
 {% block extra_css %}
 <style>
+body:has(.backup-page) .page-content { background: #fff; }
 .backup-page {
-  --bk-bg: #faf9f5;
-  --bk-surface: #fdfcf9;
+  --bk-bg: #fff;
+  --bk-surface: #fff;
   --bk-text: #191919;
-  --bk-muted: #625f58;
-  --bk-faint: #837e74;
-  --bk-line: #e5e4df;
-  --bk-line-soft: #efede8;
+  --bk-muted: #5f6368;
+  --bk-faint: #7a7f85;
+  --bk-line: #e3e5e8;
+  --bk-line-soft: #eff0f2;
   --bk-primary: #262625;
   --bk-blue: #1d4ed8;
   --bk-green: #15803d;
@@ -36,20 +37,22 @@
   font-size: .82rem; font-weight: 650; text-decoration: none; cursor: pointer;
   transition: background-color .15s ease, color .15s ease, border-color .15s ease, transform .15s ease;
 }
-.bk-btn:hover, .bk-icon-btn:hover { background: #f0eee8; border-color: #c9c6be; color: var(--bk-text); }
+.bk-btn:hover, .bk-icon-btn:hover { background: #f1f3f5; border-color: #c7ccd1; color: var(--bk-text); }
 .bk-btn:active, .bk-icon-btn:active { transform: scale(.98); }
 .backup-page a.bk-btn { color: var(--bk-text); }
 .backup-page a.bk-btn:hover { color: var(--bk-text); }
-.bk-btn-primary { background: var(--bk-primary); border-color: var(--bk-primary); color: #faf9f5; }
-.backup-page a.bk-btn-primary { color: #faf9f5; }
-.bk-btn-primary:hover { background: #050505; border-color: #050505; color: #faf9f5; }
-.backup-page a.bk-btn-primary:hover { color: #faf9f5; }
+.bk-btn-primary { background: var(--bk-primary); border-color: var(--bk-primary); color: #fff; }
+.backup-page a.bk-btn-primary { color: #fff; }
+.bk-btn-primary:hover { background: #050505; border-color: #050505; color: #fff; }
+.backup-page a.bk-btn-primary:hover { color: #fff; }
 .bk-btn-danger { color: var(--bk-red); }
 .bk-btn-danger:hover { color: var(--bk-red); background: #fff4f2; border-color: #f1c4bd; }
 .bk-btn:disabled, .bk-icon-btn:disabled { opacity: .55; cursor: wait; transform: none; }
 .backup-page :focus-visible { outline: 3px solid #f59e0b; outline-offset: 3px; }
 .bk-flash { padding: 12px 16px; border: 1px solid var(--bk-line); border-radius: 6px; margin-bottom: 16px; font-size: .88rem; }
 .bk-flash.success { background: #f0fdf4; border-color: #bbe7c8; color: #166534; }
+.bk-flash.info { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+.bk-flash.warning { background: #fffbeb; border-color: #fde68a; color: #92400e; }
 .bk-flash.error { background: #fff4f2; border-color: #f1c4bd; color: #8f1d14; }
 .bk-summary {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -74,8 +77,8 @@
   background: transparent; color: var(--bk-muted); font-size: .76rem; font-weight: 650; cursor: pointer;
   transition: background-color .15s ease, color .15s ease;
 }
-.bk-filter:hover { background: #f0eee8; color: var(--bk-text); }
-.bk-filter[aria-pressed="true"] { background: var(--bk-primary); border-color: var(--bk-primary); color: #faf9f5; }
+.bk-filter:hover { background: #f1f3f5; color: var(--bk-text); }
+.bk-filter[aria-pressed="true"] { background: var(--bk-primary); border-color: var(--bk-primary); color: #fff; }
 .bk-filter-count { margin-left: 4px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; opacity: .8; }
 .bk-tools { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(140px, 190px); gap: 8px; }
 .bk-input-wrap { position: relative; }
@@ -90,7 +93,7 @@
 .bk-table-head, .backup-row { display: grid; grid-template-columns: minmax(0, 1fr) 140px 78px auto; gap: 16px; align-items: center; }
 .bk-table-head { padding: 10px 18px; border-bottom: 1px solid var(--bk-line); color: var(--bk-muted); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .66rem; letter-spacing: .05em; text-transform: uppercase; }
 .backup-row { padding: 15px 18px; border-bottom: 1px solid var(--bk-line-soft); transition: background-color .15s ease; }
-.backup-row:hover { background: #f7f5f0; }
+.backup-row:hover { background: #f7f8fa; }
 .backup-row[hidden] { display: none; }
 .bk-file { min-width: 0; }
 .bk-file-name { display: block; color: var(--bk-text); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .78rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -104,7 +107,7 @@
 .bk-actions { display: flex; gap: 6px; align-items: center; }
 .bk-actions form { margin: 0; }
 .bk-icon-btn { width: 38px; min-height: 38px; padding: 7px; }
-.bk-list-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 18px; color: var(--bk-muted); background: #f7f5f0; font-size: .72rem; }
+.bk-list-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 18px; color: var(--bk-muted); background: #f7f8fa; font-size: .72rem; }
 .bk-list-footer code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 .bk-empty { padding: 44px 24px; text-align: center; color: var(--bk-muted); }
 .bk-empty strong { display: block; color: var(--bk-text); margin-bottom: 4px; }
@@ -112,7 +115,7 @@
 .bk-disclosure > summary::-webkit-details-marker { display: none; }
 .bk-disclosure > summary::after { content: '+'; margin-left: auto; color: var(--bk-muted); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 1.1rem; }
 .bk-disclosure[open] > summary::after { content: '−'; }
-.bk-disclosure > summary:hover { background: #f7f5f0; }
+.bk-disclosure > summary:hover { background: #f7f8fa; }
 .bk-summary-text { min-width: 0; }
 .bk-summary-text strong { display: block; font-size: .88rem; }
 .bk-summary-text small { display: block; color: var(--bk-muted); font-size: .72rem; margin-top: 2px; }
@@ -130,7 +133,7 @@
 .bk-day { position: relative; cursor: pointer; }
 .bk-day input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .bk-day span { min-height: 36px; display: grid; place-items: center; border: 1px solid var(--bk-line); border-radius: 6px; color: var(--bk-muted); font-size: .7rem; font-weight: 700; }
-.bk-day input:checked + span { background: var(--bk-primary); border-color: var(--bk-primary); color: #faf9f5; }
+.bk-day input:checked + span { background: var(--bk-primary); border-color: var(--bk-primary); color: #fff; }
 .bk-day input:focus-visible + span { outline: 3px solid #f59e0b; outline-offset: 2px; }
 .bk-form-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
 .bk-storage { display: grid; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--bk-line); color: var(--bk-muted); font-size: .74rem; }
@@ -184,7 +187,8 @@
 <div class="backup-page" id="backupPage">
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% for cat, msg in messages %}
-      <div class="bk-flash {{ 'success' if cat == 'success' else 'error' }}" role="status">{{ msg }}</div>
+      {% set flash_class = 'success' if cat == 'success' else ('warning' if cat == 'warning' else ('error' if cat in ('danger', 'error') else 'info')) %}
+      <div class="bk-flash {{ flash_class }}" role="status">{{ msg }}</div>
     {% endfor %}
   {% endwith %}
 
@@ -363,7 +367,7 @@
             <a class="bk-btn" href="/admin/backups/migration-script"><i class="bi bi-file-code"></i>restore.sh</a>
             <a class="bk-btn" href="/admin/backups/create-full" onclick="return confirm('Создать полную копию для миграции?')"><i class="bi bi-download"></i>Полная копия</a>
           </div>
-          <p class="bk-note"><a href="/admin/updates">Перейти к обновлениям инстансов</a></p>
+          <p class="bk-note"><a href="{{ url_for('admin.admin_update_instances') }}">Перейти к обновлениям инстансов</a></p>
         </div>
       </details>
     </aside>
