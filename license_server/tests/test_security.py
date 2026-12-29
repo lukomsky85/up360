@@ -496,6 +496,8 @@ class LicenseServerSecurityTest(unittest.TestCase):
         self.assertGreaterEqual(int(response.headers['Retry-After']), 1)
         page = response.get_data(as_text=True)
         self.assertIn('Нужна короткая пауза', page)
+        self.assertIn('Ограничение запросов</p>', page)
+        self.assertNotIn('Ограничение запросов · 429', page)
         self.assertIn('id="retryButton"', page)
         self.assertIn('window.location.assign("/register")', page)
         self.assertNotIn('5 per 1 minute', page)
